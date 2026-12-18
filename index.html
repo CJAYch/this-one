@@ -255,6 +255,20 @@
     .swatch-btn.active { border-color: var(--accent) !important; box-shadow: 0 0 0 2px var(--accent-soft); }
 
     /* Highlighted key words/titles in story responses */
+    .qw-codex-link {
+      cursor: pointer;
+      transition: filter 0.15s ease, text-decoration-color 0.15s ease;
+    }
+    .qw-codex-link:hover {
+      filter: brightness(1.16);
+      text-decoration: underline dotted;
+      text-underline-offset: 3px;
+    }
+    .qw-codex-flash {
+      border-color: var(--accent, #f59e0b) !important;
+      box-shadow: 0 0 0 1px var(--accent, #f59e0b), 0 0 18px -6px var(--accent, #f59e0b) !important;
+      transition: border-color 0.4s ease, box-shadow 0.4s ease;
+    }
     .qw-highlight {
       font-weight: 600;
       color: color-mix(in srgb, var(--accent) 72%, #f1f5f9);
@@ -6200,7 +6214,7 @@ BUTTON STYLE RULES:
       return changes;
     }
 
-    function handleLiveAIResponse(g, aiText, fallbackFn) {
+    function handleLiveAIResponse(g, aiText, fallbackFn, rollInfo = null) {
       state.isThinking = false;
       if (!state.game || state.game !== g) return;
       if (!aiText) {
@@ -6215,6 +6229,7 @@ BUTTON STYLE RULES:
       g.log.push({
         type: 'scene',
         location: g.location,
+        roll: rollInfo,
         text: cleanBody,
         changes: metaChanges,
         buttonsLine: rawLine
@@ -6430,7 +6445,9 @@ BUTTON STYLE RULES:
         return;
       }
       if (choice.isAIChoice && isLiveAIAvailable()) {
-        executeCustomAction(choice.label);
+        const hasCheck = Boolean(choiceRequiresD100(choice));
+        const forcedCheck = hasCheck ? { attr: choice.attr || 'cunning', tag: choice.tag || '', dc: choice.dc || 11 } : null;
+        executeCustomAction(choice.label, hasCheck, forcedCheck);
         return;
       }
 
@@ -6705,7 +6722,7 @@ BUTTON STYLE RULES:
       state.pendingRollAction = null;
     }
 
-    function executeCustomAction(rawText, skipRollConfirm = false) {
+    function executeCustomAction(rawText, skipRollConfirm = false, forcedCheck = null) {
       const g = state.game;
       const text = rawText.trim();
       if (!text || !g || g.status !== 'playing' || state.isThinking) return;
@@ -7113,8 +7130,18 @@ Rules:
       };
 
       if (isLiveAIAvailable()) {
-        callLiveAI(g, text)
-          .then(aiText => handleLiveAIResponse(g, aiText, runOfflineCustom))
+        const liveCheck = forcedCheck || inferChoiceCheck(text);
+        let liveRollInfo = null;
+        let promptAction = text;
+        if (liveCheck) {
+          const statLabel = getStatLabel(g.worldId, liveCheck.attr, liveCheck.tag);
+          liveRollInfo = rollD100Check(g.character, liveCheck.attr, statLabel, liveCheck.dc || 11);
+          SoundFX.dice();
+          setTimeout(() => { liveRollInfo.passed ? SoundFX.success() : SoundFX.fail(); }, 180);
+          promptAction = `${text}\n\n[D100 CHECK RESULT: ${liveRollInfo.attr} (${liveRollInfo.tier}, needed ${liveRollInfo.minRoll}+) — Rolled ${liveRollInfo.roll}/100 → ${liveRollInfo.passed ? 'SUCCESS' : 'FAILURE'}. Narrate the outcome to match this exact roll result.]`;
+        }
+        callLiveAI(g, promptAction)
+          .then(aiText => handleLiveAIResponse(g, aiText, runOfflineCustom, liveRollInfo))
           .catch(err => {
             state.isThinking = false;
             if (!state.game || state.game !== g) return;
@@ -7980,10 +8007,10 @@ Rules:
         renderCardsTab(body, g);
       } else {
         const wbProfile = getWorldBuildingProfile(g.worldId);
-        body.innerHTML = g.codex.map(c => {
+        body.innerHTML = g.codex.map((c, cIdx) => {
           const d = wbProfile.characters[c.name];
           return `
-          <div class="p-3 rounded-xl bg-void border border-edge space-y-1.5">
+          <div data-codex-card-idx="${cIdx}" class="p-3 rounded-xl bg-void border border-edge space-y-1.5 transition-all">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold text-white">${escapeHtml(c.name)}</span>
               <span class="text-[10px] font-medium ${c.attitude === 'Friendly' ? 'text-emerald-400' : c.attitude === 'Hostile' ? 'text-rose-400' : 'text-gray-400'}">${escapeHtml(c.attitude)}</span>
@@ -8216,6 +8243,24 @@ Rules:
             return ch.replace(pat, '<strong class="qw-highlight">$1</strong>');
           }).join('');
         }
+        // Make any highlighted term matching a Codex character clickable
+        const findCodexIdx = (raw) => {
+          const t = String(raw || '').replace(/<[^>]+>/g, '').trim().toLowerCase();
+          if (!t || !Array.isArray(g.codex)) return -1;
+          let hit = g.codex.findIndex(c => c && c.name && c.name.trim().toLowerCase() === t);
+          if (hit >= 0) return hit;
+          hit = g.codex.findIndex(c => {
+            if (!c || !c.name) return false;
+            const first = String(c.name).split(/[\s(]+/)[0].trim().toLowerCase();
+            return first.length >= 3 && first === t;
+          });
+          return hit;
+        };
+        safe = safe.replace(/<strong class="qw-highlight">([^<]+)<\/strong>/g, (m, inner) => {
+          const idx = findCodexIdx(inner);
+          if (idx < 0) return m;
+          return `<strong class="qw-highlight qw-codex-link" role="button" tabindex="0" data-codex-open-idx="${idx}" title="Open in Codex">${inner}</strong>`;
+        });
       }
       return safe;
     }
@@ -9779,6 +9824,44 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
         actionTa.value = '';
         actionTa.style.height = 'auto';
         executeCustomAction(val);
+      });
+
+      function openCodexForCharacter(codexIdx) {
+        const g = state.game;
+        if (!g || !Array.isArray(g.codex) || !g.codex[codexIdx]) return;
+        const panel = document.getElementById('sidebar-panel');
+        if (panel && panel.classList.contains('hidden')) {
+          panel.classList.remove('hidden');
+          document.getElementById('sidebar-drawer-card')?.classList.add('open');
+        }
+        state.activeTab = 'codex';
+        document.querySelectorAll('.sidebar-tab').forEach(t => {
+          const active = t.dataset.tab === 'codex';
+          t.className = `sidebar-tab py-2.5 border-b-2 transition-colors ${active ? 'text-amber-400 border-amber-400' : 'text-gray-400 hover:text-gray-200 border-transparent'}`;
+        });
+        renderSidebarTab();
+        SoundFX.click();
+        setTimeout(() => {
+          const card = document.querySelector(`#sidebar-tab-body [data-codex-card-idx="${codexIdx}"]`);
+          if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.classList.add('qw-codex-flash');
+            setTimeout(() => card.classList.remove('qw-codex-flash'), 1600);
+          }
+        }, 60);
+      }
+
+      document.getElementById('story-log')?.addEventListener('click', e => {
+        const link = e.target.closest('[data-codex-open-idx]');
+        if (!link) return;
+        openCodexForCharacter(Number(link.dataset.codexOpenIdx));
+      });
+      document.getElementById('story-log')?.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const link = e.target.closest('[data-codex-open-idx]');
+        if (!link) return;
+        e.preventDefault();
+        openCodexForCharacter(Number(link.dataset.codexOpenIdx));
       });
 
       document.querySelectorAll('.sidebar-tab').forEach(tab => {
