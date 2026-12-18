@@ -1335,8 +1335,8 @@
           <div class="font-bold text-sm text-white flex items-center gap-2"><svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span>Story Settings</span></div>
           <div id="rs-story-subtitle" class="text-[10px] text-gray-400 truncate max-w-[230px]">Current story</div>
         </div>
-        <button id="btn-close-story-settings" type="button" class="p-1.5 rounded-lg qw-btn-subtle" aria-label="Close Story Settings">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        <button id="btn-close-story-settings" type="button" class="px-2.5 py-1.5 rounded-lg qw-btn-subtle inline-flex items-center gap-1 text-xs font-medium shrink-0" aria-label="Back to Story Menu">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg><span>Back</span>
         </button>
       </div>
       <!-- 5 Story-Specific Tabs -->
@@ -1360,8 +1360,8 @@
           <svg class="w-4 h-4 opacity-75 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V7l7-4z"/></svg>
           <span>Character &amp; Story Menu</span>
         </h3>
-        <button id="btn-close-inventory" type="button" class="p-1.5 rounded-lg hover:bg-edge text-gray-400 hover:text-white" title="Close Menu">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        <button id="btn-close-inventory" type="button" class="px-2.5 py-1.5 rounded-lg qw-btn-subtle inline-flex items-center gap-1 text-xs font-medium shrink-0" title="Back" aria-label="Back">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg><span>Back</span>
         </button>
       </div>
 
@@ -5490,6 +5490,15 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
         inv.unshift({ id: 'starter_clothing_' + template.id, name: _outfit.name, type: 'clothing', desc: _outfit.desc, equipped: true });
       }
 
+      const enteredName = (charName || '').trim();
+      const needsPlayerName = !enteredName;
+      const firstNpc = (template.codex || template.starterCodex || [])[0];
+      const namePromptLine = needsPlayerName
+        ? (firstNpc && firstNpc.name
+            ? `\n\n${firstNpc.name} glances your way for a moment. "I don't think I caught your name—what should I call you?"`
+            : `\n\nBefore the story goes any further—what is your name?`)
+        : '';
+
       state.game = {
         worldId: template.id,
         title: template.title,
@@ -5499,8 +5508,9 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
         currentNodeId: template.startNode,
         status: 'playing',
         endingTitle: '',
+        needsPlayerName,
         character: {
-          name: charName || template.character.name,
+          name: enteredName || 'Unnamed',
           nickname: '',
           appearance: (appearance || '').trim(),
           role: origin.role,
@@ -5524,13 +5534,13 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
           {
             type: 'scene',
             location: startNode.location,
-            text: `[${[charName || template.character.name, origin.role, ccState.lineage, perk.name].filter(Boolean).join(' • ')}]
+            text: `[${[enteredName || 'Unnamed Traveler', origin.role, ccState.lineage, perk.name].filter(Boolean).join(' • ')}]
 
 ` + getIsekaiAwakening(template.id, startNode.location) + `
 
 ` + startNode.text + `
 
-` + buildWorldDetailSnippet(template.id, template.codex, 0, true),
+` + buildWorldDetailSnippet(template.id, template.codex, 0, true) + namePromptLine,
             changes: []
           }
         ]
@@ -6078,7 +6088,9 @@ ${isOriginalSetting
   ? 'SETTING-BASED NAMING (CRITICAL): Whenever introducing ANY new character, town/district/shop/location, faction, or named item/relic in this original world, generate fresh, grounded, setting-appropriate names matching its culture and tone. Avoid generic AI clichés (Elara, Kaelen, Lyra, Aria, Zephyr, Vaelor, Shadowfang, Whispering Woods, Obsidian Spire, John/Jane Doe) and never reuse the same surname or shop motif twice.'
   : `CANON NAMES & CHARACTER FIDELITY (CRITICAL): This story takes place in the world of ${canonSeries}. Keep EVERY canon character's exact canonical name—never rename, alter, or substitute canon characters with stand-ins. Portray every canon character strictly in-character: match their authentic personality, temperament, moral compass, speech patterns, quirks, humor, habits, relationships, fighting style, and goals from ${canonSeries} (never flatten them into generic RPG NPCs). Only invent fresh, culture-matched names for minor original extras, side shops, or unnamed background items.`}
 SECOND-PERSON POV (CRITICAL): Always refer to the player character strictly as "you" / "your" / "yourself" in narration—NEVER use the character's name (${ch.name}) or nickname in narration.
-NPC NAMES & NICKNAMES: Inside direct spoken dialogue (quotation marks), NPCs SHOULD naturally address you by your name (${ch.name})${ch.nickname ? `, your preferred nickname ("${ch.nickname}")` : ''}, or any nickname they have already given you listed in NPCs above. If an NPC organically coins a new fitting nickname for you based on your actions, quirks, or bond, keep using it in later dialogue and include the hidden tag [NICKNAME: NPC Name = New Nickname] on its own line at the end.
+${g.needsPlayerName
+  ? `PLAYER NAME UNKNOWN (CRITICAL): The player has NOT given their name yet. Do NOT invent or assume a name for them. Have an NPC or the narrator naturally ask what their name is until they tell you.`
+  : `NPC NAMES & NICKNAMES: Inside direct spoken dialogue (quotation marks), NPCs SHOULD naturally address you by your name (${ch.name})${ch.nickname ? `, your preferred nickname ("${ch.nickname}")` : ''}, or any nickname they have already given you listed in NPCs above. If an NPC organically coins a new fitting nickname for you based on your actions, quirks, or bond, keep using it in later dialogue and include the hidden tag [NICKNAME: NPC Name = New Nickname] on its own line at the end.`}
 PLAYER AGENCY (CRITICAL): NEVER decide the player character's beliefs, emotions, loyalties, or unstated dialogue. Briefly describe the immediate physical attempt/result of their last action, then describe the world and NPC reactions.
 HIGHLIGHTING: Wrap only the most important **locations**, **named people**, **key items**, or **named abilities** in **double asterisks** very sparingly (at most 2–4 per response; do not repeat highlights on every mention). Never bold whole sentences.
 NPC DIALOGUE: Naturally include short spoken dialogue in quotation marks from NPCs when relevant—directed at you ("you") or exchanged between other NPCs nearby—to make scenes feel alive and reactive (while keeping total replies within 40–70 words, max 80).
@@ -6447,7 +6459,7 @@ BUTTON STYLE RULES:
       if (choice.isAIChoice && isLiveAIAvailable()) {
         const hasCheck = Boolean(choiceRequiresD100(choice));
         const forcedCheck = hasCheck ? { attr: choice.attr || 'cunning', tag: choice.tag || '', dc: choice.dc || 11 } : null;
-        executeCustomAction(choice.label, hasCheck, forcedCheck);
+        executeCustomAction(choice.label, true, forcedCheck);
         return;
       }
 
@@ -6728,6 +6740,17 @@ BUTTON STYLE RULES:
       if (!text || !g || g.status !== 'playing' || state.isThinking) return;
       clearPendingRollNotice(g);
 
+      if (g.needsPlayerName) {
+        const introMatch = text.match(/^(?:my name(?:'s| is)|i am|i'm|call me|it's|name:?)\s+([A-Za-z][A-Za-z'’-]{1,20}(?:\s+[A-Za-z][A-Za-z'’-]{1,20})?)\s*[.!?]*$/i);
+        const bareNameMatch = !introMatch && text.split(/\s+/).length <= 3 && /^[A-Za-z][A-Za-z'’ -]{1,28}[.!?]*$/.test(text) && !/^(no|yes|hi|hey|hello|ok|okay|wait|look|run|walk|stop|stay|help|who|what|why|where|how|check|stats|skip|none)$/i.test(text.trim());
+        const pickedName = introMatch ? introMatch[1].trim() : (bareNameMatch ? text.replace(/[.!?]+$/, '').trim() : '');
+        if (pickedName) {
+          g.character.name = pickedName.replace(/\w/g, c => c.toUpperCase());
+          g.needsPlayerName = false;
+          showToast(`Name set: ${g.character.name}`);
+        }
+      }
+
       const lowerCmd = text.toLowerCase();
       // GM Comment: "Check stats" answers cleanly without advancing the turn
       if (/^(check stats|stats|my stats|status|show stats)[.?!]*$/.test(lowerCmd)) {
@@ -6947,7 +6970,7 @@ Rules:
         const isDialogue = !!quoteMatch || /^(?:ask|tell|say|speak|talk|whisper|shout|call|greet|warn|reply|answer|mention)\b/i.test(text);
 
         // 4. Determine intent & whether a d100 skill check is genuinely needed
-        let attr = 'cunning';
+        let attr = (forcedCheck && forcedCheck.attr) ? forcedCheck.attr : 'cunning';
         let tag = 'Cunning';
         let intent = 'roleplay';
         let needsRoll = false;
@@ -7050,7 +7073,7 @@ Rules:
           SoundFX.click();
           const spoken = quoteMatch ? `"${quoteMatch[1]}"` : '';
           narrative = `${targetChar ? `${allyName} pauses in ${g.location}, ${targetDetail ? targetDetail.emotion.charAt(0).toLowerCase() + targetDetail.emotion.slice(1) : 'meeting your eyes quietly.'} "Fair enough," ${allyName} answers plainly. "If that's how you're playing it, keep talking—I'm listening."` : `Your voice carries quietly across ${g.location}, shifting the tension in the room without a word wasted.`}`;
-        } else if (!needsRoll) {
+        } else if (!needsRoll && !forcedCheck) {
           SoundFX.click();
           if (isDetailed) applyRewardsAndXP(changes, { xp: 12 });
           narrative = `${g.location} carries on steadily around you—ordinary sounds, shifting footsteps, and unhurried motion. ${targetChar ? `${allyName} goes about their own business nearby, nodding once in acknowledgment.` : 'Nothing forces a sudden crisis; the moment stays yours to shape.'}`;
@@ -9438,17 +9461,21 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
       document.getElementById('right-story-menu')?.addEventListener('click', e => {
         if (e.target.id === 'right-story-menu') closeStoryMenu();
       });
+      let returnToStoryMenuOnClose = { char: false, storySettings: false, settings: false };
       document.getElementById('rm-btn-character')?.addEventListener('click', () => {
+        returnToStoryMenuOnClose.char = true;
         closeStoryMenu();
-        toggleInventoryDrawer();
+        setTimeout(() => toggleInventoryDrawer(), 20);
       });
       document.getElementById('rm-btn-story-settings')?.addEventListener('click', () => {
+        returnToStoryMenuOnClose.storySettings = true;
         closeStoryMenu();
-        openRightStoryDrawer();
+        setTimeout(() => openRightStoryDrawer(), 20);
       });
       document.getElementById('rm-btn-global-settings')?.addEventListener('click', () => {
+        returnToStoryMenuOnClose.settings = true;
         closeStoryMenu();
-        document.getElementById('btn-settings-header')?.click();
+        setTimeout(() => document.getElementById('btn-settings-header')?.click(), 20);
       });
       document.getElementById('rm-btn-sound')?.addEventListener('click', () => {
         const s = loadUserSettings();
@@ -9463,7 +9490,13 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
         switchView('hub');
       });
       document.getElementById('btn-open-story-settings')?.addEventListener('click', openRightStoryDrawer);
-      document.getElementById('btn-close-story-settings')?.addEventListener('click', closeRightStoryDrawer);
+      document.getElementById('btn-close-story-settings')?.addEventListener('click', () => {
+        closeRightStoryDrawer();
+        if (returnToStoryMenuOnClose.storySettings) {
+          returnToStoryMenuOnClose.storySettings = false;
+          setTimeout(() => openStoryMenu(), 120);
+        }
+      });
       document.getElementById('right-story-drawer')?.addEventListener('click', e => {
         if (e.target.id === 'right-story-drawer') closeRightStoryDrawer();
         const tabBtn = e.target.closest('.rs-tab');
@@ -9690,7 +9723,13 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
       };
       document.getElementById('btn-mobile-drawer').addEventListener('click', toggleInventoryDrawer);
       document.getElementById('btn-open-inventory').addEventListener('click', toggleInventoryDrawer);
-      document.getElementById('btn-close-inventory').addEventListener('click', toggleInventoryDrawer);
+      document.getElementById('btn-close-inventory').addEventListener('click', () => {
+        toggleInventoryDrawer();
+        if (typeof returnToStoryMenuOnClose !== 'undefined' && returnToStoryMenuOnClose.char) {
+          returnToStoryMenuOnClose.char = false;
+          setTimeout(() => openStoryMenu(), 120);
+        }
+      });
       document.getElementById('sidebar-panel').addEventListener('click', e => {
         if (e.target.id === 'sidebar-panel') toggleInventoryDrawer();
       });
@@ -9786,7 +9825,7 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
         if (confirmBtn && state.pendingRollAction) {
           const pending = state.pendingRollAction;
           clearPendingRollNotice(state.game);
-          executeCustomAction(pending.text, true);
+          executeCustomAction(pending.text, true, pending.check || null);
           return;
         }
         const btn = e.target.closest('[data-choice-idx]');
@@ -10284,6 +10323,10 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
       document.getElementById('btn-ai-settings')?.addEventListener('click', openSettingsModal);
       document.getElementById('btn-close-ai-settings')?.addEventListener('click', () => {
         document.getElementById('modal-ai-settings').classList.add('hidden');
+        if (typeof returnToStoryMenuOnClose !== 'undefined' && returnToStoryMenuOnClose.settings) {
+          returnToStoryMenuOnClose.settings = false;
+          setTimeout(() => openStoryMenu(), 60);
+        }
       });
       // Instant auto-save for UI/font/model toggles from anywhere
       [
@@ -10481,8 +10524,8 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
           <h3 class="font-bold text-white text-base flex items-center gap-2"><svg class="w-4 h-4 shrink-0 opacity-85" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></h3>
           <p class="text-xs text-gray-400">General preferences, display, audio, and your Gemini API key.</p>
         </div>
-        <button id="btn-close-ai-settings" type="button" class="p-1.5 rounded-lg hover:bg-edge text-gray-400 hover:text-white" aria-label="Close Settings">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        <button id="btn-close-ai-settings" type="button" class="px-2.5 py-1.5 rounded-lg qw-btn-subtle inline-flex items-center gap-1 text-xs font-medium shrink-0" aria-label="Back">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg><span>Back</span>
         </button>
       </div>
       <div class="p-5 space-y-5 text-xs overflow-y-auto overflow-x-hidden flex-1 min-w-0">
