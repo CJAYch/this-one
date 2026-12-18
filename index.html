@@ -15,7 +15,7 @@
     (function(){
       try {
         var s = JSON.parse(localStorage.getItem('questweaver_settings_v1') || '{}');
-        var themes = ['midnight','emerald','crimson','ocean','parchment','sakura','synthwave','solar','frost','toxic'];
+        var themes = ['midnight','emerald','crimson','ocean','parchment','sakura','synthwave','solar','frost','toxic','mono'];
         if (s.theme && themes.indexOf(s.theme) !== -1) document.documentElement.setAttribute('data-theme', s.theme);
         if (s.uiStyle) document.documentElement.setAttribute('data-ui-style', s.uiStyle);
       } catch(e) {}
@@ -184,6 +184,18 @@
       --accent-2: #a78bfa;
       --glow-1: rgba(163, 230, 53, 0.14);
       --glow-2: rgba(167, 139, 250, 0.12);
+    }
+    html[data-theme="mono"] {
+      --bg-void: #050505;
+      --bg-panel: #111111;
+      --bg-surface: #1c1c1c;
+      --border-edge: #383838;
+      --accent: #f5f5f5;
+      --accent-soft: rgba(245, 245, 245, 0.15);
+      --accent-border: rgba(245, 245, 245, 0.42);
+      --accent-2: #a3a3a3;
+      --glow-1: rgba(255, 255, 255, 0.08);
+      --glow-2: rgba(163, 163, 163, 0.08);
     }
     /* Theme-driven overrides for global app palette */
     body {
@@ -508,8 +520,73 @@
     .safe-header {
       padding-top: env(safe-area-inset-top, 0px);
     }
+    :root {
+      --qw-bottom-reserve: calc(env(safe-area-inset-bottom, 0px) + 34px);
+    }
     .safe-bottom {
-      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 56px);
+      padding-bottom: calc(var(--qw-bottom-reserve) + 12px) !important;
+    }
+    /* Every overlay, drawer, and modal stops cleanly ABOVE the reserved bottom space */
+    #left-drawer-panel,
+    #right-story-menu,
+    #right-story-drawer,
+    #sidebar-panel,
+    [id^="modal-"] {
+      bottom: var(--qw-bottom-reserve) !important;
+    }
+    [id^="modal-"] > div {
+      max-height: 100% !important;
+    }
+    #splash-intro {
+      bottom: 0 !important;
+    }
+    /* Permanent blank reserved bar across the bottom of the screen */
+    #qw-bottom-reserve-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--qw-bottom-reserve);
+      background-color: var(--bg-void, #09090b);
+      background-image:
+        radial-gradient(circle at 12% 38%, var(--accent-2, #a855f7) 0px, transparent 1.6px),
+        radial-gradient(circle at 26% 72%, var(--accent, #f59e0b) 0px, transparent 1.4px),
+        radial-gradient(circle at 41% 28%, var(--accent, #f59e0b) 0px, transparent 1.2px),
+        radial-gradient(circle at 58% 68%, var(--accent-2, #a855f7) 0px, transparent 1.5px),
+        radial-gradient(circle at 73% 34%, var(--accent-2, #a855f7) 0px, transparent 1.2px),
+        radial-gradient(circle at 88% 60%, var(--accent, #f59e0b) 0px, transparent 1.6px),
+        radial-gradient(ellipse 65% 120% at 15% 100%, var(--accent-2-soft, rgba(168, 85, 247, 0.18)), transparent 70%),
+        radial-gradient(ellipse 65% 120% at 85% 100%, var(--accent-soft, rgba(245, 158, 11, 0.18)), transparent 70%),
+        linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.42) 100%);
+      border-top: none;
+      z-index: 45;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #qw-bottom-reserve-bar::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 1.5px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        var(--accent-2, #a855f7) 30%,
+        var(--accent, #f59e0b) 70%,
+        transparent 100%
+      );
+      opacity: 0.32;
+      filter: blur(0.4px);
+    }
+    #qw-bottom-reserve-bar svg {
+      filter: blur(1.4px) brightness(0.65);
+    }
+    #qw-netlify-spacer {
+      height: 12px;
+      flex-shrink: 0;
+      width: 100%;
     }
     input, textarea, select {
       font-size: 16px !important;
@@ -534,6 +611,7 @@
     html[data-theme="solar"]    { --accent-2-soft: rgba(250, 204, 21, 0.15);  --accent-2-border: rgba(250, 204, 21, 0.38); }
     html[data-theme="frost"]    { --accent-2-soft: rgba(147, 197, 253, 0.15); --accent-2-border: rgba(147, 197, 253, 0.38); }
     html[data-theme="toxic"]    { --accent-2-soft: rgba(167, 139, 250, 0.16); --accent-2-border: rgba(167, 139, 250, 0.38); }
+    html[data-theme="mono"]     { --accent-2-soft: rgba(212, 212, 212, 0.14); --accent-2-border: rgba(212, 212, 212, 0.34); }
 
     /* Highlighted text & text selection follow active colorway */
     ::selection { background: var(--accent-soft); color: #ffffff; }
@@ -672,7 +750,7 @@
   </header>
 
   <!-- Toast Container -->
-  <div id="toast-container" class="fixed bottom-16 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toast-container" class="fixed right-4 z-50 flex flex-col gap-2 pointer-events-none" style="bottom: calc(var(--qw-bottom-reserve) + 12px);"></div>
 
   <!-- VIEW 1: GAME HUB -->
   <main id="view-hub" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
@@ -898,7 +976,7 @@
     <div id="outcome-banner" class="hidden p-4 rounded-2xl border"></div>
 
     <!-- Locked-in Actions & Text Input (scrolls together with narration) -->
-    <div id="action-dock" class="glass-card border border-purple-500/25 rounded-2xl p-3.5 sm:p-4 space-y-2.5 shadow-2xl">
+    <div id="action-dock" class="glass-card border border-purple-500/25 rounded-2xl p-3.5 sm:p-4 space-y-2.5 shadow-2xl mb-4">
       <div id="choices-container" class="flex flex-wrap gap-2"></div>
       <div class="flex items-center justify-between gap-2 pt-0.5">
         <button id="btn-generate-scene-art" type="button" class="px-2.5 py-1.5 rounded-xl qw-btn-subtle disabled:opacity-40 disabled:cursor-not-allowed text-[11px] font-medium flex items-center gap-1.5 shrink-0" title="Generate a picture of your character in the current scene">
@@ -914,6 +992,7 @@
         </button>
       </form>
     </div>
+      <div id="qw-netlify-spacer" aria-hidden="true"></div>
   </div>
 
   <!-- LEFT SLIDE-IN DRAWER: HOME & YOUR STORIES -->
@@ -5573,7 +5652,8 @@ ${openingText}`;
       { id: 'synthwave', label: 'Synthwave', color: '#ff4fa3', bg: '#120b22' },
       { id: 'solar', label: 'Solar', color: '#fb923c', bg: '#17100b' },
       { id: 'frost', label: 'Frost', color: '#67e8f9', bg: '#0e1824' },
-      { id: 'toxic', label: 'Toxic', color: '#a3e635', bg: '#101911' }
+      { id: 'toxic', label: 'Toxic', color: '#a3e635', bg: '#101911' },
+      { id: 'mono', label: 'Black & White', color: '#f5f5f5', bg: '#050505' }
     ];
     const FONT_OPTIONS = [
       { id: 'serif', label: 'Newsreader (Serif)', css: "'Newsreader', Georgia, serif" },
@@ -9747,6 +9827,9 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
               <button type="button" data-set-theme="toxic" class="swatch-btn px-2 py-1.5 rounded-lg bg-[#101911] border border-white/10 text-left flex items-center gap-2 text-[11px] text-gray-100">
                 <span class="w-3 h-3 rounded-full shrink-0" style="background:#a3e635"></span><span class="truncate">Toxic</span>
               </button>
+              <button type="button" data-set-theme="mono" class="swatch-btn px-2 py-1.5 rounded-lg bg-[#050505] border border-white/20 text-left flex items-center gap-2 text-[11px] text-gray-100">
+                <span class="w-3 h-3 rounded-full shrink-0 border border-white/40" style="background:linear-gradient(135deg,#ffffff 50%,#111111 50%)"></span><span class="truncate">Black &amp; White</span>
+              </button>
             </div>
           </div>
           <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-void/60 border border-edge min-w-0">
@@ -9848,5 +9931,38 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
     </div>
   </div>
 
+  <!-- Permanent blank reserved space at bottom of screen (keeps content clear of Netlify badge) -->
+  <div id="qw-bottom-reserve-bar" aria-hidden="true">
+    <svg class="w-full h-full opacity-20" viewBox="0 0 600 52" preserveAspectRatio="xMidYMid slice" fill="none">
+      <path d="M0 32 Q75 10 150 28 T300 22 T450 30 T600 20" stroke="url(#qwMagicLine)" stroke-width="1" stroke-dasharray="3 5"/>
+      <path d="M0 40 Q90 22 180 34 T360 26 T540 36 T600 30" stroke="url(#qwMagicLine2)" stroke-width="0.8"/>
+      <g style="fill:var(--accent, #f59e0b)">
+        <path d="M62 18l1.6 4.2L68 23.8l-4.4 1.6L62 29.6l-1.6-4.2L56 23.8l4.4-1.6z"/>
+        <path d="M298 14l2.1 5.4L305.5 21.5l-5.4 2.1L298 29l-2.1-5.4-5.4-2.1 5.4-2.1z"/>
+        <path d="M518 19l1.5 3.8 3.8 1.5-3.8 1.5-1.5 3.8-1.5-3.8-3.8-1.5 3.8-1.5z"/>
+      </g>
+      <g style="fill:var(--accent-2, #a855f7)">
+        <path d="M174 20l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8z"/>
+        <path d="M422 17l1.7 4.2 4.2 1.7-4.2 1.7-1.7 4.2-1.7-4.2-4.2-1.7 4.2-1.7z"/>
+        <circle cx="118" cy="36" r="1.4"/>
+        <circle cx="238" cy="18" r="1.2"/>
+        <circle cx="364" cy="36" r="1.5"/>
+        <circle cx="476" cy="24" r="1.2"/>
+      </g>
+      <defs>
+        <linearGradient id="qwMagicLine" x1="0" y1="0" x2="600" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="transparent"/>
+          <stop offset="30%" style="stop-color:var(--accent-2, #a855f7)"/>
+          <stop offset="70%" style="stop-color:var(--accent, #f59e0b)"/>
+          <stop offset="100%" stop-color="transparent"/>
+        </linearGradient>
+        <linearGradient id="qwMagicLine2" x1="0" y1="0" x2="600" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="transparent"/>
+          <stop offset="45%" style="stop-color:var(--accent, #f59e0b)" stop-opacity="0.55"/>
+          <stop offset="100%" stop-color="transparent"/>
+        </linearGradient>
+      </defs>
+    </svg>
+  </div>
 </body>
 </html>
