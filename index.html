@@ -5220,45 +5220,108 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
     
     const SETTING_NAME_POOLS = {
       japanese: {
-        first: ['Haruki', 'Ren', 'Aoi', 'Kei', 'Sora', 'Yuki', 'Kaito', 'Mei', 'Riku', 'Hana', 'Toma', 'Nagi', 'Jun', 'Mina', 'Shin', 'Kana', 'Daiki', 'Yui', 'Kota', 'Fumi'],
-        last: ['Sato', 'Takahashi', 'Watanabe', 'Nakamura', 'Kobayashi', 'Hayashi', 'Shimizu', 'Yamamoto', 'Fujimoto', 'Mori', 'Kato', 'Okada', 'Ishida', 'Hasegawa', 'Takeda'],
-        places: ['Kurogane Ward', 'Suzume Crosswalk', 'Akane Shrine', 'Minato Arcade', 'Hinode Terrace', 'Tsukimi Alley', 'Kiriya Tea House', 'Asahi Station'],
-        items: ['Lacquer Charm', 'Brass Train Pass', 'Hand-Bound Notebook', 'Cedar Prayer Bead', 'Worn Dojo Tape', 'Iron Lantern Pin']
+        first: ['Haruki','Ren','Aoi','Kei','Sora','Yuki','Kaito','Mei','Riku','Hana','Toma','Nagi','Jun','Mina','Shin','Kana','Daiki','Yui','Kota','Fumi','Akira','Ayaka','Hayato','Hinata','Itsuki','Kaito','Kazuki','Koharu','Makoto','Manami','Naoki','Nozomi','Rina','Ryo','Ryota','Sakura','Shota','Sota','Takumi','Yuto','Asuka','Chihiro','Eiji','Fuyuko','Haruto','Hideo','Kenshin','Kyoko','Misaki','Noboru','Reiko','Satsuki','Seiji','Shiori','Subaru','Taro','Tsukasa','Yoko','Yusuke','Zenkichi'],
+        last: ['Sato','Takahashi','Watanabe','Nakamura','Kobayashi','Hayashi','Shimizu','Yamamoto','Fujimoto','Mori','Kato','Okada','Ishida','Hasegawa','Takeda','Aoki','Endo','Fujita','Goto','Harada','Ikeda','Inoue','Ito','Kikuchi','Kimura','Maeda','Matsuda','Miura','Murakami','Nagai','Nishimura','Ono','Saito','Sasaki','Shibata','Sugiyama','Suzuki','Tanaka','Ueda','Yamada','Yoshida'],
+        places: ['Kurogane Ward','Suzume Crosswalk','Akane Shrine','Minato Arcade','Hinode Terrace','Tsukimi Alley','Kiriya Tea House','Asahi Station','Kitsune Overpass','Aoba Courtyard','Tsubaki Park','Shiohara Pier','Momiji Bridge','Kaze Street Market','Hotaru Lane','Akatoki Heights'],
+        items: ['Lacquer Charm','Brass Train Pass','Hand-Bound Notebook','Cedar Prayer Bead','Worn Dojo Tape','Iron Lantern Pin','Folded Omamori','Tarnished Hairpin','Ink-Stained Scroll','Bamboo Whistle','Paper Crane Seal','Engraved Dog Tag']
+      },
+      shinobi: {
+        first: ['Riku','Hayate','Kenji','Shino','Tenzin','Akane','Ayame','Daichi','Fuu','Genma','Haruka','Hibiki','Hotaru','Izumo','Jiro','Kaede','Kazuma','Kuro','Mahiru','Midori','Mizuki','Naomi','Obito','Raido','Renji','Rina','Saku','Sayuri','Shion','Sora','Suiren','Tatsuya','Tora','Uta','Yagura','Yuki','Yuuto','Zabu','Haku','Kiri','Aoba','Kotetsu','Natsu','Tsubaki','Sumire','Chojiro','Enzo','Fuma','Goro','Isamu'],
+        last: ['Sarutobi','Inuzuka','Akimichi','Aburame','Yamanaka','Kurama','Shimura','Hagane','Kamizuki','Fuma','Hozuki','Kaguya','Momochi','Terumi','Kazekage','Hattori','Kurotsuchi','Akatsuchi','Mitarashi','Kato','Umino','Shiranui','Morino','Gekko','Hoshigaki','Onoki','Kitsuchi','Takeda','Sakai','Igarashi'],
+        places: ['Training Ground Four','Hidden Leaf Gate','Ramen Stand Corner','East Watchtower','Mist-Bound Bridge','Academy Rooftop','Forest Trail 7','Riverbank Clearing','Scroll Archive','Clan Courtyard','Cliffside Memorial','South Market Alley'],
+        items: ['Weathered Headband','Blank Sealing Scroll','Iron Kunai Pouch','Stitched Ninja Sandals','Chakra Paper Strip','Smoke Bomb Satchel','Bento Wrap','Field Ration Pill','Shuriken Holster','Green Flak Strap']
+      },
+      korean_hunter: {
+        first: ['Jinwoo','Minjun','Seojun','Doyoon','Siwoo','Hajun','Jihoon','Hyunwoo','Taeyang','Gunwoo','Jiwon','Soyeon','Yujin','Seoyeon','Minji','Haerin','Sujin','Jisoo','Chaeyoung','Eunji','Dahun','Jaemin','Sunghoon','Kyungho','Sangwoo','Hyeon','Jaewoo','Woojin','Kyujin','Nari','Bora','Hana','Yeri','Sora','Jinho','Haeun','Seungho','Taewoo','Yuna','Dain'],
+        last: ['Kim','Lee','Park','Choi','Jung','Kang','Cho','Yoon','Jang','Lim','Han','Oh','Seo','Shin','Kwon','Hwang','Ahn','Song','Hong','Yoo','Baek','Nam','Moon','Ko','Kwak','Bae','Ryu','Cha','Joo','Min'],
+        places: ['Gangnam Gate Plaza','Mapo Raid Staging','Subway Line 2 Rift','Yeouido Association Hall','Busan Harbor Dungeon','Itaewon Guild Loft','Han River Checkpoint','Namsan Training Room','Sinchon Gear Shop','Hongdae Hunter Cafe'],
+        items: ['Mana Crystal Shard','Association ID Card','Low-Rank Recovery Vial','Cracked E-Rank Dagger','Gate Sensor Watch','Guild Contract Folder','Reinforced Hoodie','Monster Core Pouch']
+      },
+      walled_european: {
+        first: ['Lukas','Clara','Jonas','Mina','Felix','Greta','Stefan','Anika','Emil','Frieda','Hanna','Konrad','Lena','Martin','Niko','Oskar','Petra','Ralf','Sonia','Tobias','Viktor','Willa','Armin','Bettina','Dieter','Erika','Florian','Heidi','Ingo','Jutta','Karl','Lotte','Matthias','Nora','Otto','Rainer','Sabine','Theo','Uwe','Werner','Adele','Bernd','Else','Franz','Gisela','Heinz','Ilse','Johann','Klara','Lorenz'],
+        last: ['Braun','Richter','Keller','Vogel','Weber','Hartmann','Bauer','Kruger','Scholz','Winter','Brandt','Dietrich','Engel','Fuchs','Gruber','Hofmann','Jager','Klein','Lang','Mayer','Neumann','Peters','Roth','Seidel','Thomas','Wagner','Zimmer','Becker','Frank','Gross'],
+        places: ['Wall Gate Garrison','Market Square','Northern Watchpost','Barracks Mess Hall','Stables Courtyard','District Canal','Old Clocktower','Outpost Supply Depot','Supply Wagon Yard','Parapet Walkway'],
+        items: ['Garrison Ration Tin','Brass Flare Tube','Leather Harness Strap','Folded Sector Map','Chalk Signal Stick','Field Bandage Roll','Spare Bootlace','Steel Clasp']
+      },
+      one_piece_voyager: {
+        first: ['Marco','Bonny','Davy','Rocco','Tessa','Luffy','Bram','Corbin','Faye','Garrick','Hector','Isla','Jolly','Kora','Lennon','Margo','Nero','Orson','Pip','Quincy','Rafa','Sable','Toby','Ulysses','Vera','Wren','Zane','Asha','Baxter','Cleo','Drake','Esme','Finn','Gale','Haze','Iggy','Jules','Kip','Lux','Milo','Nash','Opal','Poe','Rex','Sal','Tide','Vance','Zeke'],
+        last: ['Blacktide','Saltwind','Ironhook','Redfin','Stormwake','Silveroar','Coppercoin','Driftwood','Galeborne','Hawkeye','Deepsea','Gullwing','Starboard','Anchorfall','Brimstone','Cove','Flint','Harbor','Kestrel','Mariner','Nautilus','Prow','Reef','Salty','Sparrow','Squall','Tidepool','Vanguard','Waverider','Yarrow'],
+        places: ['Foosha Harbor','Rumbarrel Tavern','Drydock Quay','Coral Market','Lighthouse Bluff','Bounty Post Pier','Smuggler’s Cove','Shipwright Shed','Saltfish Alley','Lookout Crow’s Nest'],
+        items: ['Cracked Log Pose','Salt-Stained Map','Brass Spyglass','Coiled Rope','Wanted Poster Scrap','Rum Flask','Sea-Biscuit Tin','Iron Compass','Bandana Cloth','Shell Charm']
       },
       norse: {
-        first: ['Torsten', 'Astrid', 'Bjorn', 'Freya', 'Leif', 'Signe', 'Eirik', 'Ingrid', 'Halvard', 'Liv', 'Soren', 'Runa', 'Gunnar', 'Yrsa', 'Knut'],
-        last: ['Haldor', 'Skov', 'Vester', 'Lindholm', 'Krag', 'Nordin', 'Bram', 'Stahl'],
-        places: ['Skarv Fjord', 'Kaldur Wharf', 'Frostpine Hall', 'Ironcairn Ridge', 'Saltwind Pier', 'Alder Meadhouse'],
-        items: ['Seal-Bone Brooch', 'Tarred Compass', 'Iron Seax', 'Woolen Sea Cloak', 'Carved Rune Comb', 'Salt-Rusted Ring']
+        first: ['Torsten','Astrid','Bjorn','Freya','Leif','Signe','Eirik','Ingrid','Halvard','Liv','Soren','Runa','Gunnar','Yrsa','Knut','Asger','Brynja','Dagr','Einar','Frida','Gudrun','Hakon','Helga','Ivar','Jorunn','Kjell','Maren','Njal','Oddr','Ragnar','Sigrid','Skadi','Stig','Sven','Thora','Tove','Ulf','Viggo','Alfhild','Bersi','Egil','Freyr','Geir','Hilda','Kari','Loki','Magni','Odin','Skald','Torvald'],
+        last: ['Haldor','Skov','Vester','Lindholm','Krag','Nordin','Bram','Stahl','Aasen','Bakke','Dahl','Eide','Foss','Gran','Holm','Iversen','Jorgensen','Krog','Lund','Moen','Nygaard','Olsen','Rasmussen','Solberg','Tangen','Vik','Wold','Strand','Fjord'],
+        places: ['Skarv Fjord','Kaldur Wharf','Frostpine Hall','Ironcairn Ridge','Saltwind Pier','Alder Meadhouse','Stormcliff Keep','Pinewood Longhouse','Ashen Hearth','Glacier Pass','Whalebone Market','Raven Rock'],
+        items: ['Seal-Bone Brooch','Tarred Compass','Iron Seax','Woolen Sea Cloak','Carved Rune Comb','Salt-Rusted Ring','Oak Drinking Horn','Whetstone Pebble','Leather Fishing Line','Amber Bead']
       },
       cyberpunk: {
-        first: ['Vex', 'Kira', 'Jax', 'Nyra', 'Dante', 'Mina', 'Raze', 'Tessa', 'Cole', 'Zara', 'Nico', 'Sera', 'Kade', 'Lina', 'Oren'],
-        last: ['Mercer', 'Kwon', 'Calder', 'Reyes', 'Vance', 'Sato', 'Keller', 'Voss', 'Cross', 'Okafor', 'Mendoza', 'Chen'],
-        places: ['Sector 4 Underpass', 'Kestrel Noodle Bar', 'Neon Spur Platform', 'Glassline Arcade', 'Cinder Dock 9', 'Cobalt Spire Market'],
-        items: ['Cracked Data-Shard', 'Encrypted Burner', 'Chrome Transit Chip', 'Patchwork Med-Patch', 'Scuffed Visor Rig', 'Hacked Keycard']
+        first: ['Vex','Kira','Jax','Nyra','Dante','Mina','Raze','Tessa','Cole','Zara','Nico','Sera','Kade','Lina','Oren','Axel','Blaze','Cipher','Dex','Echo','Faye','Glitch','Halo','Iris','Jett','Kora','Lex','Mira','Nova','Onyx','Pax','Quinn','Raven','Sable','Taro','Vance','Wynn','Xeno','Yuki','Zero','Ash','Bex','Cade','Dria','Ezra','Flint','Gabe','Hex','Juno','Kael'],
+        last: ['Mercer','Kwon','Calder','Reyes','Vance','Sato','Keller','Voss','Cross','Okafor','Mendoza','Chen','Alvarez','Bishop','Caine','Decker','Drake','Frost','Graves','Hale','Ito','Kowalski','Lowe','Malik','Nolan','Ortiz','Price','Quade','Romero','Silva','Tanaka','Vega','Wolfe','Zhang'],
+        places: ['Sector 4 Underpass','Kestrel Noodle Bar','Neon Spur Platform','Glassline Arcade','Cinder Dock 9','Cobalt Spire Market','Sub-Level 12 Clinic','Chrome Alley','Skyway Overlook','Data-Vault Basement','Holo-District Plaza','Rustbelt Chop Shop'],
+        items: ['Cracked Data-Shard','Encrypted Burner','Chrome Transit Chip','Patchwork Med-Patch','Scuffed Visor Rig','Hacked Keycard','Synthetic Stim Vial','Optical Wire','EMP Coin','Neon Zip-Tie']
+      },
+      arcane: {
+        first: ['Cait','Viola','Jinx','Ekko','Jayce','Viktor','Mel','Silco','Sevika','Milo','Claggor','Heimer','Singe','Corin','Elise','Fiora','Garen','Huck','Ilya','Jules','Kellan','Lia','Marek','Nora','Orin','Perrin','Quinn','Ren','Sera','Talia','Ursa','Vael','Wren','Zara','Alden','Bram','Cora','Dax','Elin','Gideon'],
+        last: ['Kiraman','Talis','Medarda','Huck','Vance','Barrow','Cromwell','Durnan','Fletcher','Garrick','Hart','Kestrel','Mercer','Pember','Rusk','Sable','Thorne','Voss','Wainwright','Yarrow'],
+        places: ['Piltover Bridge','Academy Workshop','The Last Drop','Zaun Pipeworks','Undercity Market','Sun Gate Plaza','Clocktower Vault','Chem-Dock Pier','Progress Day Fair','Hextech Foundry'],
+        items: ['Brass Wrench','Goggles Strap','Shimer Vial','Hextech Blueprint','Oil-Stained Rag','Cogwheel Pendant','Tarnished Token','Steam-Valved Mask','Sump-Gas Filter','Clockwork Key']
       },
       fantasy: {
-        first: ['Aldric', 'Bram', 'Caelen', 'Isolde', 'Garrick', 'Seren', 'Tamsin', 'Rowan', 'Oswin', 'Maren', 'Corin', 'Briar', 'Fletcher', 'Elin', 'Henrik', 'Sable'],
-        last: ['Thorne', 'Vance', 'Holt', 'Mercer', 'Ward', 'Fenwick', 'Alder', 'Ashford', 'Barrow', 'Dunmore', 'Harrow', 'Larkin'],
-        places: ['Cinderbrook Mill', 'Copperbell Inn', 'Greyford Crossing', 'Briarstone Market', 'Mossgate Chapel', 'Redspire Watch', 'Oakhaven Square'],
-        items: ['Tarnished Signet', 'Wax-Sealed Ledger', 'Oiled Leather Satchel', 'Hearthstone Amulet', 'Iron Flintlock Key', 'Chalk Survey Rod']
+        first: ['Aldric','Bram','Caelen','Isolde','Garrick','Seren','Tamsin','Rowan','Oswin','Maren','Corin','Briar','Fletcher','Elin','Henrik','Sable','Alaric','Alistair','Beatrice','Cedric','Dahlia','Edric','Freya','Gideon','Hector','Imogen','Jasper','Keira','Leland','Maera','Nigel','Ophelia','Peregrine','Quentin','Rosalind','Sylvan','Thaddeus','Una','Valen','Waverly','Xander','Ysolde','Ansel','Bridget','Cyrus','Dorian','Evadne','Finnian','Gwen','Harlan'],
+        last: ['Thorne','Vance','Holt','Mercer','Ward','Fenwick','Alder','Ashford','Barrow','Dunmore','Harrow','Larkin','Bell','Blackwood','Caldwell','Davenport','Fairfax','Graves','Hawthorne','Kestrel','Langley','Marlowe','North','Pemberton','Redwood','Sherwood','Sterling','Whitaker','Winters','Wren'],
+        places: ['Cinderbrook Mill','Copperbell Inn','Greyford Crossing','Briarstone Market','Mossgate Chapel','Redspire Watch','Oakhaven Square','Ironwood Bridge','Willowmere Ford','Stoneridge Hall','Thistle Down Tavern','Amberleaf Grove','Hollowpine Outpost','Ravencrest Keep'],
+        items: ['Tarnished Signet','Wax-Sealed Ledger','Oiled Leather Satchel','Hearthstone Amulet','Iron Flintlock Key','Chalk Survey Rod','Silver Whistle','Tattered Guild Writ','Brass Astrolabe','Bone Dice Cup','Dried Herb Bundle','Beeswax Taper']
+      },
+      avatar: {
+        first: ['Bolin','Jinora','Kaya','Tenzin','Meelo','Suki','Tyro','Haru','Zuko','Mako','Pema','Roku','Sokka','Iroh','Aang','Kuvira','Lin','Tarrlok','Varrick','Asami','Bumi','Desna','Eska','Ghazan','Hama','Ikki','Jet','Kyoshi','Mai','Ming','Opal','Piandao','Rangi','Smellerbee','Teo','Toph','Ursa','Wan','Yue','Zei'],
+        last: ['Beifong','Sato','Fireheart','Stone','Cloud','Wind','River','Brook','Ash','Ember','Jade','Lotus','Mountain','Reed','Sand','Storm','Sun','Tide','Wave','Willow'],
+        places: ['Jasmine Dragon Tea Shop','Ba Sing Se Lower Ring','Harbor Market Pier','Northern Spirit Oasis','Air Temple Courtyard','Ember Island Beach','Fire Fountain Square','Earth Rumble Arena','Misty Palms Inn','Kyoshi Village Gate'],
+        items: ['White Lotus Pai Sho Tile','Waterbending Scroll','Fire Nation Hairpiece','Bamboo Tea Cup','Earth Kingdom Coin','Air Nomad Beads','Glider Strap','Silk Fan','Ink Brush Kit','Jade Pendant']
+      },
+      fma: {
+        first: ['Edward','Alphonse','Winry','Roy','Riza','Alex','Olivier','Maes','Scar','Ling','Lan','Mei','Hohenheim','Izumi','Jean','Kain','Vato','Heymans','Denny','Maria','Sheska','Paninya','Gracia','Elicia','Miles','Buccaneer','Dominic','Garfield','Tim','Breda','Fuery','Falman','Havoc','Ross','Brosh','Yoki','Kimblee','Basque','Rebecca','Katalina'],
+        last: ['Elric','Rockbell','Mustang','Hawkeye','Armstrong','Hughes','Chang','Yao','Breda','Fuery','Falman','Havoc','Ross','Brosh','Marcoh','Tucker','Grand','Basque','Curtis','Knox','Steiner','Weber','Klein','Richter'],
+        places: ['Central Command','Resembool Depot','East City HQ','Briggs Fortress','Liore Square','Rush Valley Forge','Xerxes Ruins','Library Annex 1','Military Train Car','Ishval Outskirts'],
+        items: ['Silver Pocket Watch','Chalk Stick','Automail Wrench','Alchemy Circle Scroll','Military ID Tag','Oil Can','Bandage Tin','Field Compass','State Badge','Wire Spool']
+      },
+      dragon_ball: {
+        first: ['Brie','Chili','Kori','Lime','Mochi','Nori','Pepper','Radish','Sage','Taro','Umeboshi','Wasa','Yuzu','Zest','Kale','Cauli','Caba','Burdock','Parsley','Sorrel','Thyme','Basil','Clove','Fennel','Ginger','Leek','Miso','Oats','Plum','Rye','Sesame','Truffle','Turnip','Walnut'],
+        last: ['Briefs','Son','Sat','Ox','Ten','Kril','Yam','Picol','Vega','Giny','Frie','Cool','Cell','Bui','Trun','Goh','Got','Pan','Bra','Uub'],
+        places: ['West City Capsule Park','Kame House Beach','World Tournament Ring','Korin Tower Base','Satan City Square','Paozu Mountain Trail','Bulma Lab Garage','Wasteland Canyon','Snake Way Gate','Gingertown Street'],
+        items: ['Capsule Case','Senzu Pouch','Dragon Radar','Power Scouter','Weighted Wristband','Flying Nimbus Bell','Martial Arts Belt','Ramen Coupon','Bento Box','Dino Egg Shell']
       },
       modern: {
-        first: ['Jordan', 'Maya', 'Sam', 'Tessa', 'Devon', 'Noah', 'Chloe', 'Marcus', 'Eli', 'Hannah', 'Leo', 'Priya', 'Owen', 'Nina', 'Caleb', 'Ruby'],
-        last: ['Brooks', 'Patel', 'Rivera', 'Reid', 'Cole', 'Kim', 'Grant', 'Bell', 'Foster', 'Nguyen', 'Bennett', 'Morales', 'Hayes', 'Diaz'],
-        places: ['Cornerstone Cafe', 'Harborview Transit', 'Mercer Street Gym', 'Oakridge Library', 'Northside Diner', 'Cedar Park Courts', 'Beacon Laundromat'],
-        items: ['Scuffed Metro Card', 'Polaroid Keychain', 'Cracked Earbuds', 'Dented Thermos', 'Spiral Planner', 'Spare Locker Key']
+        first: ['Jordan','Maya','Sam','Tessa','Devon','Noah','Chloe','Marcus','Eli','Hannah','Leo','Priya','Owen','Nina','Caleb','Ruby','Aiden','Bella','Carter','Dylan','Elena','Finn','Grace','Henry','Isla','Jack','Kayla','Liam','Madison','Nathan','Olivia','Parker','Quinn','Riley','Sophia','Tyler','Violet','Will','Zoe','Aaron','Brooke','Cam','Drew','Evan','Gabi','Harper','Isaac','Jade','Kyle','Lola'],
+        last: ['Brooks','Patel','Rivera','Reid','Cole','Kim','Grant','Bell','Foster','Nguyen','Bennett','Morales','Hayes','Diaz','Adams','Baker','Campbell','Davis','Edwards','Flores','Garcia','Hill','Jackson','Kelly','Lopez','Miller','Nelson','Ortiz','Perez','Roberts','Scott','Taylor','Turner','Walker','White','Young'],
+        places: ['Cornerstone Cafe','Harborview Transit','Mercer Street Gym','Oakridge Library','Northside Diner','Cedar Park Courts','Beacon Laundromat','Riverside Boardwalk','Main Street Cinema','Greenwood Park','Midtown Mall','Westside Grocery','Sunset Pier','Station Coffee Kiosk'],
+        items: ['Scuffed Metro Card','Polaroid Keychain','Cracked Earbuds','Dented Thermos','Spiral Planner','Spare Locker Key','Folded Bus Pass','Canvas Tote Bag','Lip Balm','Phone Power Bank']
+      },
+      adventure: {
+        first: ['Peppermint','Cinnamon','Lumpy','Starchy','Marcy','Bonny','Finn','Jake','Simon','Betty','Bimo','Gunter','Tiffany','Canyon','Huntress','Susan','Rattle','Abracadaniel','Choose','Flambo','Neptr','Prismo','Snail','Tree','Lich','Pebble','Turnip','Bramble','Pip','Thistle','Clover','Dew','Acorn','Berry','Fern','Moss','Sprig'],
+        last: ['Butler','Bun','Trunk','Goose','Balls','Strong','Wizard','Princess','Knight','Squire','Goblin','Sprite','Muncher','Stomper','Cloud','Puff','Berry','Spark','Fizz','Whistle'],
+        places: ['Candy Kingdom Gate','Treehouse Courtyard','Ice Kingdom Cave','Grasslands Trail','Badlands Crater','Fire Kingdom Bridge','Wizard City Alley','Lumpy Space Clouds','Marceline’s Cave','Breakfast Kingdom Diner'],
+        items: ['Golden Coin Pouch','Wooden Flute','Enchanted Apple','Sticky Tape','Candy Wrapper','Singing Bowl','Cracked Crown','Backpack Pin','Tiny Lantern','Adventure Map']
       }
     };
 
     function getSettingCultureKey(worldId, genre = '') {
       const id = String(worldId || '').toLowerCase();
       const g = String(genre || '').toLowerCase();
-      if (['shinobi_exams','crimson_train','jujutsu_kaisen','bleach','my_hero_academia','death_note','chainsaw_man','high_school_sim','sports_academy_sim','dragon_ball','hunter_x_hunter','solo_leveling','one_piece'].includes(id)) return 'japanese';
-      if (['vinland_saga'].includes(id)) return 'norse';
-      if (['neon_noir','edgerunners','arcane','ben_10','my_vampire_system'].includes(id) || g.includes('sci-fi') || g.includes('cyber')) return 'cyberpunk';
+      if (id === 'shinobi_exams') return 'shinobi';
+      if (id === 'solo_leveling') return 'korean_hunter';
+      if (id === 'walled_scouts') return 'walled_european';
+      if (id === 'one_piece') return 'one_piece_voyager';
+      if (id === 'vinland_saga') return 'norse';
+      if (id === 'arcane') return 'arcane';
+      if (id === 'avatar_elements') return 'avatar';
+      if (id === 'fma_brotherhood') return 'fma';
+      if (id === 'dragon_ball') return 'dragon_ball';
+      if (id === 'adventure_time') return 'adventure';
+      if (['crimson_train','jujutsu_kaisen','bleach','my_hero_academia','death_note','chainsaw_man','high_school_sim','sports_academy_sim','hunter_x_hunter'].includes(id)) return 'japanese';
+      if (['neon_noir','edgerunners','ben_10','my_vampire_system'].includes(id) || g.includes('sci-fi') || g.includes('cyber')) return 'cyberpunk';
       if (['real_life_sim','bottom_climb_sim','gravity_falls'].includes(id) || g.includes('life sim')) return 'modern';
-      if (['ironbound_guild','ironfang_company','black_clover','frieren','fma_brotherhood','shadow_slave','grim_reaper_anomaly','avatar_elements','adventure_time'].includes(id) || g.includes('fantasy') || g.includes('guild')) return 'fantasy';
+      if (['ironbound_guild','ironfang_company','black_clover','frieren','shadow_slave','grim_reaper_anomaly'].includes(id) || g.includes('fantasy') || g.includes('guild')) return 'fantasy';
       if (g.includes('anime')) return 'japanese';
       return 'fantasy';
     }
