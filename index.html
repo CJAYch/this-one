@@ -979,8 +979,8 @@
     <div id="action-dock" class="glass-card border border-purple-500/25 rounded-2xl p-3.5 sm:p-4 space-y-2.5 shadow-2xl mb-4">
       <div id="choices-container" class="flex flex-wrap gap-2"></div>
       <div class="flex items-center justify-between gap-2 pt-0.5">
-        <button id="btn-generate-scene-art" type="button" class="px-2.5 py-1.5 rounded-xl qw-btn-subtle disabled:opacity-40 disabled:cursor-not-allowed text-[11px] font-medium flex items-center gap-1.5 shrink-0" title="Generate a picture of your character in the current scene">
-          <span>🎨</span><span id="btn-scene-art-label">Scene Art</span>
+        <button id="btn-generate-scene-art" type="button" class="px-2 py-1 rounded-lg text-gray-400 hover:text-gray-200 bg-transparent hover:bg-white/[0.06] border border-transparent hover:border-white/[0.08] disabled:opacity-35 disabled:cursor-not-allowed text-[11px] font-normal flex items-center gap-1.5 shrink-0 transition-colors" title="Generate a picture of your character in the current scene">
+          <svg class="w-3.5 h-3.5 opacity-75 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 16l-5-5-4.5 4.5L8.5 12.5 3 18"/></svg><span id="btn-scene-art-label">Scene Art</span>
         </button>
         <span class="text-[10px] text-gray-500 truncate">Tip: steer your party by typing where to go next</span>
       </div>
@@ -6046,7 +6046,12 @@ BUTTON STYLE RULES:
           try {
             const resp = await geminiFetch(imgModel, payload);
             if (!resp.ok) {
-              lastErr = `API ${resp.status}`;
+              let detail = '';
+              try {
+                const ej = await resp.json();
+                detail = ej?.error?.message ? ` — ${ej.error.message.slice(0, 120)}` : '';
+              } catch (_) {}
+              lastErr = `API ${resp.status}${detail}`;
               continue;
             }
             const data = await resp.json();
@@ -6860,6 +6865,7 @@ Rules:
       document.getElementById('btn-open-inventory')?.classList.add('hidden');
       document.getElementById('btn-open-story-settings')?.classList.add('hidden');
       document.getElementById('btn-open-story-menu')?.classList.toggle('hidden', view !== 'play');
+      document.getElementById('right-story-menu-card')?.classList.remove('open');
       document.getElementById('right-story-menu')?.classList.add('hidden');
       document.getElementById('btn-export').classList.toggle('hidden', view !== 'play');
       document.getElementById('btn-export').classList.toggle('flex', view === 'play');
@@ -8815,10 +8821,16 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
         const sub = document.getElementById('rm-story-subtitle');
         if (sub) sub.textContent = state.game ? `${state.game.title} • ${state.game.location}` : 'Current story';
         syncStoryMenuSoundUI();
-        document.getElementById('right-story-menu')?.classList.remove('hidden');
+        const wrap = document.getElementById('right-story-menu');
+        const card = document.getElementById('right-story-menu-card');
+        if (wrap) wrap.classList.remove('hidden');
+        requestAnimationFrame(() => card?.classList.add('open'));
       };
       const closeStoryMenu = () => {
-        document.getElementById('right-story-menu')?.classList.add('hidden');
+        const wrap = document.getElementById('right-story-menu');
+        const card = document.getElementById('right-story-menu-card');
+        card?.classList.remove('open');
+        setTimeout(() => wrap?.classList.add('hidden'), 220);
       };
       document.getElementById('btn-open-story-menu')?.addEventListener('click', openStoryMenu);
       document.getElementById('btn-close-story-menu')?.addEventListener('click', closeStoryMenu);
