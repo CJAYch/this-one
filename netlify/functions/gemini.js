@@ -54,7 +54,7 @@ exports.handler = async (event) => {
     const modelId = ALLOWED_MODELS.has(model) ? model : 'gemini-3.5-flash-lite';
 
     const resp = await fetch(
-      https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent,
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelId + ':generateContent',
       {
         method: 'POST',
         headers: {
