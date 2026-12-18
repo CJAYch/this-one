@@ -979,8 +979,8 @@
     <div id="action-dock" class="glass-card border border-purple-500/25 rounded-2xl p-3.5 sm:p-4 space-y-2.5 shadow-2xl mb-4">
       <div id="choices-container" class="flex flex-wrap gap-2"></div>
       <div class="flex items-center justify-between gap-2 pt-0.5">
-        <button id="btn-generate-scene-art" type="button" class="px-2 py-1 rounded-lg text-gray-400 hover:text-gray-200 bg-transparent hover:bg-white/[0.06] border border-transparent hover:border-white/[0.08] disabled:opacity-35 disabled:cursor-not-allowed text-[11px] font-normal flex items-center gap-1.5 shrink-0 transition-colors" title="Generate a picture of your character in the current scene">
-          <svg class="w-3.5 h-3.5 opacity-75 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 16l-5-5-4.5 4.5L8.5 12.5 3 18"/></svg><span id="btn-scene-art-label">Scene Art</span>
+        <button id="btn-generate-scene-art" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-gray-200 hover:text-white bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.14] hover:border-white/[0.25] disabled:opacity-35 disabled:cursor-not-allowed text-[11px] font-semibold flex items-center gap-1.5 shrink-0 transition-colors" title="Generate a picture of your character in the current scene">
+          <svg class="w-3.5 h-3.5 opacity-95 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 16l-5-5-4.5 4.5L8.5 12.5 3 18"/></svg><span id="btn-scene-art-label">Scene Art</span>
         </button>
         <span class="text-[10px] text-gray-500 truncate">Tip: steer your party by typing where to go next</span>
       </div>
@@ -5625,7 +5625,8 @@ ${openingText}`;
         storyFont: 'serif',
         theme: 'midnight',
         uiStyle: 'default',
-        soundEnabled: true
+        soundEnabled: true,
+        showSceneArt: false
       };
       try {
         const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
@@ -5689,6 +5690,8 @@ ${openingText}`;
       document.querySelectorAll('[data-set-theme]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.setTheme === themeId);
       });
+      const artBtn = document.getElementById('btn-generate-scene-art');
+      if (artBtn) artBtn.classList.toggle('hidden', !s.showSceneArt);
       const muted = !s.soundEnabled;
       SoundFX.setMuted(muted);
       const iconOn = document.getElementById('icon-sound-on');
@@ -9522,6 +9525,8 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
         document.getElementById('setting-text-size').value = s.textSize || 'md';
         document.getElementById('setting-story-font').value = s.storyFont || 'serif';
         document.getElementById('setting-sound-enabled').checked = s.soundEnabled !== false;
+        const artChk = document.getElementById('setting-show-scene-art');
+        if (artChk) artChk.checked = !!s.showSceneArt;
         const resEl = document.getElementById('ai-test-result');
         if (resEl) { resEl.classList.add('hidden'); resEl.textContent = ''; }
         updateAIModeStatus();
@@ -9538,7 +9543,8 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
         ['setting-text-size', 'textSize', 'value', 'Text size saved'],
         ['setting-ai-model', 'model', 'value', 'Model saved'],
         ['setting-longer-replies', 'longerReplies', 'checked', 'Setting saved'],
-        ['setting-sound-enabled', 'soundEnabled', 'checked', 'Sound setting saved']
+        ['setting-sound-enabled', 'soundEnabled', 'checked', 'Sound setting saved'],
+        ['setting-show-scene-art', 'showSceneArt', 'checked', 'Scene Art setting saved']
       ].forEach(([id, key, prop, msg]) => {
         document.getElementById(id)?.addEventListener('change', e => {
           const s = loadUserSettings();
@@ -9626,7 +9632,8 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
           longerReplies: document.getElementById('setting-longer-replies').checked,
           textSize: document.getElementById('setting-text-size').value,
           storyFont: document.getElementById('setting-story-font').value,
-          soundEnabled: document.getElementById('setting-sound-enabled').checked
+          soundEnabled: document.getElementById('setting-sound-enabled').checked,
+          showSceneArt: !!document.getElementById('setting-show-scene-art')?.checked
         });
         updateAIModeStatus();
         if (state.game && !document.getElementById('view-play').classList.contains('hidden')) {
@@ -9876,6 +9883,13 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
               <div class="text-[10px] text-gray-400">Subtle audio cues for clicks, dice, and outcomes.</div>
             </div>
             <input id="setting-sound-enabled" type="checkbox" class="accent-amber-400 w-4 h-4" checked />
+          </label>
+          <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-void/60 border border-edge cursor-pointer">
+            <div>
+              <div class="font-semibold text-white">Show Scene Art Button</div>
+              <div class="text-[10px] text-gray-400">Show or hide the Scene Art button above the message bar.</div>
+            </div>
+            <input id="setting-show-scene-art" type="checkbox" class="accent-amber-400 w-4 h-4" />
           </label>
         </div>
 
