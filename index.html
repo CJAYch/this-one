@@ -6824,7 +6824,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       });
       clean = clean.replace(/\[CODEX:\s*([^\]\n]+)\]/gi, (_, raw) => {
         const parts = String(raw || '').split('|').map(s => s.trim()).filter(Boolean);
-        if (parts[0]) meta.codexNotes.push({ name: parts[0], kind: /place|loc|city|town|school|shrine|hall|room|district|area/i.test(parts[1] || '') ? 'place' : 'item', note: parts[2] || parts[1] || '' });
+        if (parts[0]) meta.codexNotes.push({ name: parts[0], kind: /place|loc|city|town|school|shrine|hall|room|district|area/i.test(parts[1] || '') ? 'place' : (/abil|power|skill|jutsu|spell|tech|magic|quirk|nen|haki|bankai|domain|form|art|breath|energy/i.test(parts[1] || '') ? 'ability' : 'item'), note: parts[2] || parts[1] || '' });
         return '';
       });
 
@@ -6990,7 +6990,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       }
       if (Array.isArray(meta.codexNotes) && meta.codexNotes.length) {
         for (const cn of meta.codexNotes) {
-          ensureCodexEntry(cn.name, cn.kind, cn.kind === 'place' ? 'Place' : 'Special Item', cn.note);
+          ensureCodexEntry(cn.name, cn.kind, cn.kind === 'place' ? 'Place' : cn.kind === 'ability' ? 'Ability' : 'Special Item', cn.note);
         }
       }
       if (Array.isArray(meta.npcLocs) && meta.npcLocs.length) {
@@ -7100,22 +7100,8 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       try {
         if (!Array.isArray(g.codex)) g.codex = [];
         const boldTerms = [...cleanBody.matchAll(/\*\*([^*\n]{3,42})\*\*/g)].map(m => m[1].trim());
-        const placeRe = /\b(academy|school|high|temple|shrine|hall|courtyard|plaza|square|market|district|street|alley|bridge|gate|tower|castle|fort|palace|station|village|town|city|forest|woods|mountain|valley|river|lake|harbor|port|dock|tavern|inn|cafe|shop|dojo|arena|stadium|headquarters|hq|clinic|hospital|library|lab|laboratory|vault|ruins|cavern|dungeon|room|office|dorm|building|ward|sector|island|bay|port|guild)\b/i;
-        const itemRe = /\b(blade|sword|katana|dagger|knife|kunai|shuriken|spear|lance|staff|wand|rod|bow|shield|armor|armour|cloak|cape|coat|robe|ring|amulet|pendant|charm|talisman|scroll|tome|grimoire|book|journal|key|map|potion|elixir|vial|crystal|orb|stone|gem|relic|artifact|badge|seal|mask|lantern|compass|flute|box|chest|tool|weapon|gear|cursed object|finger)\b/i;
-        const invNames = new Set((g.inventory || []).map(i => String(i.name || '').toLowerCase()));
         for (const term of boldTerms) {
-          const tLow = term.toLowerCase();
-          if (g.codex.some(c => c && String(c.name || '').trim().toLowerCase() === tLow)) continue;
-          // Skip if it's already a known character alias/surname
-          if (g.codex.some(c => c && (!c.kind || c.kind === 'character') && String(c.name || '').toLowerCase().includes(tLow))) continue;
-          const isCurrentLoc = g.location && g.location.toLowerCase().includes(tLow);
-          const isInv = invNames.has(tLow) || [...invNames].some(n => n.includes(tLow) && tLow.length >= 4);
-          if (isCurrentLoc || placeRe.test(term)) {
-            g.codex.push({ name: term, kind: 'place', role: 'Place', attitude: 'Location', note: `Notable location seen during the story (around ${g.location}).` });
-          } else if (isInv || itemRe.test(term)) {
-            const invObj = (g.inventory || []).find(i => String(i.name || '').toLowerCase() === tLow || String(i.name || '').toLowerCase().includes(tLow));
-            g.codex.push({ name: term, kind: 'item', role: 'Special Item', attitude: 'Item', note: (invObj && invObj.desc) || `Notable item mentioned at ${g.location}.` });
-          }
+          registerHighlightedTermInCodex(g, term, g.location);
         }
       } catch (e) {}
       grantActionXPAndProficiency(g, metaChanges, { actionText: lastPlayerText, aiText: cleanBody, rollInfo });
@@ -8146,12 +8132,19 @@ Rules:
     function classifyCodexKind(g, term, loc = '') {
       const tLow = String(term || '').trim().toLowerCase();
       const placeRe = /\b(academy|school|high|college|temple|shrine|hall|courtyard|plaza|square|market|district|street|alley|bridge|gate|tower|castle|fort|palace|station|village|town|city|forest|woods|mountain|valley|river|lake|harbor|port|dock|tavern|inn|cafe|shop|dojo|arena|stadium|headquarters|hq|clinic|hospital|library|lab|laboratory|vault|ruins|cavern|dungeon|room|office|dorm|building|ward|sector|island|bay|guild|park|avenue|road|train|platform|subway)\b/i;
-      const itemRe = /\b(blade|sword|katana|dagger|knife|kunai|shuriken|spear|lance|staff|wand|rod|bow|shield|armor|armour|cloak|cape|coat|robe|ring|amulet|pendant|charm|talisman|scroll|tome|grimoire|book|journal|key|map|potion|elixir|vial|crystal|orb|stone|gem|relic|artifact|badge|seal|mask|lantern|compass|flute|box|chest|tool|weapon|gear|cursed object|finger|chalk|lantern|coin|bag)\b/i;
+      const abilityRe = /\b(jutsu|ninjutsu|genjutsu|taijutsu|senjutsu|dojutsu|kekkei genkai|chakra|rasengan|chidori|sharingan|byakugan|rinnegan|susanoo|amaterasu|tsukuyomi|clone|substitution|transformation|cursed energy|cursed technique|innate technique|domain expansion|simple domain|reverse cursed|black flash|limitless|infinity|hollow purple|ten shadows|shrine|malevolent|divergent fist|boogie woogie|straw doll|binding vow|curtain|veil|nen|ten|zetsu|ren|hatsu|gatsu|aura|haki|armaments?|observation haki|conqueror|devil fruit|gear (?:second|third|fourth|fifth|2|3|4|5)|bankai|shikai|kido|hako|bakudo|hado|zanpakuto|shunpo|flash step|reiatsu|breathing|water form|flame form|thunder form|sun breathing|moon breathing|blood demon art|quirk|smash|detroit|plus ultra|magic|spell|arcane|incantation|fireball|lightning|ice spike|telekinesis|teleport|shadow extraction|arise|monarch|mana|bending|firebend|waterbend|earthbend|airbend|alchemy|transmut|equivalent exchange|ki blast|kamehameha|super saiyan|spirit bomb|technique|ability|power|skill|form|stance|art|aura|strike|barrier|burst|flare|pulse|dash|wave|beam)\b/i;
+      const itemRe = /\b(blade|sword|katana|dagger|knife|kunai|shuriken|spear|lance|staff|wand|rod|bow|shield|armor|armour|cloak|cape|coat|robe|ring|amulet|pendant|charm|talisman|scroll|tome|grimoire|book|journal|key|map|potion|elixir|vial|crystal|orb|stone|gem|relic|artifact|badge|seal|mask|lantern|compass|flute|box|chest|tool|weapon|gear|cursed object|finger|chalk|coin|bag)\b/i;
       const invNames = new Set((g.inventory || []).map(i => String(i.name || '').toLowerCase()));
+      const abNames = new Set(((g.character && Array.isArray(g.character.abilities)) ? g.character.abilities : []).map(a => String(a || '').toLowerCase()));
+      const affStr = String((g.character && g.character.affinity) || '').toLowerCase();
       if (loc && String(loc).toLowerCase().includes(tLow)) return 'place';
       if (invNames.has(tLow) || [...invNames].some(n => n.includes(tLow) && tLow.length >= 4)) return 'item';
+      if (abNames.has(tLow) || [...abNames].some(a => a.length >= 4 && (a.includes(tLow) || tLow.includes(a)))) return 'ability';
+      if (affStr && tLow.length >= 4 && affStr.includes(tLow)) return 'ability';
+      if (abilityRe.test(term) && !itemRe.test(term)) return 'ability';
       if (placeRe.test(term)) return 'place';
       if (itemRe.test(term)) return 'item';
+      if (abilityRe.test(term)) return 'ability';
       return 'item';
     }
 
@@ -8174,12 +8167,14 @@ Rules:
         : null;
       const note = kind === 'place'
         ? `Location seen in the story${loc ? ` (${loc})` : ''}.`
-        : ((invObj && invObj.desc) || `Notable item mentioned in the story${loc ? ` around ${loc}` : ''}.`);
+        : kind === 'ability'
+          ? `Technique or ability encountered in the story${loc ? ` (${loc})` : ''}.`
+          : ((invObj && invObj.desc) || `Notable item mentioned in the story${loc ? ` around ${loc}` : ''}.`);
       g.codex.push({
         name: term,
         kind,
-        role: kind === 'place' ? 'Place' : 'Special Item',
-        attitude: kind === 'place' ? 'Location' : 'Item',
+        role: kind === 'place' ? 'Place' : kind === 'ability' ? 'Ability' : 'Special Item',
+        attitude: kind === 'place' ? 'Location' : kind === 'ability' ? 'Ability' : 'Item',
         note
       });
       return g.codex.length - 1;
@@ -8189,6 +8184,19 @@ Rules:
       if (!g || !Array.isArray(g.log)) return false;
       if (!Array.isArray(g.codex)) g.codex = [];
       const startLen = g.codex.length;
+      let changed = false;
+      // Migrate any existing abilities that were previously sorted into Special Items
+      for (const c of g.codex) {
+        if (c && c.kind === 'item' && classifyCodexKind(g, c.name) === 'ability') {
+          c.kind = 'ability';
+          c.role = 'Ability';
+          c.attitude = 'Ability';
+          if (c.note && /^Notable item mentioned/i.test(c.note)) {
+            c.note = c.note.replace(/^Notable item mentioned/i, 'Technique or ability encountered');
+          }
+          changed = true;
+        }
+      }
       for (const entry of g.log) {
         if (!entry || entry.type !== 'scene') continue;
         const txt = String(entry.text || '');
@@ -8206,7 +8214,7 @@ Rules:
           registerHighlightedTermInCodex(g, m[1].trim(), loc);
         }
       }
-      return g.codex.length > startLen;
+      return changed || g.codex.length > startLen;
     }
 
     function renderPlay() {
@@ -9069,11 +9077,13 @@ Rules:
         const wbProfile = getWorldBuildingProfile(g.worldId);
         const renderCodexCard = (c, cIdx) => {
           const kind = c.kind || 'character';
-          if (kind === 'place' || kind === 'item') {
+          if (kind === 'place' || kind === 'item' || kind === 'ability') {
             const badgeCls = kind === 'place'
               ? 'text-sky-300 bg-sky-500/15 border-sky-500/30'
-              : 'text-amber-300 bg-amber-500/15 border-amber-500/30';
-            const badgeLbl = kind === 'place' ? 'Place' : 'Special Item';
+              : kind === 'ability'
+                ? 'text-violet-300 bg-violet-500/15 border-violet-500/30'
+                : 'text-amber-300 bg-amber-500/15 border-amber-500/30';
+            const badgeLbl = kind === 'place' ? 'Place' : kind === 'ability' ? 'Ability' : 'Special Item';
             return `
             <div data-codex-card-idx="${cIdx}" class="p-3 rounded-xl bg-void border border-edge space-y-1.5 transition-all">
               <div class="flex items-center justify-between gap-2">
@@ -9110,16 +9120,18 @@ Rules:
             ` : ''}
           </div>`;
         };
-        const chars = [], places = [], items = [];
+        const chars = [], places = [], abilities = [], items = [];
         g.codex.forEach((c, idx) => {
           if (!c) return;
           if (c.kind === 'place') places.push({ c, idx });
+          else if (c.kind === 'ability') abilities.push({ c, idx });
           else if (c.kind === 'item') items.push({ c, idx });
           else chars.push({ c, idx });
         });
         const sections = [];
         if (chars.length) sections.push(`<div class="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-1.5">People (${chars.length})</div><div class="space-y-2.5">${chars.map(x => renderCodexCard(x.c, x.idx)).join('')}</div>`);
         if (places.length) sections.push(`<div class="text-[10px] font-semibold uppercase tracking-wider text-sky-300/90 mt-4 mb-1.5">Places (${places.length})</div><div class="space-y-2.5">${places.map(x => renderCodexCard(x.c, x.idx)).join('')}</div>`);
+        if (abilities.length) sections.push(`<div class="text-[10px] font-semibold uppercase tracking-wider text-violet-300/90 mt-4 mb-1.5">Abilities (${abilities.length})</div><div class="space-y-2.5">${abilities.map(x => renderCodexCard(x.c, x.idx)).join('')}</div>`);
         if (items.length) sections.push(`<div class="text-[10px] font-semibold uppercase tracking-wider text-amber-300/90 mt-4 mb-1.5">Special Items (${items.length})</div><div class="space-y-2.5">${items.map(x => renderCodexCard(x.c, x.idx)).join('')}</div>`);
         body.innerHTML = sections.join('') || '<p class="text-xs text-gray-500">No Codex entries yet.</p>';
       }
