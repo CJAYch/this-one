@@ -8143,9 +8143,79 @@ Rules:
       return `[BUTTONS: ${narrative3.join(' | ')} | [status] | [appraise]]`;
     }
 
+    function classifyCodexKind(g, term, loc = '') {
+      const tLow = String(term || '').trim().toLowerCase();
+      const placeRe = /\b(academy|school|high|college|temple|shrine|hall|courtyard|plaza|square|market|district|street|alley|bridge|gate|tower|castle|fort|palace|station|village|town|city|forest|woods|mountain|valley|river|lake|harbor|port|dock|tavern|inn|cafe|shop|dojo|arena|stadium|headquarters|hq|clinic|hospital|library|lab|laboratory|vault|ruins|cavern|dungeon|room|office|dorm|building|ward|sector|island|bay|guild|park|avenue|road|train|platform|subway)\b/i;
+      const itemRe = /\b(blade|sword|katana|dagger|knife|kunai|shuriken|spear|lance|staff|wand|rod|bow|shield|armor|armour|cloak|cape|coat|robe|ring|amulet|pendant|charm|talisman|scroll|tome|grimoire|book|journal|key|map|potion|elixir|vial|crystal|orb|stone|gem|relic|artifact|badge|seal|mask|lantern|compass|flute|box|chest|tool|weapon|gear|cursed object|finger|chalk|lantern|coin|bag)\b/i;
+      const invNames = new Set((g.inventory || []).map(i => String(i.name || '').toLowerCase()));
+      if (loc && String(loc).toLowerCase().includes(tLow)) return 'place';
+      if (invNames.has(tLow) || [...invNames].some(n => n.includes(tLow) && tLow.length >= 4)) return 'item';
+      if (placeRe.test(term)) return 'place';
+      if (itemRe.test(term)) return 'item';
+      return 'item';
+    }
+
+    function registerHighlightedTermInCodex(g, rawTerm, loc = '') {
+      if (!g) return -1;
+      const term = String(rawTerm || '').replace(/<[^>]+>/g, '').replace(/\*\*/g, '').trim();
+      if (!term || term.length < 3 || term.length > 48) return -1;
+      if (!Array.isArray(g.codex)) g.codex = [];
+      const tLow = term.toLowerCase();
+      // Skip common non-entity bold phrases / status labels
+      if (/^(?:gm note|success|failure|critical|easy|medium|hard|turn \d+|level up|note|tip|warning|important|remember|inventory|gold|hp|xp|stats|new task|moved to|name set|rank up)$/i.test(tLow)) return -1;
+      // Already exact match or existing character alias/surname match?
+      let existingIdx = g.codex.findIndex(c => c && String(c.name || '').trim().toLowerCase() === tLow);
+      if (existingIdx >= 0) return existingIdx;
+      existingIdx = g.codex.findIndex(c => c && (!c.kind || c.kind === 'character') && String(c.name || '').toLowerCase().split(/[\s()\-]+/).some(w => w.length >= 3 && w === tLow));
+      if (existingIdx >= 0) return existingIdx;
+      const kind = classifyCodexKind(g, term, loc || g.location);
+      const invObj = kind === 'item'
+        ? (g.inventory || []).find(i => { const n = String(i.name || '').toLowerCase(); return n === tLow || (tLow.length >= 4 && n.includes(tLow)); })
+        : null;
+      const note = kind === 'place'
+        ? `Location seen in the story${loc ? ` (${loc})` : ''}.`
+        : ((invObj && invObj.desc) || `Notable item mentioned in the story${loc ? ` around ${loc}` : ''}.`);
+      g.codex.push({
+        name: term,
+        kind,
+        role: kind === 'place' ? 'Place' : 'Special Item',
+        attitude: kind === 'place' ? 'Location' : 'Item',
+        note
+      });
+      return g.codex.length - 1;
+    }
+
+    function backfillCodexFromLog(g) {
+      if (!g || !Array.isArray(g.log)) return false;
+      if (!Array.isArray(g.codex)) g.codex = [];
+      const startLen = g.codex.length;
+      for (const entry of g.log) {
+        if (!entry || entry.type !== 'scene') continue;
+        const txt = String(entry.text || '');
+        const loc = String(entry.location || '');
+        // Register scene locations that aren't status/GM notes
+        if (loc && !/^(?:gm note|appraisal|system)/i.test(loc)) {
+          const primaryLoc = loc.split('—')[0].trim();
+          if (primaryLoc.length >= 3 && !g.codex.some(c => c && String(c.name || '').toLowerCase() === primaryLoc.toLowerCase())) {
+            registerHighlightedTermInCodex(g, primaryLoc, loc);
+          }
+        }
+        // Scan all **highlighted** terms already in past story responses
+        const matches = [...txt.matchAll(/\*\*([^*\n]{3,42})\*\*/g)];
+        for (const m of matches) {
+          registerHighlightedTermInCodex(g, m[1].trim(), loc);
+        }
+      }
+      return g.codex.length > startLen;
+    }
+
     function renderPlay() {
       const g = state.game;
       if (!g) return;
+      // Retroactively create Codex entries for any already-created highlighted places/items in saved stories
+      try {
+        if (backfillCodexFromLog(g)) saveSession();
+      } catch (e) {}
       if (g.character && !g.character.attrs) g.character.attrs = { might: 6, cunning: 6, lore: 6, charm: 6 };
 
       document.getElementById('play-story-title').textContent = g.title;
@@ -10961,17 +11031,34 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
         }, 60);
       }
 
+      const handleHighlightOpen = (el) => {
+        const g = state.game;
+        if (!g) return;
+        const rawIdx = el.dataset && el.dataset.codexOpenIdx;
+        if (rawIdx !== undefined && rawIdx !== '') {
+          openCodexForCharacter(Number(rawIdx));
+          return;
+        }
+        const term = (el.textContent || '').trim();
+        if (term.length >= 3) {
+          const idx = registerHighlightedTermInCodex(g, term, g.location);
+          if (idx >= 0) {
+            saveSession();
+            openCodexForCharacter(idx);
+          }
+        }
+      };
       document.getElementById('story-log')?.addEventListener('click', e => {
-        const link = e.target.closest('[data-codex-open-idx]');
+        const link = e.target.closest('[data-codex-open-idx], .qw-highlight');
         if (!link) return;
-        openCodexForCharacter(Number(link.dataset.codexOpenIdx));
+        handleHighlightOpen(link);
       });
       document.getElementById('story-log')?.addEventListener('keydown', e => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
-        const link = e.target.closest('[data-codex-open-idx]');
+        const link = e.target.closest('[data-codex-open-idx], .qw-highlight');
         if (!link) return;
         e.preventDefault();
-        openCodexForCharacter(Number(link.dataset.codexOpenIdx));
+        handleHighlightOpen(link);
       });
 
       document.querySelectorAll('.sidebar-tab').forEach(tab => {
