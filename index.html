@@ -1017,29 +1017,29 @@
 <body class="min-h-screen flex flex-col bg-void text-white antialiased selection:bg-purple-500/35 selection:text-amber-200 safe-bottom">
 
   <!-- MINIMALIST PULSING LOGO INTRO (2.0s) -->
-  <div id="splash-intro" class="fixed inset-0 z-[100] flex items-center justify-center p-6 transition-opacity duration-500 cursor-pointer" style="background-color:#070a14;">
+  <div id="splash-intro" class="fixed inset-0 z-[100] flex items-center justify-center p-6 transition-opacity duration-500 cursor-pointer" style="background-color:var(--bg-void);">
     <div class="na-splash-wrap flex items-center justify-center">
       <svg class="h-72 sm:h-80 w-auto overflow-visible" viewBox="0 0 120 158" fill="none" aria-label="NextArc">
       <defs>
         <linearGradient id="naSpNextGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#eff6ff"/>
-          <stop offset="55%" stop-color="#3b82f6"/>
-          <stop offset="100%" stop-color="#1e3a8a"/>
+          <stop offset="0%" style="stop-color:#f8fafc"/>
+          <stop offset="55%" style="stop-color:var(--accent-2)"/>
+          <stop offset="100%" style="stop-color:var(--bg-surface)"/>
         </linearGradient>
         <linearGradient id="naSpArcGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#fef9c3"/>
-          <stop offset="55%" stop-color="#facc15"/>
-          <stop offset="100%" stop-color="#92400e"/>
+          <stop offset="0%" style="stop-color:#fef9c3"/>
+          <stop offset="55%" style="stop-color:var(--accent)"/>
+          <stop offset="100%" style="stop-color:var(--accent-border)"/>
         </linearGradient>
         <linearGradient id="naSpBladeLight" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#f8fafc"/>
-          <stop offset="48%" stop-color="#cbd5e1"/>
-          <stop offset="100%" stop-color="#93c5fd"/>
+          <stop offset="0%" style="stop-color:#f8fafc"/>
+          <stop offset="48%" style="stop-color:#cbd5e1"/>
+          <stop offset="100%" style="stop-color:var(--accent-2)"/>
         </linearGradient>
         <linearGradient id="naSpBladeDark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#94a3b8"/>
-          <stop offset="55%" stop-color="#475569"/>
-          <stop offset="100%" stop-color="#1e3a8a"/>
+          <stop offset="0%" style="stop-color:#94a3b8"/>
+          <stop offset="55%" style="stop-color:var(--bg-surface)"/>
+          <stop offset="100%" style="stop-color:var(--accent-2)"/>
         </linearGradient>
         <clipPath id="naSpHiltClip">
           <polygon points="57.5,39.2 64.3,38.2 59.8,10.0 53.0,11.0"/>
@@ -1050,10 +1050,10 @@
           <stop offset="100%" stop-color="#475569"/>
         </linearGradient>
         <filter id="naSpGlowB" x="-30%" y="-30%" width="160%" height="160%">
-          <feDropShadow dx="0" dy="1" stdDeviation="3.2" flood-color="#3b82f6" flood-opacity="0.46"/>
+          <feDropShadow dx="0" dy="1" stdDeviation="3.2" style="flood-color:var(--accent-2)" flood-opacity="0.48"/>
         </filter>
         <filter id="naSpGlowG" x="-30%" y="-30%" width="160%" height="160%">
-          <feDropShadow dx="0" dy="0" stdDeviation="2.6" flood-color="#facc15" flood-opacity="0.38"/>
+          <feDropShadow dx="0" dy="0" stdDeviation="2.6" style="flood-color:var(--accent)" flood-opacity="0.42"/>
         </filter>
         <clipPath id="naSpBladeClip">
           <path d="M58.5 44 Q60.5 92 50.2 150.5 L56.2 144 Q67.2 92 64.8 44 Z"/>
@@ -6308,17 +6308,13 @@ ${openingText}`;
         }
       }
 
-      // 1) Base Character XP (only if not already awarded on this turn)
-      if (!alreadyHasXpChip && !opts.skipBaseXp) {
-        let xpGain = 12; // completed action
+      // 1) Base Character XP — ONLY awarded on roll turns (0 XP for non-roll turns)
+      if (!alreadyHasXpChip && !opts.skipBaseXp && rollInfo) {
         const activeCards = Array.isArray(g.activeCards) ? g.activeCards : [];
-        if (rollInfo) {
-          if (rollInfo.passed) {
-            xpGain = rollInfo.tier === 'Hard' ? 40 : rollInfo.tier === 'Medium' ? 30 : 20;
-            if (activeCards.includes('XP_SYSTEM_WINDOW')) xpGain = Math.round(xpGain * 1.15);
-          } else {
-            xpGain = 10; // learning from a failed roll
-          }
+        let xpGain = 10; // learning from a failed roll
+        if (rollInfo.passed) {
+          xpGain = rollInfo.tier === 'Hard' ? 40 : rollInfo.tier === 'Medium' ? 30 : 20;
+          if (activeCards.includes('XP_SYSTEM_WINDOW')) xpGain = Math.round(xpGain * 1.15);
         }
         applyRewardsAndXP(changes, { xp: xpGain });
       }
@@ -6702,17 +6698,18 @@ CORE RULES (CRITICAL):
 - COMPLETE, SHORT OUTPUTS: Keep narrative concise (50–80 words, hard max 95 words, excluding hidden tags and [BUTTONS: ...]) so nothing is ever cut off.
 CORE LORE & CANON: Stay strictly accurate to established world canon, character timelines, and NPC knowledge boundaries.
 ${isOriginalSetting
-  ? 'SETTING-BASED NAMING: Give new characters, places, and factions fresh, culture-matched names (no generic clichés like Elara, Kaelen, Lyra, Shadowfang).'
-  : `CANON NAMES & FIDELITY: World of ${canonSeries}. Keep every canon character's exact name, personality, speech style, and relationships authentic to ${canonSeries}.`}
+  ? 'SETTING-BASED NAMING: Give new characters, places, and factions fresh, culture-matched names (no generic clichés like Elara, Kaelen, Lyra, Shadowfang). NO CROSS-SERIES LEAKAGE: Never borrow names, countries, or terms from existing anime, manga, or games.'
+  : `CANON NAMES & FIDELITY: World of ${canonSeries}. Keep every canon character's exact name, personality, speech style, and relationships authentic to ${canonSeries}. NO CROSS-SERIES LEAKAGE (CRITICAL): NEVER borrow or invent names, countries, cities, factions, titles, items, or power terms from ANY other anime, manga, game, or franchise (e.g., never use names like Amestris, Konoha, Soul Society, etc. unless this story IS that series). Stay 100% exclusive to ${canonSeries} lore and culture-matched original extras.`}
 ${isCharacterUnnamed(g)
   ? `PLAYER NAME UNKNOWN: Do NOT invent a name. Have an NPC or narrator ask their name until told. When the player gives their name, include [PLAYER_NAME: Their Name] on a trailing line.`
   : `PLAYER ADDRESS: Inside spoken dialogue, NPCs may call the player "${ch.name}"${ch.nickname ? ` or "${ch.nickname}"` : ''}. If an NPC coins a new nickname, add [NICKNAME: NPC Name = New Nickname].`}
 CONTINUITY, MEMORY & NPC POSITIONS (CRITICAL):
 - NEVER teleport NPCs or confuse locations/characters. If an NPC sent the player to deliver something to another location, that NPC stays where they sent you from unless they actually traveled in-story.
 - Whenever an NPC moves to a new place or is met somewhere specific, add [NPC_LOC: NPC Name = Location Name] on a trailing line.
-- Whenever a relationship/attitude shifts, add [RELATION: NPC Name = Attitude | Short reason] (Attitude: Hostile/Wary/Neutral/Friendly/Ally/Rival/Trusted).
+- Whenever a relationship/attitude shifts, add [RELATION: NPC Name = Attitude | Short reason] (Attitude: Hostile/Wary/Neutral/Friendly/Ally/Rival/Trusted/Crush/Romantic Interest/Dating/Partner/Soulmate).
+- ROMANCE & BONDS: Natural romantic relationships, flirting, crushes, dating, and deep emotional bonds with NPCs are allowed and encouraged to develop organically when pursued by the player.
 MONEY, ITEMS & RANKS:
-- Track ALL money gained or spent with [GOLD: +Amount] or [GOLD: -Amount] on a trailing line.
+- Track NEW money gained or spent with [GOLD: +Amount] or [GOLD: -Amount] on a trailing line ONCE ONLY on the exact turn the transaction happens. NEVER repeat a charge or payment from an earlier turn.
 - Give found weapons/gear/items creative, memorable, setting-appropriate names (never generic "Iron Sword" or "Basic Dagger"), and add [ITEM: Creative Name | weapon/armor/item | Short desc].
 - Rank titles are EARNED separately from level. Only add [RANK_UP: New Rank Title] when the player genuinely earns a promotion via exam, trial, guild review, or milestone.
 PACING, END-OF-SEQUENCE CLARITY & GENTLE DIRECTION:
@@ -6914,8 +6911,15 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         showToast(`Rank Promoted: ${meta.rankUp}!`, 'success');
       }
       if (meta.goldDelta) {
-        g.character.gold = Math.max(0, (g.character.gold || 0) + meta.goldDelta);
-        changes.push(`${meta.goldDelta > 0 ? '+' : ''}${meta.goldDelta} Gold`);
+        const lastActionStr = (Array.isArray(g.log) ? ([...g.log].reverse().find(x => x && x.type === 'player' && !x.pendingRollNotice)?.text || '') : '').toLowerCase();
+        const isRepeatCharge = meta.goldDelta < 0 && g._lastGoldTx && g._lastGoldTx.delta === meta.goldDelta &&
+          ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 2) &&
+          !/\b(buy|purchase|pay|spend|order|tip|bribe|rent|another|again|second|fee|cost|ticket|meal|drink|room)\b/.test(lastActionStr);
+        if (!isRepeatCharge) {
+          g.character.gold = Math.max(0, (g.character.gold || 0) + meta.goldDelta);
+          changes.push(`${meta.goldDelta > 0 ? '+' : ''}${meta.goldDelta} Gold`);
+          g._lastGoldTx = { delta: meta.goldDelta, turn: g.turn || 0 };
+        }
       }
       if (Array.isArray(meta.items) && meta.items.length) {
         if (!Array.isArray(g.inventory)) g.inventory = [];
@@ -7021,21 +7025,33 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       const { rawLine, cleanBody: preMetaBody, parsedChoices, parsedUtils } = parseButtonsFromAIText(aiText);
       const { cleanText: cleanBody, meta } = parseAndStripAIMetaTags(preMetaBody);
       const metaChanges = applyAIMetaTags(g, meta);
-      // Fallback gold delta detection if AI mentioned explicit money gained/spent without [GOLD:] tag
-      if (!meta.goldDelta) {
-        const payM = cleanBody.match(/\byou (?:pay|spend|hand over|lose|fork over|give up)\s+(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)/i);
-        const gainM = cleanBody.match(/\b(?:hands?|gives?|pays?|awards?|earns?|receive[sd]?|finds?|picks? up|collects?|pockets?)\s+(?:you\s+)?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)/i);
-        if (payM) {
-          const amt = parseInt(payM[1], 10);
-          if (amt > 0) { g.character.gold = Math.max(0, (g.character.gold || 0) - amt); metaChanges.push(`-${amt} Gold`); }
-        } else if (gainM) {
-          const amt = parseInt(gainM[1], 10);
-          if (amt > 0) { g.character.gold = (g.character.gold || 0) + amt; metaChanges.push(`+${amt} Gold`); }
-        }
-      }
+      // Fallback gold delta detection ONLY when no [GOLD:] tag was sent AND the player's action indicates a new transaction
       let lastPlayerText = '';
       for (let i = g.log.length - 1; i >= 0; i--) {
         if (g.log[i].type === 'player' && !g.log[i].pendingRollNotice) { lastPlayerText = g.log[i].text || ''; break; }
+      }
+      const lpLower = lastPlayerText.toLowerCase();
+      if (!meta.goldDelta) {
+        const isBuyAction = /\b(buy|purchase|pay|spend|order|tip|bribe|rent|donate|wager|bet|hand over|give)\b/.test(lpLower);
+        const payM = isBuyAction ? cleanBody.match(/\byou (?:pay|spend|hand over|lose|fork over|give up)\s+\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)?/i) : null;
+        const gainM = cleanBody.match(/\b(?:hands?|gives?|pays?|awards?|earns?|receive[sd]?)\s+(?:you\s+)?\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)/i);
+        if (payM) {
+          const amt = parseInt(payM[1], 10);
+          const dup = g._lastGoldTx && g._lastGoldTx.delta === -amt && ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 1);
+          if (amt > 0 && !dup) {
+            g.character.gold = Math.max(0, (g.character.gold || 0) - amt);
+            metaChanges.push(`-${amt} Gold`);
+            g._lastGoldTx = { delta: -amt, turn: g.turn || 0 };
+          }
+        } else if (gainM) {
+          const amt = parseInt(gainM[1], 10);
+          const dup = g._lastGoldTx && g._lastGoldTx.delta === amt && ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 1);
+          if (amt > 0 && !dup) {
+            g.character.gold = (g.character.gold || 0) + amt;
+            metaChanges.push(`+${amt} Gold`);
+            g._lastGoldTx = { delta: amt, turn: g.turn || 0 };
+          }
+        }
       }
       grantActionXPAndProficiency(g, metaChanges, { actionText: lastPlayerText, aiText: cleanBody, rollInfo });
       if (parsedChoices.length) g.aiChoices = parsedChoices;
@@ -7874,7 +7890,6 @@ Rules:
           narrative = `${targetChar ? `${allyName} pauses in ${g.location}, ${targetDetail ? targetDetail.emotion.charAt(0).toLowerCase() + targetDetail.emotion.slice(1) : 'meeting your eyes quietly.'} "Fair enough," ${allyName} answers plainly. "If that's how you're playing it, keep talking—I'm listening."` : `Your voice carries quietly across ${g.location}, shifting the tension in the room without a word wasted.`}`;
         } else if (!needsRoll && !forcedCheck) {
           SoundFX.click();
-          applyRewardsAndXP(changes, { xp: isDetailed ? 14 : 10 });
           const npcHostile = targetChar && /hostile|enemy|rival|suspicious|wary|cold/i.test(String(targetChar.attitude || ''));
           const npcReact = targetChar
             ? (npcHostile
@@ -9128,20 +9143,66 @@ Rules:
           const locPart = String(g.location).split(/[—:,]/)[0].trim();
           if (locPart.length >= 4) addTerm(locPart);
         }
+        const CODEX_TITLES = new Set([
+          'the','sir','old','young','captain','master','lord','lady','miss','mr','mrs','ms','dr',
+          'principal','professor','prof','sensei','instructor','commander','general','chief','elder',
+          'agent','detective','officer','king','queen','prince','princess','guild','station','warden',
+          'coach','doctor','dean','headmaster','headmistress','director','sister','brother','father',
+          'mother','uncle','aunt','saint','ser','knight','hunter','pro','hero','teacher','mentor','guide'
+        ]);
+        const getCodexTerms = (c) => {
+          const out = new Set();
+          if (!c || !c.name) return out;
+          const full = String(c.name).trim();
+          if (full) out.add(full);
+          // Name without parenthetical text
+          const base = full.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+          if (base && base !== full) out.add(base);
+          // Parenthetical aliases (e.g. "Masamichi Yaga (Principal Yaga)")
+          const parenMatches = full.match(/\(([^)]+)\)/g) || [];
+          parenMatches.forEach(pm => {
+            const inner = pm.slice(1, -1).trim();
+            if (inner.length >= 3) out.add(inner);
+          });
+          // Explicit aliases / short names if stored on the entry
+          if (Array.isArray(c.aliases)) {
+            c.aliases.forEach(a => { const s = String(a || '').trim(); if (s.length >= 3) out.add(s); });
+          }
+          if (c.alias) {
+            const s = String(c.alias).trim();
+            if (s.length >= 3) out.add(s);
+          }
+          // Every non-title word in the character's name (so "Yaga" matches "Principal Yaga", "Gojo" matches "Satoru Gojo")
+          base.split(/[\s\-–—·•/]+/).forEach(w => {
+            const clean = w.replace(/[^A-Za-z0-9'’-]/g, '').trim();
+            if (clean.length >= 3 && !CODEX_TITLES.has(clean.toLowerCase())) {
+              out.add(clean);
+            }
+          });
+          // Also handle "Title + Surname" combos like "Principal Yaga" or "Mr. Gojo"
+          const parts = base.split(/\s+/).filter(Boolean);
+          if (parts.length >= 2) {
+            const last = parts[parts.length - 1].replace(/[^A-Za-z0-9'’-]/g, '');
+            const first = parts[0].replace(/[^A-Za-z0-9'’-]/g, '');
+            if (last.length >= 3 && !CODEX_TITLES.has(last.toLowerCase())) {
+              out.add(`${parts[0]} ${last}`);
+              out.add(last);
+            }
+            if (first.length >= 3 && !CODEX_TITLES.has(first.toLowerCase())) {
+              out.add(first);
+            }
+          }
+          return out;
+        };
         if (Array.isArray(g.codex)) {
           g.codex.forEach(c => {
-            if (!c || !c.name) return;
-            addTerm(c.name);
-            const first = String(c.name).split(/[\s(]+/)[0].trim();
-            if (first.length >= 3 && !['The','Sir','Old','Young','Captain','Master','Lord','Lady','Miss','Mr','Mrs','Dr'].includes(first)) {
-              addTerm(first);
-            }
+            getCodexTerms(c).forEach(t => addTerm(t));
           });
         }
         const sortedTerms = [...terms].sort((a, b) => b.length - a.length);
         if (sortedTerms.length) {
           const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const pat = new RegExp(`(?<![A-Za-z0-9_])(${sortedTerms.map(escRe).join('|')})(?![A-Za-z0-9_])`, 'g');
+          const pat = new RegExp(`(?<![A-Za-z0-9_])(${sortedTerms.map(escRe).join('|')})(?![A-Za-z0-9_])`, 'gi');
           const chunks = safe.split(/(<[^>]+>)/g);
           let inHighlight = false;
           safe = chunks.map(ch => {
@@ -9151,17 +9212,31 @@ Rules:
             return ch.replace(pat, '<strong class="qw-highlight">$1</strong>');
           }).join('');
         }
-        // Make any highlighted term matching a Codex character clickable
+        // Make any highlighted term (full name, surname, title+name, or alias/nickname) matching a Codex character clickable
         const findCodexIdx = (raw) => {
-          const t = String(raw || '').replace(/<[^>]+>/g, '').trim().toLowerCase();
+          const t = String(raw || '').replace(/<[^>]+>/g, '').replace(/[’‘]/g, "'").replace(/['’]s$/i, '').trim().toLowerCase();
           if (!t || !Array.isArray(g.codex)) return -1;
+          // 1) Exact full name match
           let hit = g.codex.findIndex(c => c && c.name && c.name.trim().toLowerCase() === t);
           if (hit >= 0) return hit;
+          // 2) Exact match against any alias/part/surname
           hit = g.codex.findIndex(c => {
             if (!c || !c.name) return false;
-            const first = String(c.name).split(/[\s(]+/)[0].trim().toLowerCase();
-            return first.length >= 3 && first === t;
+            for (const alias of getCodexTerms(c)) {
+              if (alias.trim().toLowerCase() === t) return true;
+            }
+            return false;
           });
+          if (hit >= 0) return hit;
+          // 3) Fallback: if t is a multi-word title+surname (e.g. "Principal Yaga" vs "Masamichi Yaga")
+          const tWords = t.split(/\s+/).filter(w => w.length >= 3 && !CODEX_TITLES.has(w));
+          if (tWords.length === 1) {
+            hit = g.codex.findIndex(c => {
+              if (!c || !c.name) return false;
+              const cWords = String(c.name).toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[\s\-]+/).filter(w => w.length >= 3 && !CODEX_TITLES.has(w));
+              return cWords.includes(tWords[0]);
+            });
+          }
           return hit;
         };
         safe = safe.replace(/<strong class="qw-highlight">([^<]+)<\/strong>/g, (m, inner) => {
