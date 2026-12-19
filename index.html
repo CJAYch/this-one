@@ -7373,6 +7373,25 @@ ${openingText}`;
       const rankTitle = ensureRankTitle(g);
       const customPS = (ch.powerSystem && ch.powerSystem !== 'default') ? getPowerSystemById(ch.powerSystem) : null;
       const storyArcText = ensureStoryArc(g);
+      const canonRosterMap = {
+        shinobi_exams: 'Naruto Uzumaki, Sasuke Uchiha, Sakura Haruno, Kakashi Hatake, Iruka Umino, Hiruzen Sarutobi, Mizuki, Shikamaru Nara, Ino Yamanaka, Choji Akimichi, Hinata Hyuga, Kiba Inuzuka, Shino Aburame, Asuma Sarutobi, Kurenai Yuhi, Might Guy, Rock Lee, Neji Hyuga, Tenten, Ibiki Morino, Anko Mitarashi, Hayate Gekko, Jiraiya, Tsunade, Orochimaru, Kabuto Yakushi, Gaara, Temari, Kankuro, Zabuza Momochi, Haku, Teuchi & Ayame (Ichiraku Ramen), Ebisu, Konohamaru, Danzo Shimura, Itachi Uchiha, Kisame Hoshigaki, Shizune, Genma Shiranui, Kotetsu Hagane, Izumo Kamizuki',
+        walled_scouts: 'Eren Yeager, Mikasa Ackerman, Armin Arlert, Levi Ackerman, Erwin Smith, Hange Zoe, Jean Kirstein, Connie Springer, Sasha Braus, Historia Reiss, Reiner Braun, Bertholdt Hoover, Annie Leonhart, Keith Shadis, Kenny Ackerman, Zeke Yeager',
+        crimson_train: 'Tanjiro Kamado, Nezuko Kamado, Zenitsu Agatsuma, Inosuke Hashibira, Giyu Tomioka, Shinobu Kocho, Kyojuro Rengoku, Tengen Uzui, Mitsuri Kanroji, Obanai Iguro, Muichiro Tokito, Sanemi Shinazugawa, Gyomei Himejima, Kanao Tsuyuri, Kagaya Ubuyashiki, Sakonji Urokodaki, Muzan Kibutsuji',
+        jujutsu_kaisen: 'Yuji Itadori, Megumi Fushiguro, Nobara Kugisaki, Satoru Gojo, Masamichi Yaga, Maki Zenin, Toge Inumaki, Panda, Yuta Okkotsu, Kento Nanami, Mei Mei, Suguru Geto, Sukuna, Mahito, Jogo, Aoi Todo, Shoko Ieiri, Utahime Iori',
+        one_piece: 'Monkey D. Luffy, Roronoa Zoro, Nami, Usopp, Sanji, Tony Tony Chopper, Nico Robin, Franky, Brook, Jinbe, Shanks, Portgas D. Ace, Sabo, Trafalgar Law, Eustass Kid, Smoker, Tashigi, Garp, Koby, Helmeppo, Mihawk, Crocodile, Buggy',
+        hunter_x_hunter: 'Gon Freecss, Killua Zoldyck, Kurapika, Leorio Paradinight, Hisoka Morow, Illumi Zoldyck, Chrollo Lucilfer, Biscuit Krueger, Wing, Isaac Netero, Kite, Knuckle, Shoot, Morel, Feitan, Machi',
+        my_hero_academia: 'Izuku Midoriya, Katsuki Bakugo, Shoto Todoroki, Ochaco Uraraka, Tenya Iida, Eijiro Kirishima, Momo Yaoyorozu, Shota Aizawa, All Might, Endeavor, Hawks, Gran Torino, Recovery Girl, Tomura Shigaraki, Dabi, Himiko Toga',
+        black_clover: 'Asta, Yuno, Noelle Silva, Yami Sukehiro, Magna Swing, Luck Voltia, Vanessa Enoteca, Finral Roulacase, Charmy Pappitson, Mimosa Vermillion, Fuegoleon Vermillion, Mereoleona Vermillion, Julius Novachrono, William Vangeance',
+        bleach: 'Ichigo Kurosaki, Rukia Kuchiki, Orihime Inoue, Uryu Ishida, Yasutora Sado, Kisuke Urahara, Yoruichi Shihoin, Renji Abarai, Byakuya Kuchiki, Toshiro Hitsugaya, Kenpachi Zaraki, Shunsui Kyoraku, Sosuke Aizen, Ulquiorra',
+        fma_brotherhood: 'Edward Elric, Alphonse Elric, Winry Rockbell, Roy Mustang, Riza Hawkeye, Alex Louis Armstrong, Olivier Mira Armstrong, Maes Hughes, Izumi Curtis, Scar, Ling Yao, Hohenheim, Greed, Envy, Lust, King Bradley',
+        solo_leveling: 'Sung Jinwoo, Cha Hae-In, Go Gunhee, Choi Jong-In, Baek Yoonho, Woo Jinchul, Yoo Jinho, Lee Joohee, Igris, Beru, Thomas Andre, Liu Zhigang',
+        chainsaw_man: 'Denji, Power, Aki Hayakawa, Makima, Himeno, Kobeni, Kishibe, Pochita, Reze, Angel Devil, Beam, Quanxi',
+        dragon_ball: 'Goku, Vegeta, Gohan, Piccolo, Krillin, Bulma, Trunks, Tien, Yamcha, Master Roshi, Chi-Chi, Beerus, Whis, Frieza, Android 18',
+        avatar_elements: 'Aang, Katara, Sokka, Toph Beifong, Zuko, Iroh, Azula, Suki, Appa, Momo, Ty Lee, Mai, Ozai, Jet',
+        arcane: 'Vi, Jinx, Caitlyn, Jayce, Viktor, Ekko, Vander, Silco, Sevika, Mel Medarda, Heimerdinger, Singed',
+        frieren: 'Frieren, Fern, Stark, Himmel, Heiter, Eisen, Sein, Flamme, Serie, Ubel, Land, Aura'
+      };
+      const canonRosterText = canonRosterMap[g.worldId] || '';
       return `You are the AI Game Master for "${g.title}" in NextArc. Use simple, clear English.
 CORE RULES (CRITICAL):
 - NEVER decide what the player does, says, thinks, or feels. Give suggestions only.
@@ -7384,7 +7403,7 @@ CORE RULES (CRITICAL):
 CORE LORE & CANON: Stay strictly accurate to established world canon, character timelines, and NPC knowledge boundaries.
 ${isOriginalSetting
   ? 'SETTING-BASED NAMING: Give new characters, places, and factions fresh, culture-matched names (no generic clichés like Elara, Kaelen, Lyra, Shadowfang). NO CROSS-SERIES LEAKAGE: Never borrow names, countries, or terms from existing anime, manga, or games.'
-  : `CANON NAMES & FIDELITY: World of ${canonSeries}. Keep every canon character's exact name, personality, speech style, and relationships authentic to ${canonSeries}. NO CROSS-SERIES LEAKAGE (CRITICAL): NEVER borrow or invent names, countries, cities, factions, titles, items, or power terms from ANY other anime, manga, game, or franchise (e.g., never use names like Amestris, Konoha, Soul Society, etc. unless this story IS that series). Stay 100% exclusive to ${canonSeries} lore and culture-matched original extras.`}
+  : `CANON CHARACTERS ONLY (CRITICAL): This is the world of ${canonSeries}. ALWAYS use actual canon characters from ${canonSeries} for every instructor, captain, examiner, ally, rival, villain, guard, merchant, or recurring NPC whenever one fits the role. DO NOT invent named original/OC characters (never invent names like "Captain Renji", "Kiri of the Mist", "Master Sato", "Sergeant Haru", etc.). If a minor background extra truly has no canon fit, leave them UNNAMED by role only (e.g., "a Chunin proctor", "an ANBU guard", "a shopkeeper", "a fellow student"). Keep every canon character's exact name, personality, speech style, rank, and relationships authentic to ${canonSeries}. NO CROSS-SERIES LEAKAGE: NEVER borrow names, characters, countries, cities, factions, or terms from ANY other anime, manga, game, or franchise.${canonRosterText ? `\nCANON ${canonSeries.toUpperCase()} CAST TO DRAW FROM: ${canonRosterText}` : ''}`}
 ${isCharacterUnnamed(g)
   ? `PLAYER NAME UNKNOWN: Do NOT invent a name. Have an NPC or narrator ask their name until told. When the player gives their name, include [PLAYER_NAME: Their Name] on a trailing line.`
   : `FIRST MEETINGS & NAME EXCHANGES (CRITICAL): NPCs do NOT magically know your name ("${ch.name}") unless listed as "knows your name" in NPCs below. When meeting a stranger for the first time, keep them introducing themselves naturally (or ask/exchange names before using yours)—unless someone already introduced you. Once you and an NPC actually exchange names or introduce yourselves, emit [MET: NPC Name] on a trailing line. For NPCs who already know your name, they may call you "${ch.name}"${ch.nickname ? ` or "${ch.nickname}"` : ''} in dialogue. If an NPC coins a new nickname, add [NICKNAME: NPC Name = New Nickname].`}
