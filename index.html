@@ -1935,6 +1935,7 @@
                   </button>
                 </div>
                 <div id="cc-affinities-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
+                <p id="cc-affinity-desc" class="text-[11px] text-gray-400 leading-snug">Tap an ability to view its stat bonus, or leave unawakened.</p>
               </div>
             </details>
 
@@ -1949,6 +1950,7 @@
               <div class="px-3.5 pb-3 pt-2.5 border-t border-white/[0.06] space-y-2">
                 <input id="cc-custom-ability-name" type="text" maxlength="48" placeholder="Ability name (e.g., Gravity Step, Storm-Storm Fruit)..." class="w-full px-3 py-2 rounded-xl bg-void/90 border border-white/[0.08] text-xs text-white placeholder-gray-500 focus:outline-none focus:border-purple-400" />
                 <input id="cc-custom-ability-desc" type="text" maxlength="180" placeholder="Optional: what it does, strengths, or drawbacks..." class="w-full px-3 py-2 rounded-xl bg-void/90 border border-white/[0.08] text-xs text-white placeholder-gray-500 focus:outline-none focus:border-purple-400" />
+                <p id="cc-custom-ability-preview" class="text-[11px] text-gray-400 leading-snug">Type an ability name to preview its stat bonus.</p>
               </div>
             </details>
           </div>
@@ -5618,6 +5620,120 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       return true;
     }
 
+    function getAffinityTrait(affinityName, customDesc = '') {
+      let raw = String(affinityName || '').trim();
+      if (!raw || /^unawakened/i.test(raw)) return null;
+      // Strip leading label like "Devil Fruit: " or "Quirk: " if present
+      if (raw.includes(':')) raw = raw.split(':').slice(1).join(':').trim();
+      if (!raw || /^unawakened/i.test(raw)) return null;
+      const text = (raw + ' ' + String(customDesc || '')).toLowerCase();
+
+      const attrs = { might: 0, cunning: 0, lore: 0, charm: 0 };
+      let maxHp = 0;
+      let maxEnergy = 0;
+      const tags = [];
+
+      const has = (re) => re.test(text);
+
+      // Speed / Lightning / Wind / Flash / Time-step / Flight / Agile
+      if (has(/speed|lightning|thunder|rumble|wind|gale|tempest|flash|swift|blink|teleport|warp|dash|flight|fly|light-light|sound|jet|engine|slipstream|sandevistan|accel|boogie|godspeed|quick|agil|kinetic|storm/)) {
+        attrs.cunning += 2;
+        maxEnergy += 20;
+        tags.push('speed & stamina');
+      }
+      // Healing / Vitality / Defense / Barrier / Earth / Metal / Regen / Titan
+      if (has(/heal|vital|regen|phoenix|life|wood|nature|forest|flora|flower|bloom|medical|recovery|restor|immortal|blood|hormone|slime|earth|stone|rock|barrier|shield|armor|diamond|iron|steel|titan|defen|tank|endur|durab|stamina|bone|hardening/)) {
+        maxHp += 25;
+        maxEnergy += 15;
+        tags.push('vitality & durability');
+      }
+      // Strength / Fire / Magma / Quake / Explosion / Combat / Gravity / Beast / Weapon
+      if (has(/fire|flame|magma|lava|burn|solar|sun|inferno|quake|tremor|gravity|press|float|crush|force|smash|explo|blast|bomb|strength|might|power|berserk|wrath|dragon|beast|wolf|lion|bear|tiger|ape|oni|demon|cleave|dismantle|slash|blade|sword|metal|gum-gum|one for all|enhanc|armament|ryuo|saiyan|kaioken|kamehameha|combat|punch|strike|brawl|meteor|impact/)) {
+        attrs.might += 2;
+        maxHp += 15;
+        tags.push('power & toughness');
+      }
+      // Mind / Ice / Shadow / Space / Void / Psychic / Magic / Eyes / Tech / Time
+      if (has(/ice|frost|snow|cold|water|mist|aqua|ocean|shadow|dark|void|night|abyss|space|dimension|portal|limitless|infinity|six eyes|sharingan|byakugan|rinnegan|genjutsu|mind|psychic|telekin|dream|soul|spirit|ghost|necrom|death|reaper|curse|arcane|mana|magic|spell|rune|grimoire|alchem|transmut|op-op|room|string|puppet|smoke|sand|poison|venom|acid|copy|mimic|observ|future|netrun|hack|cyber|time|chrono|brain|intel|tactic|analysis|sealing|barrier|crystal|star|cosmic/)) {
+        attrs.lore += 2;
+        maxEnergy += 25;
+        tags.push('technique & energy pool');
+      }
+      // Charm / Presence / Conqueror / Music / Voice / Emotion / Luck / Royal / Contract
+      if (has(/charm|voice|song|music|melody|siren|command|king|conqueror|royal|imperial|aura|presence|love|heart|emotion|fear|terror|glamour|charisma|diploma|contract|pact|devil|luck|fate|fortune|mochi|angel|holy|divine|radiant|illusion|persua|attract|beauty|hero/)) {
+        attrs.charm += 2;
+        maxEnergy += 15;
+        tags.push('presence & willpower');
+      }
+      // Stealth / Assassin / Dagger / Sniper / Perception / Elastic / Chain
+      if (has(/stealth|assassin|invis|cloak|fog|dagger|knife|sniper|aim|archer|arrow|hunt|track|sense|scout|thief|chop-chop|split|rubber|elastic|chain|whip|spider|web|shadow step|silent/)) {
+        attrs.cunning += 1;
+        maxEnergy += 10;
+        tags.push('precision & stealth');
+      }
+
+      // Guarantee every chosen or custom ability grants a real stat boost
+      if (!maxHp && !maxEnergy && !attrs.might && !attrs.cunning && !attrs.lore && !attrs.charm) {
+        attrs.lore = 1;
+        maxEnergy = 15;
+        tags.push('latent potential');
+      }
+
+      // Soft cap stacked attributes so a single ability doesn't explode early stats
+      Object.keys(attrs).forEach(k => { if (attrs[k] > 3) attrs[k] = 3; });
+      if (maxHp > 35) maxHp = 35;
+      if (maxEnergy > 35) maxEnergy = 35;
+
+      const cleanAttrs = {};
+      Object.entries(attrs).forEach(([k, v]) => { if (v > 0) cleanAttrs[k] = v; });
+
+      return {
+        maxHp,
+        maxEnergy,
+        attrs: cleanAttrs,
+        desc: `${raw} — ${tags.slice(0, 2).join(' & ')}.`
+      };
+    }
+
+    function formatTraitBonusText(trait, schema) {
+      if (!trait) return '';
+      const parts = [];
+      if (trait.maxHp) parts.push(`+${trait.maxHp} Max HP`);
+      if (trait.maxEnergy) parts.push(`+${trait.maxEnergy} Max ${schema ? schema.enShort : 'EN'}`);
+      const a = trait.attrs || {};
+      if (a.might) parts.push(`+${a.might} ${schema ? schema.might.short : 'MGT'}`);
+      if (a.cunning) parts.push(`+${a.cunning} ${schema ? schema.cunning.short : 'CUN'}`);
+      if (a.lore) parts.push(`+${a.lore} ${schema ? schema.lore.short : 'WIS'}`);
+      if (a.charm) parts.push(`+${a.charm} ${schema ? schema.charm.short : 'WIL'}`);
+      return parts.join(', ');
+    }
+
+    function ensureAffinityPerks(g, announce = false) {
+      if (!g || !g.character) return false;
+      const ch = g.character;
+      if (ch.affinityApplied) return false;
+      ch.affinityApplied = true;
+      const trait = getAffinityTrait(ch.affinity, ch.customAbilityDesc || '');
+      if (!trait) return false;
+      if (trait.maxHp) {
+        ch.maxHp = (ch.maxHp || 100) + trait.maxHp;
+        ch.hp = Math.min(ch.maxHp, (ch.hp || 100) + trait.maxHp);
+      }
+      if (trait.maxEnergy) {
+        ch.maxEnergy = (ch.maxEnergy || 100) + trait.maxEnergy;
+        ch.energy = Math.min(ch.maxEnergy, (ch.energy || 100) + trait.maxEnergy);
+      }
+      if (trait.attrs && ch.attrs) {
+        for (const [k, v] of Object.entries(trait.attrs)) {
+          if (typeof ch.attrs[k] === 'number') ch.attrs[k] += v;
+        }
+      }
+      if (announce) {
+        showToast(`Ability bonus active: ${formatTraitBonusText(trait, getStatSchema(g.worldId))}`, 'success');
+      }
+      return true;
+    }
+
     const WORLD_CHAR_PRESETS = {
       ironbound_guild: {
         hasClasses: true,
@@ -6297,13 +6413,42 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       document.getElementById('cc-lbl-cun').textContent = schema.cunning.short;
       document.getElementById('cc-lbl-lor').textContent = schema.lore.short;
       document.getElementById('cc-lbl-chm').textContent = schema.charm.short;
-      document.getElementById('cc-prev-hp').textContent = base.maxHp;
-      document.getElementById('cc-prev-en').textContent = base.maxEnergy;
+      const _linTrait = getLineageTrait(ccState.lineage) || {};
+      const _linAttrs = _linTrait.attrs || {};
+      const _cAbName = (document.getElementById('cc-custom-ability-name')?.value || '').trim();
+      const _cAbDesc = (document.getElementById('cc-custom-ability-desc')?.value || '').trim();
+      const _selAffName = _cAbName || (ccState.affinityIdx >= 0 ? (aff.list[ccState.affinityIdx] || '') : '');
+      const _affTrait = getAffinityTrait(_selAffName, _cAbName ? _cAbDesc : '');
+      const _affAttrs = (_affTrait && _affTrait.attrs) ? _affTrait.attrs : {};
+
+      const _affDescEl = document.getElementById('cc-affinity-desc');
+      if (_affDescEl) {
+        if (!_cAbName && ccState.affinityIdx >= 0 && aff.list[ccState.affinityIdx] && _affTrait) {
+          _affDescEl.textContent = `${aff.list[ccState.affinityIdx]}: ${formatTraitBonusText(_affTrait, schema)}`;
+          _affDescEl.className = 'text-[11px] text-emerald-300/90 leading-snug';
+        } else {
+          _affDescEl.textContent = 'Tap an ability to view its stat bonus, or leave unawakened.';
+          _affDescEl.className = 'text-[11px] text-gray-400 leading-snug';
+        }
+      }
+      const _cPrevEl = document.getElementById('cc-custom-ability-preview');
+      if (_cPrevEl) {
+        if (_cAbName && _affTrait) {
+          _cPrevEl.textContent = `Stat bonus: ${formatTraitBonusText(_affTrait, schema)}`;
+          _cPrevEl.className = 'text-[11px] text-emerald-300/90 leading-snug';
+        } else {
+          _cPrevEl.textContent = 'Type an ability name to preview its stat bonus.';
+          _cPrevEl.className = 'text-[11px] text-gray-400 leading-snug';
+        }
+      }
+
+      document.getElementById('cc-prev-hp').textContent = (base.maxHp || 100) + (_linTrait.maxHp || 0) + (_affTrait?.maxHp || 0);
+      document.getElementById('cc-prev-en').textContent = (base.maxEnergy || 100) + (_linTrait.maxEnergy || 0) + (_affTrait?.maxEnergy || 0);
       document.getElementById('cc-prev-gold').textContent = base.gold;
-      document.getElementById('cc-prev-mgt').textContent = 6 + (origin.bonus.might || 0);
-      document.getElementById('cc-prev-cun').textContent = 6 + (origin.bonus.cunning || 0);
-      document.getElementById('cc-prev-lor').textContent = 6 + (origin.bonus.lore || 0);
-      document.getElementById('cc-prev-chm').textContent = 6 + (origin.bonus.charm || 0);
+      document.getElementById('cc-prev-mgt').textContent = 6 + (origin.bonus.might || 0) + (_linAttrs.might || 0) + (_affAttrs.might || 0);
+      document.getElementById('cc-prev-cun').textContent = 6 + (origin.bonus.cunning || 0) + (_linAttrs.cunning || 0) + (_affAttrs.cunning || 0);
+      document.getElementById('cc-prev-lor').textContent = 6 + (origin.bonus.lore || 0) + (_linAttrs.lore || 0) + (_affAttrs.lore || 0);
+      document.getElementById('cc-prev-chm').textContent = 6 + (origin.bonus.charm || 0) + (_linAttrs.charm || 0) + (_affAttrs.charm || 0);
     }
 
     function getIsekaiAwakening(worldId, location) {
@@ -6337,15 +6482,23 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       const affinity = customAbName || (affinityIdx >= 0 ? (affGroup.list[affinityIdx] || '') : '');
 
       const startNode = template.nodes[template.startNode];
-      const maxHp = (baseChar.maxHp || 100);
-      const maxEnergy = (baseChar.maxEnergy || 100);
+      const linTrait = getLineageTrait(ccState.lineage) || {};
+      const linAttrs = linTrait.attrs || {};
+      const affTrait = getAffinityTrait(affinity, customAbName ? customAbDesc : '') || {};
+      const affAttrs = affTrait.attrs || {};
+      const maxHp = (baseChar.maxHp || 100) + (linTrait.maxHp || 0) + (affTrait.maxHp || 0);
+      const maxEnergy = (baseChar.maxEnergy || 100) + (linTrait.maxEnergy || 0) + (affTrait.maxEnergy || 0);
       const gold = (baseChar.gold || 0);
       const attrs = {
-        might: 6 + (origin.bonus.might || 0),
-        cunning: 6 + (origin.bonus.cunning || 0),
-        lore: 6 + (origin.bonus.lore || 0),
-        charm: 6 + (origin.bonus.charm || 0)
+        might: 6 + (origin.bonus.might || 0) + (linAttrs.might || 0) + (affAttrs.might || 0),
+        cunning: 6 + (origin.bonus.cunning || 0) + (linAttrs.cunning || 0) + (affAttrs.cunning || 0),
+        lore: 6 + (origin.bonus.lore || 0) + (linAttrs.lore || 0) + (affAttrs.lore || 0),
+        charm: 6 + (origin.bonus.charm || 0) + (linAttrs.charm || 0) + (affAttrs.charm || 0)
       };
+      const startAbilities = affinity ? [affinity] : [];
+      if (linTrait.ability && !startAbilities.some(a => String(a || '').toLowerCase() === linTrait.ability.toLowerCase())) {
+        startAbilities.push(linTrait.ability);
+      }
 
       // Start without free weapons — players earn weapons during the story, but always start clothed!
       const inv = JSON.parse(JSON.stringify(template.inventory || template.starterItems || [])).filter(i => i.type !== 'weapon');
@@ -6380,9 +6533,11 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
           role: origin.role,
           powerSystem: (ccState.powerSystem && ccState.powerSystem !== 'default') ? ccState.powerSystem : 'default',
           lineage: ccState.lineage || 'Ordinary / Unspecified',
+          lineageApplied: true,
+          affinityApplied: true,
           affinity: affinity ? `${customAbName ? (getPowerSystemById(ccState.powerSystem).id !== 'default' ? getPowerSystemById(ccState.powerSystem).name : 'Custom Ability') : affGroup.label}: ${affinity}` : 'Unawakened (Develop in Story)',
           customAbilityDesc: customAbName ? customAbDesc : '',
-          abilities: affinity ? [affinity] : [],
+          abilities: startAbilities,
           skillPoints: 0,
           hp: maxHp,
           maxHp,
@@ -7238,9 +7393,13 @@ CONTINUITY, MEMORY & NPC POSITIONS (CRITICAL):
 - Whenever an NPC moves to a new place or is met somewhere specific, add [NPC_LOC: NPC Name = Location Name] on a trailing line.
 - Whenever a relationship/attitude shifts, add [RELATION: NPC Name = Attitude | Short reason] (Attitude: Hostile/Wary/Neutral/Friendly/Ally/Rival/Trusted/Crush/Romantic Interest/Dating/Partner/Soulmate).
 - ROMANCE & BONDS: Natural romantic relationships, flirting, crushes, dating, and deep emotional bonds with NPCs are allowed and encouraged to develop organically when pursued by the player.
-MONEY, ITEMS & RANKS:
+STATS, HEALTH, ENERGY, MONEY, ITEMS & RANKS:
+- Deduct or restore health whenever the player takes damage or heals: [HP: -N] or [HP: +N].
+- Deduct or restore ${sc.energy} whenever the player uses a technique/ability/spell or rests/recovers: [ENERGY: -N] or [ENERGY: +N].
+- Apply permanent stat gains or losses from breakthroughs, training rewards, buffs, or curses: [STAT: might/cunning/lore/charm/maxhp/maxenergy +N or -N].
 - Track NEW money gained or spent with [GOLD: +Amount] or [GOLD: -Amount] on a trailing line ONCE ONLY on the exact turn the transaction happens. NEVER repeat a charge or payment from an earlier turn.
 - Give found weapons/gear/items creative, memorable, setting-appropriate names (never generic "Iron Sword" or "Basic Dagger"), and add [ITEM: Creative Name | weapon/armor/item | Short desc].
+- Remove consumed, broken, given away, or sold items with [REMOVE_ITEM: Item Name].
 - Rank titles are EARNED separately from level. Only add [RANK_UP: New Rank Title] when the player genuinely earns a promotion via exam, trial, guild review, or milestone.
 PACING, END-OF-SEQUENCE CLARITY & GENTLE DIRECTION:
 - Move transitions quickly: walking down a corridor or traveling takes 1–2 turns MAX before arriving at the new area.
@@ -7261,7 +7420,7 @@ CURRENT STATE:
 - Flexible Story Plot Guide: ${storyArcText}
 - Director Reminders: ${notesText}${memText ? `\nSTORY MEMORY: ${memText}` : ''}${customPromptText ? `\nSTORY OVERRIDE: ${customPromptText}` : ''}${cardsBlock ? `\nACTIVE AI CARDS:\n${cardsBlock}` : ''}
 TRAILING METADATA TAGS (only when applicable, each on its own line before [BUTTONS]):
-[LOCATION: New Location] | [QUEST: New Task] | [GOLD: +N or -N] | [ITEM: Name | type | desc] | [CODEX: Name | place/item/ability | short lore] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
+[LOCATION: New Location] | [QUEST: New Task] | [HP: +N or -N] | [ENERGY: +N or -N] | [GOLD: +N or -N] | [STAT: stat +N or -N] | [ITEM: Name | type | desc] | [REMOVE_ITEM: Name] | [CODEX: Name | place/item/ability | short lore] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
 REQUIRED END FORMAT:
 End normal responses on ONE single line with 3 concise, concrete actions (2–8 words) that PUSH THE SCENE FORWARD:
 [BUTTONS: Action 1 | Action 2 | Action 3]
@@ -7300,7 +7459,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
 
     function parseAndStripAIMetaTags(text) {
       let clean = String(text || '');
-      const meta = { location: '', quest: '', playerName: '', rankUp: '', goldDelta: 0, items: [], relations: [], npcLocs: [], nicknames: [], codexNotes: [], metNpcs: [] };
+      const meta = { location: '', quest: '', playerName: '', rankUp: '', hpDelta: 0, energyDelta: 0, goldDelta: 0, statDeltas: [], items: [], removeItems: [], relations: [], npcLocs: [], nicknames: [], codexNotes: [], metNpcs: [] };
 
       clean = clean.replace(/\[LOCATION:\s*([^\]\n]+)\]/gi, (_, loc) => {
         const v = String(loc || '').trim();
@@ -7328,6 +7487,21 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         if (v) meta.rankUp = v;
         return '';
       });
+      clean = clean.replace(/\[HP:\s*([+-]?\s*\d+)\]/gi, (_, amt) => {
+        const n = parseInt(String(amt).replace(/\s+/g, ''), 10);
+        if (!Number.isNaN(n)) meta.hpDelta += n;
+        return '';
+      });
+      clean = clean.replace(/\[(?:ENERGY|MP|STAMINA|CHAKRA|MANA):\s*([+-]?\s*\d+)\]/gi, (_, amt) => {
+        const n = parseInt(String(amt).replace(/\s+/g, ''), 10);
+        if (!Number.isNaN(n)) meta.energyDelta += n;
+        return '';
+      });
+      clean = clean.replace(/\[STAT:\s*([a-z_]+)\s*([+-]?\s*\d+)\]/gi, (_, st, amt) => {
+        const n = parseInt(String(amt).replace(/\s+/g, ''), 10);
+        if (st && !Number.isNaN(n) && n !== 0) meta.statDeltas.push({ stat: st.toLowerCase(), delta: n });
+        return '';
+      });
       clean = clean.replace(/\[GOLD:\s*([+-]?\s*\d+)\]/gi, (_, amt) => {
         const n = parseInt(String(amt).replace(/\s+/g, ''), 10);
         if (!Number.isNaN(n)) meta.goldDelta += n;
@@ -7336,6 +7510,11 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       clean = clean.replace(/\[ITEM:\s*([^\]\n]+)\]/gi, (_, raw) => {
         const parts = String(raw || '').split('|').map(s => s.trim()).filter(Boolean);
         if (parts[0]) meta.items.push({ name: parts[0], type: (parts[1] || 'item').toLowerCase(), desc: parts[2] || 'Found during the story.' });
+        return '';
+      });
+      clean = clean.replace(/\[(?:REMOVE_ITEM|USE_ITEM|LOSE_ITEM):\s*([^\]\n]+)\]/gi, (_, raw) => {
+        const v = String(raw || '').trim();
+        if (v) meta.removeItems.push(v);
         return '';
       });
       clean = clean.replace(/\[RELATION:\s*([^=\]\n]+)=\s*([^\]\n]+)\]/gi, (_, npc, rest) => {
@@ -7480,6 +7659,48 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         changes.push(`Rank Up: ${meta.rankUp}!`);
         showToast(`Rank Promoted: ${meta.rankUp}!`, 'success');
       }
+      if (meta.hpDelta && g.character) {
+        const before = Number(g.character.hp || 0);
+        const maxHp = Number(g.character.maxHp || 100);
+        g.character.hp = Math.max(0, Math.min(maxHp, before + meta.hpDelta));
+        const actual = g.character.hp - before;
+        if (actual !== 0) changes.push(`${actual > 0 ? '+' : ''}${actual} HP`);
+      }
+      if (meta.energyDelta && g.character) {
+        const scMeta = getStatSchema(g.worldId);
+        const before = Number(g.character.energy || 0);
+        const maxEn = Number(g.character.maxEnergy || 100);
+        g.character.energy = Math.max(0, Math.min(maxEn, before + meta.energyDelta));
+        const actual = g.character.energy - before;
+        if (actual !== 0) changes.push(`${actual > 0 ? '+' : ''}${actual} ${scMeta.enShort}`);
+      }
+      if (Array.isArray(meta.statDeltas) && meta.statDeltas.length && g.character) {
+        const scMeta = getStatSchema(g.worldId);
+        const statAlias = {
+          might: 'might', str: 'might', strength: 'might',
+          cunning: 'cunning', dex: 'cunning', agility: 'cunning', speed: 'cunning',
+          lore: 'lore', wis: 'lore', int: 'lore', technique: 'lore', magic: 'lore',
+          charm: 'charm', wil: 'charm', willpower: 'charm', charisma: 'charm'
+        };
+        if (!g.character.attrs) g.character.attrs = { might: 6, cunning: 6, lore: 6, charm: 6 };
+        for (const sd of meta.statDeltas) {
+          if (/^(maxhp|hp_max|max_hp)$/.test(sd.stat)) {
+            g.character.maxHp = Math.max(20, (g.character.maxHp || 100) + sd.delta);
+            if (sd.delta > 0) g.character.hp = Math.min(g.character.maxHp, (g.character.hp || 0) + sd.delta);
+            else g.character.hp = Math.min(g.character.maxHp, g.character.hp || 0);
+            changes.push(`${sd.delta > 0 ? '+' : ''}${sd.delta} Max HP`);
+          } else if (/^(maxenergy|maxmp|en_max|max_en|stamina_max|max_stamina|maxchakra)$/.test(sd.stat)) {
+            g.character.maxEnergy = Math.max(20, (g.character.maxEnergy || 100) + sd.delta);
+            if (sd.delta > 0) g.character.energy = Math.min(g.character.maxEnergy, (g.character.energy || 0) + sd.delta);
+            else g.character.energy = Math.min(g.character.maxEnergy, g.character.energy || 0);
+            changes.push(`${sd.delta > 0 ? '+' : ''}${sd.delta} Max ${scMeta.enShort}`);
+          } else if (statAlias[sd.stat]) {
+            const key = statAlias[sd.stat];
+            g.character.attrs[key] = Math.max(1, (g.character.attrs[key] || 6) + sd.delta);
+            changes.push(`${sd.delta > 0 ? '+' : ''}${sd.delta} ${scMeta[key].short}`);
+          }
+        }
+      }
       if (meta.goldDelta) {
         const lastActionStr = (Array.isArray(g.log) ? ([...g.log].reverse().find(x => x && x.type === 'player' && !x.pendingRollNotice)?.text || '') : '').toLowerCase();
         const isRepeatCharge = meta.goldDelta < 0 && g._lastGoldTx && g._lastGoldTx.delta === meta.goldDelta &&
@@ -7494,12 +7715,36 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       if (Array.isArray(meta.items) && meta.items.length) {
         if (!Array.isArray(g.inventory)) g.inventory = [];
         for (const it of meta.items) {
-          const exists = g.inventory.some(x => String(x.name || '').toLowerCase() === it.name.toLowerCase());
-          if (!exists) {
-            g.inventory.push({ id: 'ai_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5), name: it.name, type: it.type || 'item', desc: it.desc || 'Found during the story.', equipped: false });
+          const existingItem = g.inventory.find(x => String(x.name || '').toLowerCase() === it.name.toLowerCase());
+          if (existingItem) {
+            if (/consumable|potion|food|drink|scroll|pill|elixir|item|ammo|coin|token/i.test(existingItem.type || it.type || 'item')) {
+              existingItem.qty = (Number(existingItem.qty) || 1) + 1;
+              changes.push(`Found: ${it.name} (x${existingItem.qty})`);
+            }
+          } else {
+            g.inventory.push({ id: 'ai_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5), name: it.name, type: it.type || 'item', desc: it.desc || 'Found during the story.', equipped: false, qty: 1 });
             changes.push(`Found: ${it.name}`);
           }
           ensureCodexEntry(it.name, 'item', 'Special Item', it.desc || 'A notable item discovered in the story.');
+        }
+      }
+      if (Array.isArray(meta.removeItems) && meta.removeItems.length && Array.isArray(g.inventory)) {
+        for (const rName of meta.removeItems) {
+          const targetLower = rName.toLowerCase();
+          let idx = g.inventory.findIndex(x => String(x.name || '').toLowerCase() === targetLower);
+          if (idx < 0) idx = g.inventory.findIndex(x => String(x.name || '').toLowerCase().includes(targetLower) || targetLower.includes(String(x.name || '').toLowerCase()));
+          if (idx >= 0) {
+            const it = g.inventory[idx];
+            const curQty = Number(it.qty) || 1;
+            if (curQty > 1) {
+              it.qty = curQty - 1;
+              changes.push(`Used: ${it.name} (${it.qty} left)`);
+            } else {
+              const removedName = it.name;
+              g.inventory.splice(idx, 1);
+              changes.push(`Removed: ${removedName}`);
+            }
+          }
         }
       }
       if (Array.isArray(meta.relations) && meta.relations.length) {
@@ -8778,6 +9023,7 @@ Rules:
       try {
         let _dirty = false;
         if (ensureLineagePerks(g, true)) _dirty = true;
+        if (ensureAffinityPerks(g, true)) _dirty = true;
         if (backfillCodexFromLog(g)) _dirty = true;
         if (_dirty) saveSession();
       } catch (e) {}
@@ -11966,6 +12212,11 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
         }
         if (e.target.value.trim() && ccState.affinityIdx >= 0) {
           ccState.affinityIdx = -1;
+        }
+        renderCharacterCreatorOptions();
+      });
+      document.getElementById('cc-custom-ability-desc')?.addEventListener('input', () => {
+        if ((document.getElementById('cc-custom-ability-name')?.value || '').trim()) {
           renderCharacterCreatorOptions();
         }
       });
