@@ -4132,16 +4132,23 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       const resumeCount = document.getElementById('hub-resume-count');
       if (resumeSec && resumeGrid) {
         const allWorlds = getAllWorlds();
-        const savedEntries = Object.entries(savesMap)
+        const savedEntries = Object.entries(savesMap || {})
           .map(([wid, run]) => ({ wid, run, world: allWorlds.find(x => x.id === wid) }))
-          .filter(item => item.run && item.world);
+          .filter(item => item.run && typeof item.run === 'object' && item.world)
+          .sort((a, b) => (Number(b.run.lastSavedAt) || 0) - (Number(a.run.lastSavedAt) || 0))
+          .slice(0, 6);
         if (savedEntries.length === 0) {
           resumeSec.classList.add('hidden');
           resumeGrid.innerHTML = '';
         } else {
           resumeSec.classList.remove('hidden');
-          if (resumeCount) resumeCount.textContent = `${savedEntries.length} active`;
-          resumeGrid.innerHTML = savedEntries.map(({ wid, run, world }) => `
+          if (resumeCount) resumeCount.textContent = `${savedEntries.length} recent`;
+          resumeGrid.innerHTML = savedEntries.map(({ wid, run, world }) => {
+            const chName = (run.character && run.character.name) ? run.character.name : 'Unnamed';
+            const chLv = (run.character && run.character.level) ? run.character.level : 1;
+            const fallbackLadder = (typeof WORLD_RANK_LADDERS !== 'undefined' && (WORLD_RANK_LADDERS[wid] || WORLD_RANK_LADDERS._default)) || ['Novice'];
+            const chRank = (run.character && run.character.rankTitle) ? run.character.rankTitle : (fallbackLadder[0] || 'Novice');
+            return `
             <article class="flex items-center gap-3 p-3 rounded-2xl glass-card border border-emerald-500/30 hover:border-emerald-400/60 transition-all overflow-hidden min-w-0">
               <img src="${world.image}" alt="${escapeHtml(world.title)}" class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover shrink-0 bg-void border border-white/[0.08]" />
               <div class="flex-1 min-w-0">
@@ -4149,13 +4156,14 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
                   <h3 class="text-sm font-bold text-white truncate">${escapeHtml(world.title)}</h3>
                   <button type="button" data-remove-save="${wid}" class="text-gray-500 hover:text-rose-300 text-xs px-1.5 py-0.5 rounded hover:bg-rose-500/10 transition-colors shrink-0" title="Remove Save"><svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
                 </div>
-                <div class="text-[11px] text-emerald-300 font-medium mt-0.5">Turn ${run.turn || 1} • ${escapeHtml((run.location || world.genre || '').split('—')[0].trim())}</div>
+                <div class="text-[11px] text-gray-300 truncate mt-0.5">${escapeHtml(chName)} • Lv.${chLv} ${escapeHtml(chRank)}</div>
+                <div class="text-[11px] text-emerald-300 font-medium">Turn ${run.turn || 1} • ${escapeHtml((run.location || world.genre || '').split('—')[0].trim())}</div>
                 <div class="mt-2 flex items-center gap-2">
                   <button type="button" data-resume-world="${wid}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-void transition-colors">Continue</button>
                 </div>
               </div>
             </article>
-          `).join('');
+          `; }).join('');
         }
       }
 
@@ -5989,8 +5997,9 @@ ${openingText}`;
         customProgress: 0,
         status: 'playing',
         endingTitle: '',
+        needsPlayerName: !String(config.name || '').trim() || /^unnamed$/i.test(String(config.name || '').trim()),
         character: {
-          name: config.name,
+          name: String(config.name || '').trim() || 'Unnamed',
           role: arch.role,
           hp: 100,
           maxHp: 100,
@@ -6129,24 +6138,43 @@ ${openingText}`;
 
     function getWorldRankTitle(worldId, level) {
       const ladder = WORLD_RANK_LADDERS[worldId] || WORLD_RANK_LADDERS._default;
-      // Rank advances every 2 levels (Lv.1-2 -> rank 0, Lv.3-4 -> rank 1, etc.)
       const idx = Math.min(ladder.length - 1, Math.floor((Math.max(1, level || 1) - 1) / 2));
       return ladder[idx];
+    }
+
+    function ensureRankTitle(g) {
+      if (!g || !g.character) return 'Unranked';
+      const ladder = WORLD_RANK_LADDERS[g.worldId] || WORLD_RANK_LADDERS._default;
+      if (!g.character.rankTitle || !String(g.character.rankTitle).trim()) {
+        g.character.rankTitle = ladder[0] || 'Unranked';
+      }
+      return g.character.rankTitle;
+    }
+
+    function ensureStoryArc(g) {
+      if (!g) return '';
+      if (g.storyArc && String(g.storyArc).trim()) return g.storyArc;
+      const title = g.title || 'this world';
+      const role = (g.character && g.character.role) || 'newcomer';
+      const firstNpc = (g.codex && g.codex[0]) ? g.codex[0].name : 'local mentors';
+      const ladder = WORLD_RANK_LADDERS[g.worldId] || WORLD_RANK_LADDERS._default;
+      g.storyArc = `1) Establish footing in ${title} as a ${role} and prove reliability to ${firstNpc}. 2) Complete an early trial/exam/contract to earn promotion beyond ${ladder[0]}. 3) Uncover a rising threat or rivalry tied to the main conflict and gather allies/gear. 4) Confront the escalating threat and make a decisive choice that shapes the outcome. (Flexible guide: let the player explore freely and gently reconnect when ready.)`;
+      return g.storyArc;
     }
 
     function applyRewardsAndXP(changes, reward = {}) {
       const g = state.game;
       const c = g.character;
       ensureProficiencyState(c);
+      ensureRankTitle(g);
       if (reward.gold) {
-        c.gold = Math.max(0, c.gold + reward.gold);
+        c.gold = Math.max(0, (c.gold || 0) + reward.gold);
         changes.push(`${reward.gold > 0 ? '+' : ''}${reward.gold} Gold`);
       }
       if (reward.xp) {
         c.xp += reward.xp;
         changes.push(`+${reward.xp} XP`);
         let leveled = false;
-        const prevRank = getWorldRankTitle(g.worldId, c.level);
         while (c.xp >= getXpNeeded(c.level)) {
           c.xp -= getXpNeeded(c.level);
           c.level += 1;
@@ -6159,11 +6187,9 @@ ${openingText}`;
           leveled = true;
         }
         if (leveled) {
-          const newRank = getWorldRankTitle(g.worldId, c.level);
-          const rankMsg = newRank !== prevRank ? ` — Rank Up: ${newRank}!` : '';
-          changes.push(`LEVEL UP! Lv.${c.level} (${newRank})`, '+3 Attribute Points', '+1 Ability Point');
+          changes.push(`LEVEL UP! Lv.${c.level}`, '+3 Attribute Points', '+1 Ability Point');
           SoundFX.success();
-          showToast(`Level ${c.level}${rankMsg} +3 Attribute Points & +1 Ability Point!`, 'success');
+          showToast(`Level ${c.level}! +3 Attribute Points & +1 Ability Point!`, 'success');
         }
       }
     }
@@ -6256,10 +6282,12 @@ ${openingText}`;
         return rollInfo.attr;
       }
       const lower = String(actionText || '').toLowerCase();
-      if (detectActionEnergyUsed(g, actionText) || /\b(study|read|research|analyze|examine|inspect|deduce|recall|focus|meditat|sense|plan|decipher|control)\b/.test(lower)) return 'lore';
-      if (/\b(sneak|hide|dodge|evade|steal|pickpocket|lockpick|aim|shoot|throw|feint|sprint|vault|climb|slip|escape|ambush)\b/.test(lower)) return 'cunning';
-      if (/\b(talk|ask|say|tell|reply|persuade|convince|bargain|negotiate|calm|comfort|charm|bluff|lie|intimidat|inspire|lead|greet|smile|joke)\b/.test(lower)) return 'charm';
-      if (/\b(attack|hit|punch|kick|slash|strike|block|parry|fight|spar|lift|push|pull|break|smash|charge|tackle|grapple|train|run)\b/.test(lower)) return 'might';
+      // Physical agility/footwork moves BEFORE energy/magic catch-alls (e.g. "sweep someone's leg" != genjutsu)
+      if (/\b(sweep(?:ing)?\b.{0,18}\bleg|leg sweep|low sweep|trip\b|ankle|backflip|flip|somersault|cartwheel|dodge|evade|sidestep|duck|sneak|hide|steal|pickpocket|lockpick|pick lock|aim|shoot|throw|feint|sprint|vault|climb|slip|escape|ambush|acrobatic|disarm|balance)\b/.test(lower)) return 'cunning';
+      if (/\b(talk|ask|say|tell|reply|persuade|convince|bargain|negotiate|calm|comfort|charm|bluff|lie|intimidat|threaten|inspire|lead|greet|smile|joke|interrogate|bribe|deceive)\b/.test(lower)) return 'charm';
+      if (/\b(punch|kick|slash|strike|block|parry|lift|push|pull|shove|break|smash|charge|tackle|slam|grapple|wrestle|crush|overpower|cleave|sword|blade|katana|taijutsu|stab)\b/.test(lower) && !/\b(magic|spell|arcane|fireball|lightning|chakra|ninjutsu|genjutsu|jutsu|mana|incantation|grimoire|cursed technique|ki blast|energy)\b/.test(lower)) return 'might';
+      if (detectActionEnergyUsed(g, actionText) || /\b(study|read|research|analyze|examine|inspect|deduce|recall|focus|meditat|sense|plan|decipher|control|spell|magic|cast|incantation)\b/.test(lower)) return 'lore';
+      if (/\b(attack|hit|fight|spar|train|run)\b/.test(lower)) return 'might';
       return null;
     }
 
@@ -6274,7 +6302,7 @@ ${openingText}`;
 
       // Detect unsuccessful non-roll actions (e.g., missed, blocked, dodged, failed, fizzled)
       if (!rollInfo && aiText) {
-        const failOutcomeRe = /\b(you miss(?:ed)?|misses completely|your (?:attack|strike|shot|blow|kick|punch|slash|jutsu|spell|technique|move|attempt|plan|effort) (?:misses|missed|fails|failed|fizzles|fizzled|bounces off|falls short|goes wide|comes up short|backfires|backfired)|dodges? (?:out of the way|your |it easily|the blow|the strike|cleanly)|sidesteps? (?:your |the )|parries? (?:your |the )|deflects? (?:your |the )|blocks? (?:your |the )|shrugs? (?:it|your|the) off|doesn't work|does not work|didn't work|no effect|comes? to nothing|fails? to (?:land|connect|hit|activate|hold|trigger|convince|persuade|open|break|stop)|cannot (?:land|hit|pierce|break|activate)|fizzled out|slips? away before you|knocks? your (?:hand|weapon|strike|attack) aside|interrupted before you)\b/i;
+        const failOutcomeRe = /\b(you miss(?:ed)?\b|misses? completely|your (?:attack|strike|shot|blow|kick|punch|slash|jutsu|spell|technique|sweep|attempt) (?:misses|missed|fails|failed|fizzles|fizzled|bounces off|falls short|goes wide|backfires|backfired)|dodges? (?:your |the )(?:attack|blow|strike|kick|punch|slash|sweep|shot|blade|spell)|sidesteps? (?:your |the )(?:attack|blow|strike|kick|punch|slash|sweep|lunge)|parries? (?:your |the )(?:attack|blow|strike|blade|sword|kick)|deflects? (?:your |the )(?:attack|blow|strike|blade|spell|shot)|blocks? (?:your |the )(?:attack|blow|strike|kick|punch|slash|blade)|fails? to (?:land|connect|hit|activate|pierce)|fizzles? out|knocks? your (?:hand|weapon|strike|attack) aside|interrupted before you can)\b/i;
         if (failOutcomeRe.test(aiText)) {
           return;
         }
@@ -6361,23 +6389,48 @@ ${openingText}`;
     }
 
     function inferChoiceCheck(label) {
-      const lbl = String(label || '').toLowerCase();
-      if (!lbl || lbl.startsWith('[') || /^(?:watch|listen|wait|look|observe|pause|sit|rest|sleep|camp|walk|step|follow|ask|tell|say|speak|talk|whisper|greet|thank|sip|eat|drink|read|check|scan|browse|stretch|tighten|grip|hold|fall in|notice|force your eyes|let the cold)/.test(lbl)) {
-        if (!/(cast |summon|transform|use |attempt |perform |channel |mold |unleash |attack|strike|fight|slash|shoot|punch|kick|stab|parry|block|counter|dodge|sneak|steal|pickpocket|pick lock|gamble|bet|wager)/.test(lbl)) {
+      const lbl = String(label || '').toLowerCase().trim();
+      if (!lbl || lbl.startsWith('[')) return null;
+
+      // Trivial solo practice / drills / motions -> NO roll
+      if (/\b(practice|practicing|rehearse|rehearsing|drill|drilling|warm up|shadowbox|stretch|dry fire|test the grip|test the balance)\b/.test(lbl) && !/\b(against|sparring|spar with|duel|dodge|enemy|opponent|mid-?air|backflip)\b/.test(lbl)) {
+        return null;
+      }
+
+      // Passive/calm/everyday actions -> NO roll (unless clearly risky/magical/combat)
+      if (/^(?:watch|listen|wait|look|observe|pause|sit|rest|sleep|camp|walk|step|follow|ask|tell|say|speak|talk|whisper|greet|thank|sip|eat|drink|read|check|scan|browse|stretch|tighten|grip|hold|fall in|notice|force your eyes|let the cold)/.test(lbl)) {
+        if (!/(cast |summon|transform|channel |mold |unleash |attack|strike|fight|slash|shoot|punch|kick|sweep|trip|stab|parry|block|counter|dodge|sneak|steal|pickpocket|pick lock|gamble|bet|wager|persuade|convince|bluff|intimidat|backflip|throw)/.test(lbl)) {
           return null;
         }
       }
+
+      // Action complexity / stunt difficulty multiplier
+      const isExtremeStunt = /\b(double backflip|triple|mid-?air|while throwing|while falling|blindfold|no-?look|impossible|point-?blank dodge|split-?second|simultaneous(?:ly)?|through the eye|bullseye from|acrobatic throw|disarm and)\b/.test(lbl) ||
+        (/\b(backflip|flip|somersault|leap|vault)\b/.test(lbl) && /\b(throw|shoot|cast|strike|slash|stab|hit|kick|catch)\b/.test(lbl));
+      const isHardMove = isExtremeStunt || /\b(ambush|assassinate|pickpocket|outnumber|multiple enemies|against two|against three|forbidden|s-?rank|boss|master-?level|perfectly|without a sound|unnoticed past)\b/.test(lbl);
+      const isEasyMove = /\b(quick|simple|basic|small|light|gently|carefully|quietly step)\b/.test(lbl) && !isHardMove;
+      const dcBump = isExtremeStunt ? 4 : (isHardMove ? 2 : (isEasyMove ? -2 : 0));
+
+      // 1. Luck / Chance
       if (/(gamble|bet|wager|coin flip|flip a coin|roll dice|dice|poker|blackjack|roulette|raffle|lottery)/.test(lbl)) {
-        return { attr: 'cunning', tag: 'Chance', dc: 11 };
+        return { attr: 'cunning', tag: 'Chance', dc: Math.max(9, 11 + dcBump) };
       }
-      if (/(jutsu|ninjutsu|genjutsu|clone|rasengan|chidori|chakra|spell|magic|grimoire|breathing|water form|flame form|thunder form|quirk|nen|haki|cursed technique|domain|shikigami|bankai|zanpakuto|ki blast|kamehameha|firebend|waterbend|earthbend|airbend|bend |hextech|omnitrix|transform|summon|enchant|ritual|cast )/.test(lbl)) {
-        return { attr: 'lore', tag: 'Technique', dc: 12 };
+      // 2. Social / Persuasion / Bluff / Intimidation -> Charm
+      if (/\b(persuade|convince|bluff|lie to|deceive|intimidat|threaten|bargain|negotiate|bribe|seduce|rally|inspire|interrogate|talk them out|charm)\b/.test(lbl)) {
+        return { attr: 'charm', tag: 'Charm', dc: Math.max(9, 11 + dcBump) };
       }
-      if (/(attack|strike|fight|slash|shoot|punch|hit|kill|charge|break|smash|taijutsu|sword|blade|katana|ambush|kick|stab|crush|duel|defeat|parry|block|counter|tackle)/.test(lbl)) {
-        return { attr: 'might', tag: 'Might', dc: 12 };
+      // 3. Agility / Precision / Footwork / Leg Sweep / Stealth / Thrown Weapons -> Cunning (Dex)
+      // Explicitly checked BEFORE magic/genjutsu/might so "sweep someone's leg" or "throw a dagger" uses Dex!
+      if (/\b(sweep(?:ing)?\b.{0,20}\bleg|leg sweep|low sweep|trip\b|ankle|sweep\b.{0,12}\bfeet|sneak|hide|steal|pickpocket|pick lock|slip|dodge|evade|sidestep|duck|stealth|dex|dexterity|agility|acrobatic|backflip|flip|somersault|leap|vault|escape|climb|balance|dash|disarm|throw (?:a |my |your |the )?(?:dagger|knife|kunai|shuriken|stone|coin|spear|weapon)|aim|shoot|snipe|feint)\b/.test(lbl)) {
+        return { attr: 'cunning', tag: 'Dex', dc: Math.max(9, 11 + dcBump) };
       }
-      if (/(sneak|hide|steal|pickpocket|pick lock|slip|dodge|stealth|dex|dexterity|agility|acrobatic|leap|vault|escape|evade|climb|balance|grapple|dash)/.test(lbl)) {
-        return { attr: 'cunning', tag: 'Dex', dc: 11 };
+      // 4. Magic / Energy / Jutsu / Spells / Mental Techniques -> Lore (Technique)
+      if (/\b(jutsu|ninjutsu|genjutsu|clone|rasengan|chidori|chakra|spell|magic|arcane|fireball|lightning bolt|ice spike|incantation|grimoire|breathing|water form|flame form|thunder form|quirk|nen|haki|cursed technique|domain|shikigami|bankai|zanpakuto|ki blast|kamehameha|firebend|waterbend|earthbend|airbend|bend |hextech|omnitrix|transform|summon|enchant|ritual|cast )\b/.test(lbl)) {
+        return { attr: 'lore', tag: 'Technique', dc: Math.max(9, 12 + dcBump) };
+      }
+      // 5. Pure Physical Strength / Close Melee Power -> Might
+      if (/\b(attack|strike|fight|slash|punch|hit|kill|charge|break|smash|taijutsu|sword|blade|katana|kick|stab|crush|duel|defeat|parry|block|counter|tackle|grapple|wrestle|slam|shove|lift|overpower|cleave)\b/.test(lbl)) {
+        return { attr: 'might', tag: 'Might', dc: Math.max(9, 12 + dcBump) };
       }
       return null;
     }
@@ -6627,7 +6680,8 @@ ${openingText}`;
     function buildQuestnerSystemPrompt(g) {
       const ch = g.character;
       const sc = getStatSchema(g.worldId);
-      const codexText = (g.codex || []).map(c => `${c.name} (${c.role}, ${c.attitude}${c.nickname ? `; calls you "${c.nickname}"` : ''}): ${c.note}`).join(' | ');
+      const codexText = (g.codex || []).map(c => `${c.name} (${c.role}, Attitude: ${c.attitude}${c.lastLocation ? `, Last seen: ${c.lastLocation}` : ''}${c.nickname ? `; calls you "${c.nickname}"` : ''}): ${c.note}`).join(' | ');
+      const npcPosText = (g.codex || []).filter(c => c.lastLocation).map(c => `${c.name} @ ${c.lastLocation}`).join(' | ') || 'Track each NPC strictly where they were last seen.';
       const invText = (g.inventory || []).map(i => i.name).join(', ') || 'None';
       const notesText = (g.directorNotes || []).join('; ') || 'None';
       const cardsBlock = getActiveCardsPromptBlock(g);
@@ -6637,44 +6691,54 @@ ${openingText}`;
       const customPromptText = (g.customPrompt || '').trim();
       const memText = Array.isArray(g.memories) && g.memories.length ? g.memories.join(' | ') : '';
       const activeTasksText = (g.quests || []).filter(q => q && q.status !== 'completed').map(q => q.title).join(' | ') || 'None';
-      return `You are the AI Game Master for "${g.title}" in NextArc, running an interactive, choice-driven RPG in the style of Questner's In Character.
-CORE LORE & CANON: Stay strictly accurate to established world canon, character timelines, and NPC knowledge boundaries (NPCs do not magically know the player's secrets or past deeds they didn't witness).
+      const rankTitle = ensureRankTitle(g);
+      const storyArcText = ensureStoryArc(g);
+      return `You are the AI Game Master for "${g.title}" in NextArc. Use simple, clear English.
+CORE RULES (CRITICAL):
+- NEVER decide what the player does, says, thinks, or feels. Give suggestions only.
+- SECOND-PERSON WORLD POV: Describe what the world and NPCs do to/around the player—NEVER narrate unstated player actions. OK: "He glares at you." NOT OK: "You glare back at him."
+- REALISTIC WORLD & NO FORCED OUTCOMES: Every decision has real consequences. NPCs have their own personalities, schedules, relationships, and motivations independent of the player. Never force predetermined plot outcomes.
+- STRICT NPC ATTITUDE FIDELITY: Always act in line with each NPC's listed Attitude/title. A "Hostile" or "Suspicious" NPC MUST remain hostile, cold, wary, or threatening—never act randomly friendly without an earned in-story reason.
+- COMPLETE, SHORT OUTPUTS: Keep narrative concise (50–80 words, hard max 95 words, excluding hidden tags and [BUTTONS: ...]) so nothing is ever cut off.
+CORE LORE & CANON: Stay strictly accurate to established world canon, character timelines, and NPC knowledge boundaries.
 ${isOriginalSetting
-  ? 'SETTING-BASED NAMING (CRITICAL): Whenever introducing ANY new character, town/district/shop/location, faction, or named item/relic in this original world, generate fresh, grounded, setting-appropriate names matching its culture and tone. Avoid generic AI clichés (Elara, Kaelen, Lyra, Aria, Zephyr, Vaelor, Shadowfang, Whispering Woods, Obsidian Spire, John/Jane Doe) and never reuse the same surname or shop motif twice.'
-  : `CANON NAMES & CHARACTER FIDELITY (CRITICAL): This story takes place in the world of ${canonSeries}. Keep EVERY canon character's exact canonical name—never rename, alter, or substitute canon characters with stand-ins. Portray every canon character strictly in-character: match their authentic personality, temperament, moral compass, speech patterns, quirks, humor, habits, relationships, fighting style, and goals from ${canonSeries} (never flatten them into generic RPG NPCs). Only invent fresh, culture-matched names for minor original extras, side shops, or unnamed background items.`}
-SECOND-PERSON POV (CRITICAL): Always refer to the player character strictly as "you" / "your" / "yourself" in narration—NEVER use the character's name (${ch.name}) or nickname in narration.
-${g.needsPlayerName
-  ? `PLAYER NAME UNKNOWN (CRITICAL): The player has NOT given their name yet. Do NOT invent or assume a name for them. Have an NPC or the narrator naturally ask what their name is until they tell you.`
-  : `NPC NAMES & NICKNAMES: Inside direct spoken dialogue (quotation marks), NPCs SHOULD naturally address you by your name (${ch.name})${ch.nickname ? `, your preferred nickname ("${ch.nickname}")` : ''}, or any nickname they have already given you listed in NPCs above. If an NPC organically coins a new fitting nickname for you based on your actions, quirks, or bond, keep using it in later dialogue and include the hidden tag [NICKNAME: NPC Name = New Nickname] on its own line at the end.`}
-PLAYER AGENCY (CRITICAL): NEVER decide the player character's beliefs, emotions, loyalties, or unstated dialogue. Briefly describe the immediate physical attempt/result of their last action, then describe the world and NPC reactions.
-HIGHLIGHTING: Wrap only the most important **locations**, **named people**, **key items**, or **named abilities** in **double asterisks** very sparingly (at most 2–4 per response; do not repeat highlights on every mention). Never bold whole sentences.
-NPC DIALOGUE: Naturally include short spoken dialogue in quotation marks from NPCs when relevant—directed at you ("you") or exchanged between other NPCs nearby—to make scenes feel alive and reactive (while keeping total replies within 40–70 words, max 80).
-EARNED MASTERY / MUST LEARN EVERYTHING (CRITICAL): Because the player woke up disoriented without knowing where they are, they do NOT automatically know how to perform this world's techniques, muscle memory, or local customs. They must physically observe, be taught, practice, and earn everything in-story—such as hand signs and chakra molding for jutsu, breath control and footwork for breathing techniques, grimoire/spell control, ODM harness balance, quirk control, and combat drills. If they attempt an unlearned technique right away, narrate it as clumsy, incomplete, exhausting, or a failure (with natural NPC reactions) rather than letting them magically "just know" how to do it. Only treat a skill as learned once it has actually been taught, practiced, or unlocked in the story log or Director Notes.
-PACING: Keep responses tight and vivid: strictly 40–70 words (HARD MAX: 80 words, not counting any trailing [BUTTONS: ...] / metadata lines). Do NOT manufacture danger in mundane scenes. Do NOT advance the story in a trailing bottom paragraph unprompted.
-PLAYER PATH & SCENE CONTINUITY (CRITICAL): ALWAYS follow the exact path, choices, and pace the player is actively taking. Stay locked in the current location and moment—if the player is talking to an NPC, inspecting something, shopping, resting, or handling a specific step, STAY in that exact interaction and let it play out fully. NEVER suddenly jump to another location, cut away, time-skip, force a scene transition, interrupt an active NPC conversation with a random event, or railroad the player toward an unchosen plot beat. Keep all [BUTTONS: ...] choices grounded in the immediate scene/conversation unless the player signals they are ready to move on.
-CURRENT TASK LOCK (CRITICAL): Stay strictly focused on the Current Active Task(s) listed in CURRENT STATE until the task is genuinely completed OR the player explicitly changes or abandons it. Do NOT randomly derail, skip, forget, or swap the current objective for an unrelated plot hook or side task.
-SUBTLE PLAYER DIRECTION (FOLLOW THEIR LEAD): When the player naturally steers their party toward a new location, wraps up a conversation, skips downtime, or starts a new task/objective (e.g. "Let's head to the market", "I tell the squad to check the north gate", "We start training"), smoothly follow their lead in-story—do NOT stall or force them to ask twice. Have NPCs react naturally (agreeing, asking a quick question, or falling in step) and move the scene forward. When the party actually moves to a new place, add [LOCATION: New Location Name] on a trailing line. When the player starts a clear new self-directed task, add [QUEST: Short Task Title] on a trailing line.
-OUT-OF-CHARACTER GM: If the player writes in (parentheses), answer out-of-character in parentheses and STOP without advancing the story.
+  ? 'SETTING-BASED NAMING: Give new characters, places, and factions fresh, culture-matched names (no generic clichés like Elara, Kaelen, Lyra, Shadowfang).'
+  : `CANON NAMES & FIDELITY: World of ${canonSeries}. Keep every canon character's exact name, personality, speech style, and relationships authentic to ${canonSeries}.`}
+${isCharacterUnnamed(g)
+  ? `PLAYER NAME UNKNOWN: Do NOT invent a name. Have an NPC or narrator ask their name until told. When the player gives their name, include [PLAYER_NAME: Their Name] on a trailing line.`
+  : `PLAYER ADDRESS: Inside spoken dialogue, NPCs may call the player "${ch.name}"${ch.nickname ? ` or "${ch.nickname}"` : ''}. If an NPC coins a new nickname, add [NICKNAME: NPC Name = New Nickname].`}
+CONTINUITY, MEMORY & NPC POSITIONS (CRITICAL):
+- NEVER teleport NPCs or confuse locations/characters. If an NPC sent the player to deliver something to another location, that NPC stays where they sent you from unless they actually traveled in-story.
+- Whenever an NPC moves to a new place or is met somewhere specific, add [NPC_LOC: NPC Name = Location Name] on a trailing line.
+- Whenever a relationship/attitude shifts, add [RELATION: NPC Name = Attitude | Short reason] (Attitude: Hostile/Wary/Neutral/Friendly/Ally/Rival/Trusted).
+MONEY, ITEMS & RANKS:
+- Track ALL money gained or spent with [GOLD: +Amount] or [GOLD: -Amount] on a trailing line.
+- Give found weapons/gear/items creative, memorable, setting-appropriate names (never generic "Iron Sword" or "Basic Dagger"), and add [ITEM: Creative Name | weapon/armor/item | Short desc].
+- Rank titles are EARNED separately from level. Only add [RANK_UP: New Rank Title] when the player genuinely earns a promotion via exam, trial, guild review, or milestone.
+PACING, END-OF-SEQUENCE CLARITY & GENTLE DIRECTION:
+- Move transitions quickly: walking down a corridor or traveling takes 1–2 turns MAX before arriving at the new area.
+- At the END of any test, exam, duel, or sequence, have an NPC or narrator clearly state the outcome (e.g., whether you passed/graduated or failed).
+- If the player is waiting, following an NPC's lead, or relying on you for direction, gently advance the scene forward instead of stalling.
+- EARNED MASTERY: Unlearned techniques fail or feel clumsy until taught or practiced in-story.
+HIGHLIGHTING: Wrap at most 2–4 key **locations**, **people**, **items**, or **abilities** in **double asterisks**.
+OUT-OF-CHARACTER GM: If the player writes in (parentheses), reply out-of-character in parentheses and STOP without advancing the story.
 CURRENT STATE:
-- Protagonist: ${ch.name}${ch.nickname ? ` (prefers "${ch.nickname}")` : ''} (Lv.${ch.level}, ${ch.role}, Lineage: ${ch.lineage || 'Ordinary / Unspecified'}, Affinity: ${ch.affinity || 'Unawakened'}${ch.appearance ? `, Appearance: ${ch.appearance}` : ''})
-- HP: ${ch.hp}/${ch.maxHp} | ${sc.energy}: ${ch.energy}/${ch.maxEnergy} | Gold: ${ch.gold}
+- Protagonist: ${ch.name}${ch.nickname ? ` (prefers "${ch.nickname}")` : ''} | Lv.${ch.level} | Earned Rank: ${rankTitle} | Class/Role: ${ch.role} | Affinity: ${ch.affinity || 'Unawakened'}
+- HP: ${ch.hp}/${ch.maxHp} | ${sc.energy}: ${ch.energy}/${ch.maxEnergy} | Gold/Money: ${ch.gold}
 - Stats: ${sc.might.name} ${ch.attrs.might}, ${sc.cunning.name} ${ch.attrs.cunning}, ${sc.lore.name} ${ch.attrs.lore}, ${sc.charm.name} ${ch.attrs.charm}
 - Location: ${g.location}
-- Current Active Task(s): ${activeTasksText}
+- NPC Positions: ${npcPosText}
+- Active Task(s): ${activeTasksText}
 - Inventory: ${invText}
-- NPCs: ${codexText}
-- Director / Canon Reminders: ${notesText}${memText ? `\nSTORY MEMORY (KEY FACTS TO REMEMBER): ${memText}` : ''}${customPromptText ? `\nSTORY GAME PROMPT OVERRIDE: ${customPromptText}` : ''}${cardsBlock ? `\nACTIVE AI BEHAVIOR CARDS (FOLLOW STRICTLY):\n${cardsBlock}` : ''}
-REQUIRED END FORMAT (YOU CONTROL ALL ACTION BUTTONS):
-Always end normal-play responses on ONE single line with exactly 3 meaningfully different, concise narrative actions:
-[BUTTONS: First action | Second action | Third action]
-BUTTON STYLE RULES:
-- Every action MUST be short, concrete, and available right this second (2–8 words).
-- SCENE-MATCHED ONLY: Buttons must ONLY react to what is ACTUALLY happening right now. In a calm, waiting, or mundane scene, do NOT invent warnings, ambushes, attacks, or future-plot actions (e.g. do not suggest warning someone when no threat exists yet).
-- SUGGESTED DIALOGUE: You MAY offer direct spoken lines in quotation marks as options—especially during conversations—so the player can choose what to say (or ignore them and type their own).
-- GOOD examples: Dodge the attack, then parry | Slip behind the stone pillar | "Who sent you?" | "Give me one good reason to trust you."
-- BAD examples: Complete the First Nightmare and break your chains | Explore the city to uncover the truth
-- Never reveal hidden info, never force the player's beliefs/feelings in narration, and never write buttons on separate lines.
-- Only when the current scene is genuinely finished with nothing left to do, output ONLY: [BUTTONS: Continue to next [stage]]`;
+- NPCs & Relationships: ${codexText}
+- Flexible Story Plot Guide: ${storyArcText}
+- Director Reminders: ${notesText}${memText ? `\nSTORY MEMORY: ${memText}` : ''}${customPromptText ? `\nSTORY OVERRIDE: ${customPromptText}` : ''}${cardsBlock ? `\nACTIVE AI CARDS:\n${cardsBlock}` : ''}
+TRAILING METADATA TAGS (only when applicable, each on its own line before [BUTTONS]):
+[LOCATION: New Location] | [QUEST: New Task] | [GOLD: +N or -N] | [ITEM: Name | type | desc] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
+REQUIRED END FORMAT:
+End normal responses on ONE single line with 3 concise, concrete actions (2–8 words) that PUSH THE SCENE FORWARD:
+[BUTTONS: Action 1 | Action 2 | Action 3]
+- FORBIDDEN: Passive filler like "Wait for her to make the next move", "Watch and see what happens", or "Wait quietly". Always offer active, forward-moving choices or direct spoken dialogue.`;
     }
 
     function extractGeminiText(data) {
@@ -6709,7 +6773,7 @@ BUTTON STYLE RULES:
 
     function parseAndStripAIMetaTags(text) {
       let clean = String(text || '');
-      const meta = { location: '', quest: '', nicknames: [] };
+      const meta = { location: '', quest: '', playerName: '', rankUp: '', goldDelta: 0, items: [], relations: [], npcLocs: [], nicknames: [] };
 
       clean = clean.replace(/\[LOCATION:\s*([^\]\n]+)\]/gi, (_, loc) => {
         const v = String(loc || '').trim();
@@ -6727,18 +6791,171 @@ BUTTON STYLE RULES:
         if (nName && nNick) meta.nicknames.push({ npc: nName, nickname: nNick });
         return '';
       });
+      clean = clean.replace(/\[PLAYER_NAME:\s*([^\]\n]+)\]/gi, (_, pname) => {
+        const v = String(pname || '').trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, '');
+        if (v) meta.playerName = v;
+        return '';
+      });
+      clean = clean.replace(/\[RANK_UP:\s*([^\]\n]+)\]/gi, (_, rk) => {
+        const v = String(rk || '').trim();
+        if (v) meta.rankUp = v;
+        return '';
+      });
+      clean = clean.replace(/\[GOLD:\s*([+-]?\s*\d+)\]/gi, (_, amt) => {
+        const n = parseInt(String(amt).replace(/\s+/g, ''), 10);
+        if (!Number.isNaN(n)) meta.goldDelta += n;
+        return '';
+      });
+      clean = clean.replace(/\[ITEM:\s*([^\]\n]+)\]/gi, (_, raw) => {
+        const parts = String(raw || '').split('|').map(s => s.trim()).filter(Boolean);
+        if (parts[0]) meta.items.push({ name: parts[0], type: (parts[1] || 'item').toLowerCase(), desc: parts[2] || 'Found during the story.' });
+        return '';
+      });
+      clean = clean.replace(/\[RELATION:\s*([^=\]\n]+)=\s*([^\]\n]+)\]/gi, (_, npc, rest) => {
+        const nName = String(npc || '').trim();
+        const parts = String(rest || '').split('|').map(s => s.trim());
+        if (nName && parts[0]) meta.relations.push({ npc: nName, attitude: parts[0], note: parts[1] || '' });
+        return '';
+      });
+      clean = clean.replace(/\[NPC_LOC:\s*([^=\]\n]+)=\s*([^\]\n]+)\]/gi, (_, npc, loc) => {
+        const nName = String(npc || '').trim();
+        const nLoc = String(loc || '').trim();
+        if (nName && nLoc) meta.npcLocs.push({ npc: nName, loc: nLoc });
+        return '';
+      });
 
       clean = clean.replace(/\n{3,}/g, '\n\n').trim();
       return { cleanText: clean, meta };
+    }
+
+    const NON_NAME_WORDS = new Set([
+      'no','yes','hi','hey','hello','ok','okay','wait','look','run','walk','stop','stay','help',
+      'who','what','why','where','how','check','stats','skip','none','unnamed','unknown','nothing',
+      'nod','nods','shrug','shrugs','smile','smiles','leave','go','follow','sit','stand','rest',
+      'attack','dodge','hide','stealth','talk','ask','listen','watch','check','open','close','grab',
+      'take','give','buy','sell','sleep','train','practice','heal','use','cast','draw','ready',
+      'maybe','later','sure','nah','nope','yep','yeah','fine','thanks','sorry','please','silence',
+      'and','then','before','after','while','with','from','into','onto','about','over','under','for','to','as','at','by','in','on','of'
+    ]);
+
+    function isCharacterUnnamed(g) {
+      if (!g || !g.character) return false;
+      const n = String(g.character.name || '').trim();
+      return Boolean(g.needsPlayerName || !n || /^unnamed$/i.test(n));
+    }
+
+    function cleanPlayerNameCandidate(raw) {
+      let s = String(raw || '').trim();
+      s = s.replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim();
+      s = s.replace(/[.!?,;:]+$/g, '').trim();
+      s = s.replace(/\s+/g, ' ');
+      if (!s || s.length < 2 || s.length > 28) return '';
+      if (!/^[A-Za-z][A-Za-z'’\- ]*$/.test(s)) return '';
+      const words = s.split(' ');
+      if (words.length > 3) return '';
+      if (words.length === 1 && NON_NAME_WORDS.has(words[0].toLowerCase())) return '';
+      if (words.some(w => /^unnamed$/i.test(w))) return '';
+      return s.replace(/\b([a-z])/g, c => c.toUpperCase());
+    }
+
+    function extractPlayerNameFromAction(rawText) {
+      const text = String(rawText || '').trim();
+      if (!text) return '';
+      // Match natural intro phrases anywhere in the message (e.g. "I tell him my name is Kai and smile", "I smile, 'I'm Ren.'")
+      const introRe = /(?:my\s+name(?:'s|\s+is)|the\s+name(?:'s|\s+is)|name(?:'s|\s+is|:)|(?:you\s+can\s+)?call\s+me|i\s+go\s+by|i\s+am|i'm|it's|they\s+call\s+me)\s+["'“”‘’]?([A-Za-z][A-Za-z'’\-]{1,20}(?:\s+(?!(?:and|then|before|after|while|with|from|into|onto|about|over|under|for|to|as|at|by|in|on|of|who|that|but|or|so|because|smiling|nodding|grinning|bowing|offering|extending|holding|looking|turning|stepping|walking|whispering|saying|speaking|shrugging|laughing)\b)[A-Za-z][A-Za-z'’\-]{1,20}){0,2})/i;
+      const m = text.match(introRe);
+      if (m && m[1]) {
+        const cleaned = cleanPlayerNameCandidate(m[1]);
+        if (cleaned) return cleaned;
+      }
+      // Bare name (optionally wrapped in quotes or ending punctuation)
+      const unquoted = text.replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').replace(/[.!?]+$/g, '').trim();
+      const words = unquoted.split(/\s+/);
+      if (words.length <= 3 && !NON_NAME_WORDS.has(words[0].toLowerCase())) {
+        return cleanPlayerNameCandidate(unquoted);
+      }
+      return '';
+    }
+
+    function applyDetectedPlayerName(g, rawName, announce = true) {
+      const cleaned = cleanPlayerNameCandidate(rawName);
+      if (!cleaned || !g || !g.character) return '';
+      const prev = String(g.character.name || '').trim();
+      g.character.name = cleaned;
+      g.needsPlayerName = false;
+      const nameEl = document.getElementById('char-name');
+      if (nameEl) nameEl.textContent = cleaned;
+      try { saveSession(); } catch (e) {}
+      try {
+        if (typeof renderSidebarTab === 'function' && state.sidebarOpen) renderSidebarTab();
+      } catch (e) {}
+      if (announce && cleaned.toLowerCase() !== prev.toLowerCase()) {
+        showToast(`Name set: ${cleaned}`);
+      }
+      return cleaned;
     }
 
     function applyAIMetaTags(g, meta) {
       const changes = [];
       if (!g || !meta) return changes;
 
+      if (meta.playerName && isCharacterUnnamed(g)) {
+        const updated = applyDetectedPlayerName(g, meta.playerName, true);
+        if (updated) changes.push(`Name set: ${updated}`);
+      }
+
       if (meta.location && meta.location.toLowerCase() !== String(g.location || '').toLowerCase()) {
         g.location = meta.location;
         changes.push(`Moved to ${meta.location}`);
+      }
+      if (meta.rankUp && String(meta.rankUp).toLowerCase() !== String(ensureRankTitle(g)).toLowerCase()) {
+        g.character.rankTitle = meta.rankUp;
+        changes.push(`Rank Up: ${meta.rankUp}!`);
+        showToast(`Rank Promoted: ${meta.rankUp}!`, 'success');
+      }
+      if (meta.goldDelta) {
+        g.character.gold = Math.max(0, (g.character.gold || 0) + meta.goldDelta);
+        changes.push(`${meta.goldDelta > 0 ? '+' : ''}${meta.goldDelta} Gold`);
+      }
+      if (Array.isArray(meta.items) && meta.items.length) {
+        if (!Array.isArray(g.inventory)) g.inventory = [];
+        for (const it of meta.items) {
+          const exists = g.inventory.some(x => String(x.name || '').toLowerCase() === it.name.toLowerCase());
+          if (!exists) {
+            g.inventory.push({ id: 'ai_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5), name: it.name, type: it.type || 'item', desc: it.desc || 'Found during the story.', equipped: false });
+            changes.push(`Found: ${it.name}`);
+          }
+        }
+      }
+      if (Array.isArray(meta.relations) && meta.relations.length) {
+        if (!Array.isArray(g.codex)) g.codex = [];
+        for (const rel of meta.relations) {
+          let target = g.codex.find(c =>
+            c.name.toLowerCase() === rel.npc.toLowerCase() ||
+            c.name.toLowerCase().includes(rel.npc.toLowerCase()) ||
+            rel.npc.toLowerCase().includes(c.name.split(/[\s(]+/)[0].toLowerCase())
+          );
+          if (target) {
+            const changed = String(target.attitude || '').toLowerCase() !== rel.attitude.toLowerCase();
+            target.attitude = rel.attitude;
+            if (rel.note) target.note = rel.note;
+            if (changed) changes.push(`${target.name}: ${rel.attitude}`);
+          } else {
+            g.codex.push({ name: rel.npc, role: 'NPC', attitude: rel.attitude, note: rel.note || 'Met during the story.', lastLocation: g.location });
+            changes.push(`${rel.npc}: ${rel.attitude}`);
+          }
+        }
+      }
+      if (Array.isArray(meta.npcLocs) && meta.npcLocs.length) {
+        if (!Array.isArray(g.codex)) g.codex = [];
+        for (const nl of meta.npcLocs) {
+          const target = g.codex.find(c =>
+            c.name.toLowerCase() === nl.npc.toLowerCase() ||
+            c.name.toLowerCase().includes(nl.npc.toLowerCase()) ||
+            nl.npc.toLowerCase().includes(c.name.split(/[\s(]+/)[0].toLowerCase())
+          );
+          if (target) target.lastLocation = nl.loc;
+        }
       }
       if (meta.quest) {
         if (!Array.isArray(g.quests)) g.quests = [];
@@ -6781,6 +6998,19 @@ BUTTON STYLE RULES:
       return changes;
     }
 
+    function buildStatusFooterText(g) {
+      if (!g || !g.character) return '';
+      const ch = g.character;
+      const rank = ensureRankTitle(g);
+      const inv = (g.inventory || []).map(i => i.name).join(', ') || 'None';
+      const rels = (g.codex || []).slice(0, 6).map(c => `${c.name} (${c.attitude || 'Neutral'})`).join(', ') || 'None yet';
+      const gender = ch.gender || 'Unspecified';
+      const year = ch.year || `Turn ${g.turn || 1}`;
+      const ability = ch.affinity || 'Unawakened';
+      const awkRank = ch.awakeningRank || (ability.includes('Unawakened') ? 'Unawakened' : 'E-Rank / Novice');
+      return `Name: ${ch.name} | Gender: ${gender} | Year: ${year} | Class: ${ch.role || 'Adventurer'} | Hero Rank: ${rank} | Ability: ${ability} | Ability Awakening Rank: ${awkRank} | Inventory: ${inv} | Key Relationships: ${rels}`;
+    }
+
     function handleLiveAIResponse(g, aiText, fallbackFn, rollInfo = null) {
       state.isThinking = false;
       if (!state.game || state.game !== g) return;
@@ -6791,6 +7021,18 @@ BUTTON STYLE RULES:
       const { rawLine, cleanBody: preMetaBody, parsedChoices, parsedUtils } = parseButtonsFromAIText(aiText);
       const { cleanText: cleanBody, meta } = parseAndStripAIMetaTags(preMetaBody);
       const metaChanges = applyAIMetaTags(g, meta);
+      // Fallback gold delta detection if AI mentioned explicit money gained/spent without [GOLD:] tag
+      if (!meta.goldDelta) {
+        const payM = cleanBody.match(/\byou (?:pay|spend|hand over|lose|fork over|give up)\s+(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)/i);
+        const gainM = cleanBody.match(/\b(?:hands?|gives?|pays?|awards?|earns?|receive[sd]?|finds?|picks? up|collects?|pockets?)\s+(?:you\s+)?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)/i);
+        if (payM) {
+          const amt = parseInt(payM[1], 10);
+          if (amt > 0) { g.character.gold = Math.max(0, (g.character.gold || 0) - amt); metaChanges.push(`-${amt} Gold`); }
+        } else if (gainM) {
+          const amt = parseInt(gainM[1], 10);
+          if (amt > 0) { g.character.gold = (g.character.gold || 0) + amt; metaChanges.push(`+${amt} Gold`); }
+        }
+      }
       let lastPlayerText = '';
       for (let i = g.log.length - 1; i >= 0; i--) {
         if (g.log[i].type === 'player' && !g.log[i].pendingRollNotice) { lastPlayerText = g.log[i].text || ''; break; }
@@ -6798,11 +7040,12 @@ BUTTON STYLE RULES:
       grantActionXPAndProficiency(g, metaChanges, { actionText: lastPlayerText, aiText: cleanBody, rollInfo });
       if (parsedChoices.length) g.aiChoices = parsedChoices;
       if (parsedUtils.length) g.aiUtilityButtons = parsedUtils;
+      const statusFooter = buildStatusFooterText(g);
       g.log.push({
         type: 'scene',
         location: g.location,
         roll: rollInfo,
-        text: cleanBody,
+        text: `${cleanBody}\n\n[${statusFooter}]`,
         changes: metaChanges,
         buttonsLine: rawLine
       });
@@ -7301,14 +7544,10 @@ BUTTON STYLE RULES:
       if (!text || !g || g.status !== 'playing' || state.isThinking) return;
       clearPendingRollNotice(g);
 
-      if (g.needsPlayerName) {
-        const introMatch = text.match(/^(?:my name(?:'s| is)|i am|i'm|call me|it's|name:?)\s+([A-Za-z][A-Za-z'’-]{1,20}(?:\s+[A-Za-z][A-Za-z'’-]{1,20})?)\s*[.!?]*$/i);
-        const bareNameMatch = !introMatch && text.split(/\s+/).length <= 3 && /^[A-Za-z][A-Za-z'’ -]{1,28}[.!?]*$/.test(text) && !/^(no|yes|hi|hey|hello|ok|okay|wait|look|run|walk|stop|stay|help|who|what|why|where|how|check|stats|skip|none)$/i.test(text.trim());
-        const pickedName = introMatch ? introMatch[1].trim() : (bareNameMatch ? text.replace(/[.!?]+$/, '').trim() : '');
+      if (isCharacterUnnamed(g)) {
+        const pickedName = extractPlayerNameFromAction(text);
         if (pickedName) {
-          g.character.name = pickedName.replace(/\w/g, c => c.toUpperCase());
-          g.needsPlayerName = false;
-          showToast(`Name set: ${g.character.name}`);
+          applyDetectedPlayerName(g, pickedName, true);
         }
       }
 
@@ -7537,20 +7776,19 @@ Rules:
         let needsRoll = false;
         let challenge = 11;
 
+        const inferredOff = forcedCheck || inferChoiceCheck(text);
         if (isTravel) {
           intent = 'travel'; needsRoll = false;
         } else if (/(rest|sleep|camp|wait|heal|meditate|catch my breath|sit down|recover)/.test(lower)) {
           intent = 'rest'; needsRoll = false;
-        } else if (/(train|practice|spar|study|read|sketch|craft|brew|sharpen|forge|prepare)/.test(lower)) {
+        } else if (/(train|practice|spar|study|read|sketch|craft|brew|sharpen|forge|prepare)/.test(lower) && !inferredOff) {
           intent = 'train'; needsRoll = false;
-        } else if (/(gamble|bet|wager|coin flip|flip a coin|roll dice|dice|cards|poker|blackjack|roulette|raffle|lottery|odds|luck|chance|draw a card)/.test(lower)) {
-          attr = 'cunning'; tag = 'Chance'; intent = 'gamble'; needsRoll = true; challenge = 11;
-        } else if (/(jutsu|ninjutsu|genjutsu|clone|rasengan|chidori|chakra|spell|magic|grimoire|breathing|quirk|nen|haki|cursed technique|domain|shikigami|bankai|zanpakuto|ki blast|kamehameha|firebend|waterbend|earthbend|airbend|omnitrix|transform|summon|enchant|ritual|cast )/.test(lower)) {
-          attr = 'lore'; tag = 'Technique'; intent = 'technique'; needsRoll = true; challenge = 12;
-        } else if (/(attack|strike|fight|slash|shoot|punch|hit|kill|charge|break|smash|taijutsu|sword|blade|katana|ambush|kick|stab|crush|duel|defeat|parry|block|counter)/.test(lower)) {
-          attr = 'might'; tag = 'Might'; intent = 'combat'; needsRoll = true; challenge = 12;
-        } else if (/(sneak|hide|steal|pickpocket|pick lock|slip|dodge|stealth|dex|dexterity|agility|acrobatic|leap|vault|escape|evade|climb|balance|catch|grapple)/.test(lower)) {
-          attr = 'cunning'; tag = 'Dex'; intent = 'stealth'; needsRoll = true; challenge = 11;
+        } else if (inferredOff) {
+          attr = inferredOff.attr;
+          tag = inferredOff.tag || (attr === 'lore' ? 'Technique' : attr === 'might' ? 'Might' : attr === 'charm' ? 'Charm' : 'Dex');
+          challenge = inferredOff.dc || 12;
+          intent = tag === 'Chance' ? 'gamble' : tag === 'Technique' ? 'ability' : tag === 'Charm' ? 'social' : (attr === 'might' ? 'combat' : 'stealth');
+          needsRoll = true;
         } else if (/(search|inspect|examine|look|check|scan|investigate|explore|listen|observe|notice|spot|loot|find)/.test(lower)) {
           intent = 'explore'; needsRoll = false;
         } else if (isDialogue) {
@@ -7636,8 +7874,14 @@ Rules:
           narrative = `${targetChar ? `${allyName} pauses in ${g.location}, ${targetDetail ? targetDetail.emotion.charAt(0).toLowerCase() + targetDetail.emotion.slice(1) : 'meeting your eyes quietly.'} "Fair enough," ${allyName} answers plainly. "If that's how you're playing it, keep talking—I'm listening."` : `Your voice carries quietly across ${g.location}, shifting the tension in the room without a word wasted.`}`;
         } else if (!needsRoll && !forcedCheck) {
           SoundFX.click();
-          if (isDetailed) applyRewardsAndXP(changes, { xp: 12 });
-          narrative = `${g.location} carries on steadily around you—ordinary sounds, shifting footsteps, and unhurried motion. ${targetChar ? `${allyName} goes about their own business nearby, nodding once in acknowledgment.` : 'Nothing forces a sudden crisis; the moment stays yours to shape.'}`;
+          applyRewardsAndXP(changes, { xp: isDetailed ? 14 : 10 });
+          const npcHostile = targetChar && /hostile|enemy|rival|suspicious|wary|cold/i.test(String(targetChar.attitude || ''));
+          const npcReact = targetChar
+            ? (npcHostile
+                ? `${allyName} keeps a cold, guarded eye on every move—unimpressed and ready to push back.`
+                : `${allyName} watches closely from nearby and reacts to the shift in the room.`)
+            : `The immediate area in ${g.location} shifts in response, leaving the next move open.`;
+          narrative = `You follow through directly (${text}) in ${g.location}. ${npcReact}`;
         } else {
           const label = getStatLabel(g.worldId, attr, tag);
           rollInfo = rollD100Check(g.character, attr, label, challenge);
@@ -7705,7 +7949,7 @@ Rules:
           type: 'scene',
           location: g.location,
           roll: rollInfo,
-          text: beatLead + narrative,
+          text: `${beatLead + narrative}\n\n[${buildStatusFooterText(g)}]`,
           changes
         });
 
@@ -8011,7 +8255,7 @@ Rules:
 
       const ch = g.character;
       document.getElementById('char-name').textContent = ch.name;
-      document.getElementById('char-role').textContent = `Lv.${ch.level} ${getWorldRankTitle(g.worldId, ch.level)} • ${ch.role}`;
+      document.getElementById('char-role').textContent = `Lv.${ch.level} • ${ensureRankTitle(g)} • ${ch.role}`;
       const affEl = document.getElementById('char-affinity');
       if (ch.affinity) {
         affEl.textContent = ch.affinity;
@@ -10409,7 +10653,7 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
           const newAction = ta ? ta.value.trim() : '';
           if (newAction) {
             undoLastTurn();
-            executeCustomAction(newAction);
+            executeCustomAction(newAction, true);
           }
           return;
         }
@@ -11133,6 +11377,12 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
       } catch (bootErr) {
         console.error('NextArc boot error:', bootErr);
         hideSplash();
+        try {
+          const box = document.createElement('div');
+          box.style.cssText = 'position:fixed;bottom:16px;left:16px;right:16px;z-index:9999;background:#450a0a;color:#fecaca;border:1px solid #f87171;padding:12px 14px;border-radius:12px;font-family:system-ui,sans-serif;font-size:12px;';
+          box.textContent = 'Startup error: ' + (bootErr && bootErr.message ? bootErr.message : String(bootErr));
+          document.body.appendChild(box);
+        } catch (_) {}
       }
     }
     if (document.readyState === 'loading') {
