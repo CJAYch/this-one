@@ -770,13 +770,20 @@
     #splash-intro {
       bottom: 0 !important;
     }
-    /* Permanent blank reserved bar across the bottom of the screen */
+    /* Permanent blank reserved bar across the bottom of the screen (GPU-locked for iOS Safari) */
     #qw-bottom-reserve-bar {
       position: fixed;
       left: 0;
       right: 0;
       bottom: 0;
+      width: 100%;
       height: var(--qw-bottom-reserve);
+      transform: translate3d(0, 0, 0);
+      -webkit-transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      will-change: transform;
+      contain: layout paint style;
       background-color: var(--bg-void, #09090b);
       background-image:
         radial-gradient(circle at 12% 38%, var(--accent-2, #a855f7) 0px, transparent 1.6px),
@@ -6678,7 +6685,7 @@ ${openingText}`;
     function buildQuestnerSystemPrompt(g) {
       const ch = g.character;
       const sc = getStatSchema(g.worldId);
-      const codexText = (g.codex || []).map(c => `${c.name} (${c.role}, Attitude: ${c.attitude}${c.lastLocation ? `, Last seen: ${c.lastLocation}` : ''}${c.nickname ? `; calls you "${c.nickname}"` : ''}): ${c.note}`).join(' | ');
+      const codexText = (g.codex || []).filter(c => c && (!c.kind || c.kind === 'character')).map(c => `${c.name} (${c.role}, Attitude: ${c.attitude}, ${c.knowsPlayerName ? 'knows your name' : "has NOT exchanged names with you yet"}${c.lastLocation ? `, Last seen: ${c.lastLocation}` : ''}${c.nickname ? `; calls you "${c.nickname}"` : ''}): ${c.note}`).join(' | ');
       const npcPosText = (g.codex || []).filter(c => c.lastLocation).map(c => `${c.name} @ ${c.lastLocation}`).join(' | ') || 'Track each NPC strictly where they were last seen.';
       const invText = (g.inventory || []).map(i => i.name).join(', ') || 'None';
       const notesText = (g.directorNotes || []).join('; ') || 'None';
@@ -6704,7 +6711,7 @@ ${isOriginalSetting
   : `CANON NAMES & FIDELITY: World of ${canonSeries}. Keep every canon character's exact name, personality, speech style, and relationships authentic to ${canonSeries}. NO CROSS-SERIES LEAKAGE (CRITICAL): NEVER borrow or invent names, countries, cities, factions, titles, items, or power terms from ANY other anime, manga, game, or franchise (e.g., never use names like Amestris, Konoha, Soul Society, etc. unless this story IS that series). Stay 100% exclusive to ${canonSeries} lore and culture-matched original extras.`}
 ${isCharacterUnnamed(g)
   ? `PLAYER NAME UNKNOWN: Do NOT invent a name. Have an NPC or narrator ask their name until told. When the player gives their name, include [PLAYER_NAME: Their Name] on a trailing line.`
-  : `PLAYER ADDRESS: Inside spoken dialogue, NPCs may call the player "${ch.name}"${ch.nickname ? ` or "${ch.nickname}"` : ''}. If an NPC coins a new nickname, add [NICKNAME: NPC Name = New Nickname].`}
+  : `FIRST MEETINGS & NAME EXCHANGES (CRITICAL): NPCs do NOT magically know your name ("${ch.name}") unless listed as "knows your name" in NPCs below. When meeting a stranger for the first time, keep them introducing themselves naturally (or ask/exchange names before using yours)—unless someone already introduced you. Once you and an NPC actually exchange names or introduce yourselves, emit [MET: NPC Name] on a trailing line. For NPCs who already know your name, they may call you "${ch.name}"${ch.nickname ? ` or "${ch.nickname}"` : ''} in dialogue. If an NPC coins a new nickname, add [NICKNAME: NPC Name = New Nickname].`}
 CONTINUITY, MEMORY & NPC POSITIONS (CRITICAL):
 - NEVER teleport NPCs or confuse locations/characters. If an NPC sent the player to deliver something to another location, that NPC stays where they sent you from unless they actually traveled in-story.
 - Whenever an NPC moves to a new place or is met somewhere specific, add [NPC_LOC: NPC Name = Location Name] on a trailing line.
@@ -6733,7 +6740,7 @@ CURRENT STATE:
 - Flexible Story Plot Guide: ${storyArcText}
 - Director Reminders: ${notesText}${memText ? `\nSTORY MEMORY: ${memText}` : ''}${customPromptText ? `\nSTORY OVERRIDE: ${customPromptText}` : ''}${cardsBlock ? `\nACTIVE AI CARDS:\n${cardsBlock}` : ''}
 TRAILING METADATA TAGS (only when applicable, each on its own line before [BUTTONS]):
-[LOCATION: New Location] | [QUEST: New Task] | [GOLD: +N or -N] | [ITEM: Name | type | desc] | [CODEX: Name | place/item | short lore] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
+[LOCATION: New Location] | [QUEST: New Task] | [GOLD: +N or -N] | [ITEM: Name | type | desc] | [CODEX: Name | place/item/ability | short lore] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
 REQUIRED END FORMAT:
 End normal responses on ONE single line with 3 concise, concrete actions (2–8 words) that PUSH THE SCENE FORWARD:
 [BUTTONS: Action 1 | Action 2 | Action 3]
@@ -6772,7 +6779,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
 
     function parseAndStripAIMetaTags(text) {
       let clean = String(text || '');
-      const meta = { location: '', quest: '', playerName: '', rankUp: '', goldDelta: 0, items: [], relations: [], npcLocs: [], nicknames: [], codexNotes: [] };
+      const meta = { location: '', quest: '', playerName: '', rankUp: '', goldDelta: 0, items: [], relations: [], npcLocs: [], nicknames: [], codexNotes: [], metNpcs: [] };
 
       clean = clean.replace(/\[LOCATION:\s*([^\]\n]+)\]/gi, (_, loc) => {
         const v = String(loc || '').trim();
@@ -6820,6 +6827,11 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const nName = String(npc || '').trim();
         const nLoc = String(loc || '').trim();
         if (nName && nLoc) meta.npcLocs.push({ npc: nName, loc: nLoc });
+        return '';
+      });
+      clean = clean.replace(/\[MET:\s*([^\]\n]+)\]/gi, (_, npc) => {
+        const v = String(npc || '').trim();
+        if (v) meta.metNpcs.push(v);
         return '';
       });
       clean = clean.replace(/\[CODEX:\s*([^\]\n]+)\]/gi, (_, raw) => {
@@ -6985,6 +6997,27 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           } else {
             g.codex.push({ name: rel.npc, role: 'NPC', attitude: rel.attitude, note: rel.note || 'Met during the story.', lastLocation: g.location });
             changes.push(`${rel.npc}: ${rel.attitude}`);
+          }
+        }
+      }
+      if (Array.isArray(meta.metNpcs) && meta.metNpcs.length) {
+        if (!Array.isArray(g.codex)) g.codex = [];
+        for (const mName of meta.metNpcs) {
+          let target = g.codex.find(c =>
+            c && (!c.kind || c.kind === 'character') && (
+              c.name.toLowerCase() === mName.toLowerCase() ||
+              c.name.toLowerCase().includes(mName.toLowerCase()) ||
+              mName.toLowerCase().includes(c.name.split(/[\s(]+/)[0].toLowerCase())
+            )
+          );
+          if (target) {
+            if (!target.knowsPlayerName) {
+              target.knowsPlayerName = true;
+              changes.push(`Met: ${target.name}`);
+            }
+          } else {
+            g.codex.push({ name: mName, kind: 'character', role: 'NPC', attitude: 'Neutral', knowsPlayerName: true, note: 'Introduced themselves during the story.', lastLocation: g.location });
+            changes.push(`Met: ${mName}`);
           }
         }
       }
@@ -9106,7 +9139,7 @@ Rules:
               <span class="text-xs font-semibold text-white">${escapeHtml(c.name)}</span>
               <span class="text-[10px] font-medium ${attCls}">${escapeHtml(c.attitude || 'Neutral')}</span>
             </div>
-            <div class="text-[10px] text-amber-300">${escapeHtml(c.role || 'NPC')}${c.lastLocation ? ` <span class="text-gray-500">• ${escapeHtml(c.lastLocation)}</span>` : ''}</div>
+            <div class="text-[10px] text-amber-300">${escapeHtml(c.role || 'NPC')}${c.lastLocation ? ` <span class="text-gray-500">• ${escapeHtml(c.lastLocation)}</span>` : ''}${c.knowsPlayerName ? ` <span class="text-emerald-400/80">• Introduced</span>` : ''}</div>
             <p class="text-[11px] text-gray-300">${escapeHtml(c.note || '')}</p>
             <div class="pt-1 flex items-center gap-1.5">
               <span class="text-[10px] text-gray-400 shrink-0">Calls you:</span>
@@ -10113,6 +10146,27 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
       if (splash) splash.addEventListener('click', hideSplash, { once: true });
       const splashTimer = setTimeout(hideSplash, 3100);
       try {
+      // Lock bottom reserve bar strictly to the visual viewport bottom on iOS Safari
+      try {
+        const bar = document.getElementById('qw-bottom-reserve-bar');
+        const pinBottomBar = () => {
+          if (!bar) return;
+          if (window.visualViewport) {
+            const vv = window.visualViewport;
+            const offset = Math.round((vv.offsetTop + vv.height) - window.innerHeight);
+            bar.style.transform = `translate3d(0, ${offset}px, 0)`;
+          } else {
+            bar.style.transform = 'translate3d(0, 0, 0)';
+          }
+        };
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('scroll', pinBottomBar, { passive: true });
+          window.visualViewport.addEventListener('resize', pinBottomBar, { passive: true });
+        }
+        window.addEventListener('scroll', pinBottomBar, { passive: true });
+        window.addEventListener('orientationchange', pinBottomBar, { passive: true });
+        pinBottomBar();
+      } catch (_) {}
       renderHub();
       updateResumeButton();
 
