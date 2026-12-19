@@ -2421,8 +2421,8 @@
           { id: 'q_chunin', title: 'Academy Graduation', desc: 'Pass Iruka’s Clone Jutsu demonstration to earn your Hidden Leaf headband and team assignment.', status: 'active' }
         ],
         codex: [
-          { name: 'Captain Renji', role: 'Exam Proctor', attitude: 'Neutral', note: 'Watches from the canopy for rule-breakers.' },
-          { name: 'Kiri of the Mist', role: 'Rival Genin', attitude: 'Hostile', note: 'Specializes in silent mist-step illusions.' }
+          { name: 'Anko Mitarashi', role: 'Chunin Exam Proctor', attitude: 'Neutral', note: 'Bold special jonin overseeing the Forest of Death.' },
+          { name: 'Haku', role: 'Hidden Mist Shinobi', attitude: 'Wary', note: 'Quiet, polite, and deadly with silent mist-step and ice techniques.' }
         ],
         startNode: 'timeline_start',
         nodes: {
@@ -2450,17 +2450,17 @@ Iruka calls your name next—the examiners wait behind the folding screen for yo
           },
           intro: {
             location: 'Academy Courtyard — Pre-Exam Briefing',
-            text: `Lanterns sway beneath the giant cedars as dozens of Genin squads gather before the Forest of Trials. Captain Renji steps onto the wooden podium, holding up a Heaven Scroll and an Earth Scroll while Kiri of the Mist eyes your squad from across the yard.\n\n"Pair the scrolls and reach the Central Watchtower within five days," Renji announces. "Your Chunin Exams begin at the sound of the gong!"`,
+            text: `Lanterns sway beneath the giant cedars as dozens of Genin squads gather before the Forest of Trials. Anko Mitarashi steps onto the wooden podium, holding up a Heaven Scroll and an Earth Scroll while Haku watches quietly from the edge of the yard.\n\n"Pair the scrolls and reach the Central Watchtower within five days," Anko announces. "Your Chunin Exams begin at the sound of the gong!"`,
             choices: [
               { label: 'Enter Gate 4 as the gong rings', tag: 'Safe', next: 'forest_gate', reward: { xp: 10 } },
-              { label: 'Channel Chakra to read Kiri’s stance before the start', tag: 'Ninjutsu', attr: 'lore', dc: 9, next: 'forest_gate', reward: { xp: 15 } }
+              { label: 'Channel Chakra to read Haku’s stance before the start', tag: 'Ninjutsu', attr: 'lore', dc: 9, next: 'forest_gate', reward: { xp: 15 } }
             ]
           },
           forest_gate: {
             location: 'Forest of Death (Training Ground 44) — Gate 4',
             text: `Golden dusk filters through colossal cedar roots as the iron gate clangs shut behind your squad. Somewhere in this mist-draped forest, rival teams hunt for your Heaven Scroll.
 
-A rustle echoes in the high branches above a wooden suspension bridge—Kiri of the Mist steps onto a bough, spinning a kunai.`,
+A rustle echoes in the high branches above a wooden suspension bridge—Haku steps onto a bough, mist coiling around his senbon needles.`,
             choices: [
               { label: 'Dash across the bridge with a Taijutsu feint', tag: 'Might', attr: 'might', dc: 11, next: 'tower_approach', reward: { xp: 30 }, failDamage: 16 },
               { label: 'Weave a Genjutsu mirage and flank from the roots', tag: 'Cunning', attr: 'cunning', dc: 11, next: 'tower_approach', reward: { xp: 30 }, failDamage: 12 },
@@ -2479,7 +2479,7 @@ A rustle echoes in the high branches above a wooden suspension bridge—Kiri of 
             location: 'Watchtower Summit — Sunrise',
             isEnding: true,
             endingTitle: 'Newly Promoted Chunin',
-            text: `As the Heaven and Earth scrolls unroll together in a puff of smoke, Captain Renji steps from the shadows and nods in approval. Against every rival squad, your resolve held—and the village elders mark your name for the finals.`
+            text: `As the Heaven and Earth scrolls unroll together in a puff of smoke, Anko Mitarashi steps from the shadows with a sharp grin of approval. Against every rival squad, your resolve held—and the village elders mark your name for the finals.`
           }
         }
       },
@@ -3149,14 +3149,14 @@ A tall man in dark round sunglasses leans against the stone wall, waving lazily 
         ],
         codex: [
           { name: 'Woop Slap', role: 'Village Mayor', attitude: 'Neutral', note: 'Grumbles constantly about youths chasing pirate dreams.' },
-          { name: 'Harbor Master Koji', role: 'Dockkeeper', attitude: 'Neutral', note: 'Knows every merchant sloop and rumor along the East Blue.' }
+          { name: 'Makino', role: 'Partys Bar Owner', attitude: 'Friendly', note: 'Kind barkeep in Foosha Village who knows every sailor and local rumor.' }
         ],
         nodes: {
           intro: {
             location: 'East Blue — Dawn Harbor Pier',
             text: `Salt breeze sweeps across sunlit wooden planks as gulls circle above a bobbing harbor sloop. Coiled ropes creak beside crates of dried fish and fresh barrels of rainwater. Far beyond the lighthouse, bright golden clouds pile high over the open sea.
 
-Harbor Master Koji wipes sweat from his brow and nods toward the anchored boat. "Tide turns before noon. Heading out, or just staring at the horizon?"`,
+Makino wipes a glass behind the open-air dock stall and nods toward the anchored boat. "Tide turns before noon. Heading out, or just staring at the horizon?"`,
             choices: [
               { label: '"Looking for work on a heading boat."', tag: 'Safe', next: 'op_dock', reward: { xp: 10 } },
               { label: 'Inspect the moored sloop and supplies', tag: 'Safe', next: 'op_dock', reward: { xp: 10 } },
@@ -3168,7 +3168,7 @@ Harbor Master Koji wipes sweat from his brow and nods toward the anchored boat. 
             text: `Warm cedar light fills the quiet tavern overlooking the pier. A few fishermen murmur over wooden mugs about rising Marine patrols near Shells Town and a loud kid in a straw hat who talked about finding the One Piece.`,
             choices: [
               { label: 'Order a meal and listen to the sailors', tag: 'Safe', next: 'intro', reward: { xp: 10 } },
-              { label: 'Ask Koji what a small dinghy costs', tag: 'Safe', next: 'intro', reward: { xp: 10 } }
+              { label: 'Ask Makino what a small dinghy costs', tag: 'Safe', next: 'intro', reward: { xp: 10 } }
             ]
           }
         }
@@ -3237,14 +3237,14 @@ From the wheelhouse door, the weathered Captain studies the gathering clouds. "Q
           { id: 'q_atla_road', title: 'Find Your Teacher', desc: 'Gather news at the cliffside tea house and decide which road to take across the valley.', status: 'active' }
         ],
         codex: [
-          { name: 'Auntie Mei', role: 'Tea House Keeper', attitude: 'Friendly', note: 'Listens to travelers from all four nations without judgment.' }
+          { name: 'Iroh', role: 'Tea Master', attitude: 'Friendly', note: 'Wise, warm-hearted Fire Nation elder who listens to travelers without judgment.' }
         ],
         nodes: {
           intro: {
             location: 'Earth Kingdom — Cliffside Tea House',
             text: `Warm amber lanterns swing gently beneath tiled eaves overlooking a misty river valley. Golden autumn leaves drift across the wooden balcony railing while a porcelain kettle hums behind the screen door.
 
-Auntie Mei sets two small cups on the low table beside you. "Long climb up from the ferry road," she says warmly. "Where are you bound before winter sets in?"`,
+Iroh sets two small steaming cups on the low table beside you. "Long climb up from the ferry road," he says warmly. "Where are you bound before winter sets in?"`,
             choices: [
               { label: '"Just passing through—any news on the road?"', tag: 'Safe', next: 'atla_terrace', reward: { xp: 10 } },
               { label: 'Thank her and sip the jasmine tea', tag: 'Safe', next: 'atla_terrace', reward: { xp: 10 } },
@@ -3281,14 +3281,14 @@ Auntie Mei sets two small cups on the low table beside you. "Long climb up from 
           { id: 'q_sl_raid', title: 'Clear the D-Rank Gate', desc: 'Check in with the Association strike team outside the alley portal before entering.', status: 'active' }
         ],
         codex: [
-          { name: 'Raid Leader Park', role: 'C-Rank Hunter', attitude: 'Neutral', note: 'Tired veteran who keeps low-rank teams moving on schedule.' }
+          { name: 'Song Chi-Yul', role: 'C-Rank Fire Mage', attitude: 'Neutral', note: 'Veteran C-Rank hunter who leads low-rank raids calmly and fairly.' }
         ],
         nodes: {
           intro: {
             location: 'Seoul Alley — Gate Staging Zone',
             text: `Light rain taps steadily across wet asphalt beneath bright portable floodlights. Ahead, a cobalt-blue dungeon gate hums silently above the pavement, reflecting sharp electric ripples across the puddles.
 
-Near the coffee table, Raid Leader Park checks his clipboard. "Five minutes till entry. Grab a paper cup if you’re cold and make sure your gear’s strapped down."`,
+Near the coffee table, Song Chi-Yul checks his clipboard. "Five minutes till entry. Grab a paper cup if you’re cold and make sure your gear’s strapped down."`,
             choices: [
               { label: 'Step up to check your name off the roster', tag: 'Safe', next: 'sl_gate', reward: { xp: 10 } },
               { label: 'Grab a warm cup and watch the other hunters', tag: 'Safe', next: 'sl_gate', reward: { xp: 10 } },
@@ -3634,14 +3634,14 @@ A cheerful beep echoes from the front window above the crooked porch. "Good morn
           { id: 'q_fma_train', title: 'Eastbound Express', desc: 'Catch the morning train toward Central City and decide how to pursue alchemy.', status: 'active' }
         ],
         codex: [
-          { name: 'Station Master Barto', role: 'Rail Official', attitude: 'Friendly', note: 'Knows every line across Amestris and loves chatting about automail mechanics.' }
+          { name: 'Maes Hughes', role: 'Lieutenant Colonel', attitude: 'Friendly', note: 'Cheerful, sharp-minded Amestrian officer passing through on Central business.' }
         ],
         nodes: {
           intro: {
             location: 'Resembool Station — Morning Platform',
             text: `Golden sunrise spills across rolling green hills as steam drifts gently from an approaching locomotive. Brass platform lanterns flicker off one by one. A wooden bench sits beside chalk-dusted luggage trolleys smelling faintly of coal smoke and fresh grass.
 
-Station Master Barto taps his pocket watch. "Eastbound to Central pulls in shortly. Traveling light, or carrying a State Alchemist’s ambition?"`,
+Maes Hughes grins and taps his pocket watch. "Eastbound to Central pulls in shortly. Traveling light, or carrying a State Alchemist’s ambition?"`,
             choices: [
               { label: '"Just heading to Central to see the library."', tag: 'Safe', next: 'fma_car', reward: { xp: 10 } },
               { label: 'Watch the locomotive round the distant bend', tag: 'Safe', next: 'fma_car', reward: { xp: 10 } },
@@ -3678,7 +3678,7 @@ Station Master Barto taps his pocket watch. "Eastbound to Central pulls in short
           { id: 'q_ed_ride', title: 'Next Stop: Watson', desc: 'Take the twilight monorail across Night City and find a reliable fixer contact.', status: 'active' }
         ],
         codex: [
-          { name: 'Fixer Reyes', role: 'Local Broker', attitude: 'Neutral', note: 'Always has a small courier gig for someone desperate enough to run clean.' }
+          { name: 'Faraday', role: 'Corporate Fixer', attitude: 'Neutral', note: 'Cold, well-connected Night City fixer who always has work for mercenaries.' }
         ],
         nodes: {
           intro: {
@@ -4330,13 +4330,13 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
           "Cicadas drone relentlessly across the silent canopy while chakra-laced mist curls low between gnarled roots. Every snapped twig sounds deafening in the stillness."
         ],
         characters: {
-          'Captain Renji': {
-            appearance: "Lean and poised in a standard olive flak jacket with a scarred forehead protector tilted slightly low, arms folded loosely as his sharp dark eyes track every shadow.",
-            emotion: "Detached and analytical, his flat expression hides a fierce pride in shinobi who think under pressure rather than relying on brute force."
+          'Anko Mitarashi': {
+            appearance: "Energetic Hidden Leaf special jonin in a mesh shirt and tan coat with violet hair tied in a spiky ponytail.",
+            emotion: "Bold, teasing, and fearless—enjoys testing bold young shinobi."
           },
-          'Kiri of the Mist': {
-            appearance: "Wrapped in dark indigo travel linens with a trailing scarf hiding her lower face, dual curved kunai strapped cleanly across her forearms and cool slate eyes gleaming above the cloth.",
-            emotion: "Calculating and predatory; her gaze lingers on your footing and chakra flow, testing for the tiniest opening."
+          'Haku': {
+            appearance: "Slender Hidden Mist shinobi in a pale teal kimono with long dark hair and gentle, calm dark eyes.",
+            emotion: "Polite, composed, and reluctant to hurt others unless duty demands it."
           }
         }
       },
@@ -4445,7 +4445,7 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
         ],
         characters: {
           'Woop Slap': { appearance: "Elderly village mayor in a striped knit cap with a neatly trimmed mustache and a sturdy wooden cane.", emotion: "Exasperated yet quietly fond of reckless dreamers." },
-          'Harbor Master Koji': { appearance: "Weathered dockhand with rolled sleeves, rope-scarred palms, and a brass tide whistle around his neck.", emotion: "Practical and steady, generous with harbor rumors to polite travelers." }
+          'Makino': { appearance: "Warm, gentle young woman with dark green hair tied under a bandana and a bright apron.", emotion: "Welcoming, patient, and always looking out for travelers passing through Foosha Village." }
         }
       },
       hunter_x_hunter: {
@@ -4463,7 +4463,7 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
           "Warm jasmine tea steam rises between weathered travelers sharing quiet news from distant nations."
         ],
         characters: {
-          'Auntie Mei': { appearance: "Warm-eyed tea house keeper in muted green earth robes, silver hair pinned neatly beneath a wooden comb.", emotion: "Kind and perceptive, offering comfort alongside quiet wisdom." }
+          'Iroh': { appearance: "Kindly, stout elder with silver-gray beard, topknot, and simple warm robes holding a clay teapot.", emotion: "Warm, perceptive, and generous with gentle wisdom over jasmine tea." }
         }
       },
       solo_leveling: {
@@ -4472,7 +4472,7 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
           "Cold mist hangs beside portable coffee tables as low-rank hunters double-check worn blades and strapped gear."
         ],
         characters: {
-          'Raid Leader Park': { appearance: "Tired veteran in scratched tactical leather with a clipboard tucked under one arm and a fading guild patch.", emotion: "Weary but fair, focused on keeping everyone alive through the clear." }
+          'Song Chi-Yul': { appearance: "Composed middle-aged Korean mage in a worn Hunter's jacket with graying hair and steady eyes.", emotion: "Calm, responsible, and protective of weaker squadmates." }
         }
       },
       gravity_falls: {
@@ -4545,7 +4545,7 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
           "Chalk dust, old leather books, and quiet discipline hum wherever alchemists gather."
         ],
         characters: {
-          'Station Master Barto': { appearance: "Friendly older rail official in a crisp navy cap and brass-buttoned vest holding a ticked pocket watch.", emotion: "Warm, observant, and genuinely fond of young travelers." }
+          'Maes Hughes': { appearance: "Friendly bespectacled Amestrian officer in a blue military uniform with neatly combed dark hair and a broad grin.", emotion: "Warm, talkative, and sharper than he lets on." }
         }
       },
       edgerunners: {
@@ -4554,7 +4554,7 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
           "Low-heat street gigs sit one bad message away from chrome overload and corporate crossfire."
         ],
         characters: {
-          'Fixer Reyes': { appearance: "Sharp-eyed broker leaning on a chrome cane in a loud patterned collar.", emotion: "Smooth and pragmatic—polite until you miss a deadline." }
+          'Faraday': { appearance: "Well-dressed Night City fixer with four distinct cybernetic eyes and a sharp dark suit.", emotion: "Calculating, smooth, and ruthlessly transactional." }
         }
       },
       chainsaw_man: {
@@ -6845,6 +6845,15 @@ ${openingText}`;
       return g.storyArc;
     }
 
+    function getQuestCompletionXP(difficulty = 'Medium') {
+      const d = String(difficulty || '').trim().toLowerCase();
+      if (/mythic|legend|s[\s-]?rank|boss|calamity|disaster/.test(d)) return { label: 'Mythic', xp: 500 };
+      if (/deadly|extreme|a[\s-]?rank|expert|nightmare/.test(d)) return { label: 'Deadly', xp: 300 };
+      if (/hard|challeng|b[\s-]?rank|tough|veteran/.test(d)) return { label: 'Hard', xp: 180 };
+      if (/easy|trivial|simple|beginner|d[\s-]?rank|e[\s-]?rank|basic|low/.test(d)) return { label: 'Easy', xp: 50 };
+      return { label: 'Medium', xp: 100 };
+    }
+
     function applyRewardsAndXP(changes, reward = {}) {
       const g = state.game;
       const c = g.character;
@@ -7369,29 +7378,11 @@ ${openingText}`;
       const isOriginalSetting = !inspiredLabel;
       const customPromptText = (g.customPrompt || '').trim();
       const memText = Array.isArray(g.memories) && g.memories.length ? g.memories.join(' | ') : '';
-      const activeTasksText = (g.quests || []).filter(q => q && q.status !== 'completed').map(q => q.title).join(' | ') || 'None';
+      const activeTasksText = (g.quests || []).filter(q => q && q.status !== 'completed').map(q => q.desc ? `${q.title} — ${q.desc}` : q.title).join(' | ') || 'None';
       const rankTitle = ensureRankTitle(g);
       const customPS = (ch.powerSystem && ch.powerSystem !== 'default') ? getPowerSystemById(ch.powerSystem) : null;
       const storyArcText = ensureStoryArc(g);
-      const canonRosterMap = {
-        shinobi_exams: 'Naruto Uzumaki, Sasuke Uchiha, Sakura Haruno, Kakashi Hatake, Iruka Umino, Hiruzen Sarutobi, Mizuki, Shikamaru Nara, Ino Yamanaka, Choji Akimichi, Hinata Hyuga, Kiba Inuzuka, Shino Aburame, Asuma Sarutobi, Kurenai Yuhi, Might Guy, Rock Lee, Neji Hyuga, Tenten, Ibiki Morino, Anko Mitarashi, Hayate Gekko, Jiraiya, Tsunade, Orochimaru, Kabuto Yakushi, Gaara, Temari, Kankuro, Zabuza Momochi, Haku, Teuchi & Ayame (Ichiraku Ramen), Ebisu, Konohamaru, Danzo Shimura, Itachi Uchiha, Kisame Hoshigaki, Shizune, Genma Shiranui, Kotetsu Hagane, Izumo Kamizuki',
-        walled_scouts: 'Eren Yeager, Mikasa Ackerman, Armin Arlert, Levi Ackerman, Erwin Smith, Hange Zoe, Jean Kirstein, Connie Springer, Sasha Braus, Historia Reiss, Reiner Braun, Bertholdt Hoover, Annie Leonhart, Keith Shadis, Kenny Ackerman, Zeke Yeager',
-        crimson_train: 'Tanjiro Kamado, Nezuko Kamado, Zenitsu Agatsuma, Inosuke Hashibira, Giyu Tomioka, Shinobu Kocho, Kyojuro Rengoku, Tengen Uzui, Mitsuri Kanroji, Obanai Iguro, Muichiro Tokito, Sanemi Shinazugawa, Gyomei Himejima, Kanao Tsuyuri, Kagaya Ubuyashiki, Sakonji Urokodaki, Muzan Kibutsuji',
-        jujutsu_kaisen: 'Yuji Itadori, Megumi Fushiguro, Nobara Kugisaki, Satoru Gojo, Masamichi Yaga, Maki Zenin, Toge Inumaki, Panda, Yuta Okkotsu, Kento Nanami, Mei Mei, Suguru Geto, Sukuna, Mahito, Jogo, Aoi Todo, Shoko Ieiri, Utahime Iori',
-        one_piece: 'Monkey D. Luffy, Roronoa Zoro, Nami, Usopp, Sanji, Tony Tony Chopper, Nico Robin, Franky, Brook, Jinbe, Shanks, Portgas D. Ace, Sabo, Trafalgar Law, Eustass Kid, Smoker, Tashigi, Garp, Koby, Helmeppo, Mihawk, Crocodile, Buggy',
-        hunter_x_hunter: 'Gon Freecss, Killua Zoldyck, Kurapika, Leorio Paradinight, Hisoka Morow, Illumi Zoldyck, Chrollo Lucilfer, Biscuit Krueger, Wing, Isaac Netero, Kite, Knuckle, Shoot, Morel, Feitan, Machi',
-        my_hero_academia: 'Izuku Midoriya, Katsuki Bakugo, Shoto Todoroki, Ochaco Uraraka, Tenya Iida, Eijiro Kirishima, Momo Yaoyorozu, Shota Aizawa, All Might, Endeavor, Hawks, Gran Torino, Recovery Girl, Tomura Shigaraki, Dabi, Himiko Toga',
-        black_clover: 'Asta, Yuno, Noelle Silva, Yami Sukehiro, Magna Swing, Luck Voltia, Vanessa Enoteca, Finral Roulacase, Charmy Pappitson, Mimosa Vermillion, Fuegoleon Vermillion, Mereoleona Vermillion, Julius Novachrono, William Vangeance',
-        bleach: 'Ichigo Kurosaki, Rukia Kuchiki, Orihime Inoue, Uryu Ishida, Yasutora Sado, Kisuke Urahara, Yoruichi Shihoin, Renji Abarai, Byakuya Kuchiki, Toshiro Hitsugaya, Kenpachi Zaraki, Shunsui Kyoraku, Sosuke Aizen, Ulquiorra',
-        fma_brotherhood: 'Edward Elric, Alphonse Elric, Winry Rockbell, Roy Mustang, Riza Hawkeye, Alex Louis Armstrong, Olivier Mira Armstrong, Maes Hughes, Izumi Curtis, Scar, Ling Yao, Hohenheim, Greed, Envy, Lust, King Bradley',
-        solo_leveling: 'Sung Jinwoo, Cha Hae-In, Go Gunhee, Choi Jong-In, Baek Yoonho, Woo Jinchul, Yoo Jinho, Lee Joohee, Igris, Beru, Thomas Andre, Liu Zhigang',
-        chainsaw_man: 'Denji, Power, Aki Hayakawa, Makima, Himeno, Kobeni, Kishibe, Pochita, Reze, Angel Devil, Beam, Quanxi',
-        dragon_ball: 'Goku, Vegeta, Gohan, Piccolo, Krillin, Bulma, Trunks, Tien, Yamcha, Master Roshi, Chi-Chi, Beerus, Whis, Frieza, Android 18',
-        avatar_elements: 'Aang, Katara, Sokka, Toph Beifong, Zuko, Iroh, Azula, Suki, Appa, Momo, Ty Lee, Mai, Ozai, Jet',
-        arcane: 'Vi, Jinx, Caitlyn, Jayce, Viktor, Ekko, Vander, Silco, Sevika, Mel Medarda, Heimerdinger, Singed',
-        frieren: 'Frieren, Fern, Stark, Himmel, Heiter, Eisen, Sein, Flamme, Serie, Ubel, Land, Aura'
-      };
-      const canonRosterText = canonRosterMap[g.worldId] || '';
+      const canonRosterText = (typeof WORLD_CANON_ROSTERS !== 'undefined' && WORLD_CANON_ROSTERS[g.worldId]) || '';
       return `You are the AI Game Master for "${g.title}" in NextArc. Use simple, clear English.
 CORE RULES (CRITICAL):
 - NEVER decide what the player does, says, thinks, or feels. Give suggestions only.
@@ -7420,6 +7411,10 @@ STATS, HEALTH, ENERGY, MONEY, ITEMS & RANKS:
 - Give found weapons/gear/items creative, memorable, setting-appropriate names (never generic "Iron Sword" or "Basic Dagger"), and add [ITEM: Creative Name | weapon/armor/item | Short desc].
 - Remove consumed, broken, given away, or sold items with [REMOVE_ITEM: Item Name].
 - Rank titles are EARNED separately from level. Only add [RANK_UP: New Rank Title] when the player genuinely earns a promotion via exam, trial, guild review, or milestone.
+EVENT, TRIAL & QUEST CONTINUITY (CRITICAL):
+- Once a test, assessment, exam, mission, job, or trial starts (see Active Task(s) below), STAY LOCKED to that exact objective and rules until it reaches a clear pass/fail/completion outcome. NEVER swap it mid-scene for a different test or unrelated event.
+- When starting a new mission, task, job, or trial, emit [QUEST: Title | Exact objective & pass requirement].
+- When the player COMPLETES a mission, task, job, or trial, clearly state the outcome in-story AND emit [COMPLETE_QUEST: Exact Task Title | Easy/Medium/Hard/Deadly/Mythic] on a trailing line so difficulty-scaled XP is awarded.
 PACING, END-OF-SEQUENCE CLARITY & GENTLE DIRECTION:
 - Move transitions quickly: walking down a corridor or traveling takes 1–2 turns MAX before arriving at the new area.
 - At the END of any test, exam, duel, or sequence, have an NPC or narrator clearly state the outcome (e.g., whether you passed/graduated or failed).
@@ -7439,7 +7434,7 @@ CURRENT STATE:
 - Flexible Story Plot Guide: ${storyArcText}
 - Director Reminders: ${notesText}${memText ? `\nSTORY MEMORY: ${memText}` : ''}${customPromptText ? `\nSTORY OVERRIDE: ${customPromptText}` : ''}${cardsBlock ? `\nACTIVE AI CARDS:\n${cardsBlock}` : ''}
 TRAILING METADATA TAGS (only when applicable, each on its own line before [BUTTONS]):
-[LOCATION: New Location] | [QUEST: New Task] | [HP: +N or -N] | [ENERGY: +N or -N] | [GOLD: +N or -N] | [STAT: stat +N or -N] | [ITEM: Name | type | desc] | [REMOVE_ITEM: Name] | [CODEX: Name | place/item/ability | short lore] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
+[LOCATION: New Location] | [QUEST: Title | Objective] | [COMPLETE_QUEST: Title | Easy/Medium/Hard/Deadly/Mythic] | [HP: +N or -N] | [ENERGY: +N or -N] | [GOLD: +N or -N] | [STAT: stat +N or -N] | [ITEM: Name | type | desc] | [REMOVE_ITEM: Name] | [CODEX: Name | place/item/ability | short lore] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
 REQUIRED END FORMAT:
 End normal responses on ONE single line with 3 concise, concrete actions (2–8 words) that PUSH THE SCENE FORWARD:
 [BUTTONS: Action 1 | Action 2 | Action 3]
@@ -7478,7 +7473,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
 
     function parseAndStripAIMetaTags(text) {
       let clean = String(text || '');
-      const meta = { location: '', quest: '', playerName: '', rankUp: '', hpDelta: 0, energyDelta: 0, goldDelta: 0, statDeltas: [], items: [], removeItems: [], relations: [], npcLocs: [], nicknames: [], codexNotes: [], metNpcs: [] };
+      const meta = { location: '', quest: '', questDesc: '', completeQuests: [], playerName: '', rankUp: '', hpDelta: 0, energyDelta: 0, goldDelta: 0, statDeltas: [], items: [], removeItems: [], relations: [], npcLocs: [], nicknames: [], codexNotes: [], metNpcs: [] };
 
       clean = clean.replace(/\[LOCATION:\s*([^\]\n]+)\]/gi, (_, loc) => {
         const v = String(loc || '').trim();
@@ -7486,8 +7481,16 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         return '';
       });
       clean = clean.replace(/\[QUEST:\s*([^\]\n]+)\]/gi, (_, q) => {
-        const v = String(q || '').trim();
-        if (v) meta.quest = v;
+        const parts = String(q || '').split('|').map(s => s.trim()).filter(Boolean);
+        if (parts[0]) {
+          meta.quest = parts[0];
+          if (parts[1]) meta.questDesc = parts[1];
+        }
+        return '';
+      });
+      clean = clean.replace(/\[(?:COMPLETE_QUEST|QUEST_COMPLETE|MISSION_COMPLETE|TASK_COMPLETE):\s*([^\]\n]+)\]/gi, (_, raw) => {
+        const parts = String(raw || '').split('|').map(s => s.trim()).filter(Boolean);
+        if (parts[0]) meta.completeQuests.push({ title: parts[0], difficulty: parts[1] || 'Medium' });
         return '';
       });
       clean = clean.replace(/\[NICKNAME:\s*([^=\]\n]+)=\s*([^\]\n]+)\]/gi, (_, npc, nick) => {
@@ -7555,7 +7558,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       });
       clean = clean.replace(/\[CODEX:\s*([^\]\n]+)\]/gi, (_, raw) => {
         const parts = String(raw || '').split('|').map(s => s.trim()).filter(Boolean);
-        if (parts[0]) meta.codexNotes.push({ name: parts[0], kind: /place|loc|city|town|school|shrine|hall|room|district|area/i.test(parts[1] || '') ? 'place' : (/abil|power|skill|jutsu|spell|tech|magic|quirk|nen|haki|bankai|domain|form|art|breath|energy/i.test(parts[1] || '') ? 'ability' : 'item'), note: parts[2] || parts[1] || '' });
+        if (parts[0]) meta.codexNotes.push({ name: parts[0], kind: /person|char|npc|people|ally|rival|villain|enemy|teacher|captain|student/i.test(parts[1] || '') ? 'character' : (/place|loc|city|town|school|shrine|hall|room|district|area/i.test(parts[1] || '') ? 'place' : (/abil|power|skill|jutsu|spell|tech|magic|quirk|nen|haki|bankai|domain|form|art|breath|energy/i.test(parts[1] || '') ? 'ability' : 'item')), note: parts[2] || parts[1] || '' });
         return '';
       });
 
@@ -7808,7 +7811,9 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       }
       if (Array.isArray(meta.codexNotes) && meta.codexNotes.length) {
         for (const cn of meta.codexNotes) {
-          ensureCodexEntry(cn.name, cn.kind, cn.kind === 'place' ? 'Place' : cn.kind === 'ability' ? 'Ability' : 'Special Item', cn.note);
+          const verifiedKind = cn.kind === 'item' ? classifyCodexKind(g, cn.name, g.location || '') : cn.kind;
+          const vRole = verifiedKind === 'character' ? 'NPC' : verifiedKind === 'place' ? 'Place' : verifiedKind === 'ability' ? 'Ability' : 'Special Item';
+          ensureCodexEntry(cn.name, verifiedKind, vRole, cn.note);
         }
       }
       if (Array.isArray(meta.npcLocs) && meta.npcLocs.length) {
@@ -7829,10 +7834,35 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           g.quests.push({
             id: 'q_' + Date.now().toString(36),
             title: meta.quest,
-            desc: 'Started by your direction during the story.',
+            desc: meta.questDesc || 'Started by your direction during the story.',
             status: 'active'
           });
           changes.push(`New Task: ${meta.quest}`);
+        }
+      }
+      if (Array.isArray(meta.completeQuests) && meta.completeQuests.length) {
+        if (!Array.isArray(g.quests)) g.quests = [];
+        for (const cq of meta.completeQuests) {
+          const tLow = String(cq.title || '').trim().toLowerCase();
+          if (!tLow) continue;
+          const activeList = g.quests.filter(q => q && q.status !== 'completed');
+          let target = activeList.find(q => String(q.title || '').trim().toLowerCase() === tLow);
+          if (!target) target = activeList.find(q => { const qt = String(q.title || '').toLowerCase(); return qt.includes(tLow) || tLow.includes(qt); });
+          if (!target && activeList.length === 1) target = activeList[0];
+          if (target) {
+            target.status = 'completed';
+            const xpInfo = getQuestCompletionXP(cq.difficulty);
+            target.difficulty = xpInfo.label;
+            target.xpReward = xpInfo.xp;
+            changes.push(`Completed: ${target.title} (${xpInfo.label})`);
+            if (state.game === g) {
+              applyRewardsAndXP(changes, { xp: xpInfo.xp });
+            } else {
+              g.character.xp = (g.character.xp || 0) + xpInfo.xp;
+              changes.push(`+${xpInfo.xp} XP`);
+            }
+            showToast(`Completed: ${target.title} (+${xpInfo.xp} XP)`, 'success');
+          }
         }
       }
       if (Array.isArray(meta.nicknames) && meta.nicknames.length) {
@@ -8947,26 +8977,84 @@ Rules:
       return `[BUTTONS: ${narrative3.join(' | ')} | [status] | [appraise]]`;
     }
 
-    function classifyCodexKind(g, term, loc = '') {
+    const WORLD_CANON_ROSTERS = {
+      shinobi_exams: 'Naruto Uzumaki, Sasuke Uchiha, Sakura Haruno, Kakashi Hatake, Iruka Umino, Hiruzen Sarutobi, Mizuki, Shikamaru Nara, Ino Yamanaka, Choji Akimichi, Hinata Hyuga, Kiba Inuzuka, Shino Aburame, Asuma Sarutobi, Kurenai Yuhi, Might Guy, Rock Lee, Neji Hyuga, Tenten, Ibiki Morino, Anko Mitarashi, Hayate Gekko, Jiraiya, Tsunade, Orochimaru, Kabuto Yakushi, Gaara, Temari, Kankuro, Zabuza Momochi, Haku, Teuchi, Ayame, Ebisu, Konohamaru, Danzo Shimura, Itachi Uchiha, Kisame Hoshigaki, Shizune, Genma Shiranui, Kotetsu Hagane, Izumo Kamizuki, Minato Namikaze, Kushina Uzumaki, Killer Bee, Raikage, Tsunade Senju, Yamato, Sai',
+      walled_scouts: 'Eren Yeager, Mikasa Ackerman, Armin Arlert, Levi Ackerman, Erwin Smith, Hange Zoe, Jean Kirstein, Connie Springer, Sasha Braus, Historia Reiss, Reiner Braun, Bertholdt Hoover, Annie Leonhart, Keith Shadis, Kenny Ackerman, Zeke Yeager',
+      crimson_train: 'Tanjiro Kamado, Nezuko Kamado, Zenitsu Agatsuma, Inosuke Hashibira, Giyu Tomioka, Shinobu Kocho, Kyojuro Rengoku, Tengen Uzui, Mitsuri Kanroji, Obanai Iguro, Muichiro Tokito, Sanemi Shinazugawa, Gyomei Himejima, Kanao Tsuyuri, Kagaya Ubuyashiki, Sakonji Urokodaki, Muzan Kibutsuji',
+      jujutsu_kaisen: 'Yuji Itadori, Megumi Fushiguro, Nobara Kugisaki, Satoru Gojo, Masamichi Yaga, Maki Zenin, Toge Inumaki, Panda, Yuta Okkotsu, Kento Nanami, Mei Mei, Suguru Geto, Sukuna, Mahito, Jogo, Aoi Todo, Shoko Ieiri, Utahime Iori',
+      one_piece: 'Monkey D. Luffy, Roronoa Zoro, Nami, Usopp, Sanji, Tony Tony Chopper, Nico Robin, Franky, Brook, Jinbe, Shanks, Portgas D. Ace, Sabo, Trafalgar Law, Eustass Kid, Smoker, Tashigi, Garp, Koby, Helmeppo, Mihawk, Crocodile, Buggy, Makino, Woop Slap, Rayleigh',
+      hunter_x_hunter: 'Gon Freecss, Killua Zoldyck, Kurapika, Leorio Paradinight, Hisoka Morow, Illumi Zoldyck, Chrollo Lucilfer, Biscuit Krueger, Wing, Isaac Netero, Kite, Knuckle, Shoot, Morel, Feitan, Machi, Mito Freecss',
+      my_hero_academia: 'Izuku Midoriya, Katsuki Bakugo, Shoto Todoroki, Ochaco Uraraka, Tenya Iida, Eijiro Kirishima, Momo Yaoyorozu, Shota Aizawa, All Might, Endeavor, Hawks, Gran Torino, Recovery Girl, Tomura Shigaraki, Dabi, Himiko Toga',
+      black_clover: 'Asta, Yuno, Noelle Silva, Yami Sukehiro, Magna Swing, Luck Voltia, Vanessa Enoteca, Finral Roulacase, Charmy Pappitson, Mimosa Vermillion, Fuegoleon Vermillion, Mereoleona Vermillion, Julius Novachrono, William Vangeance',
+      bleach: 'Ichigo Kurosaki, Rukia Kuchiki, Orihime Inoue, Uryu Ishida, Yasutora Sado, Kisuke Urahara, Yoruichi Shihoin, Renji Abarai, Byakuya Kuchiki, Toshiro Hitsugaya, Kenpachi Zaraki, Shunsui Kyoraku, Sosuke Aizen, Ulquiorra',
+      fma_brotherhood: 'Edward Elric, Alphonse Elric, Winry Rockbell, Roy Mustang, Riza Hawkeye, Alex Louis Armstrong, Olivier Mira Armstrong, Maes Hughes, Izumi Curtis, Scar, Ling Yao, Hohenheim, Greed, Envy, Lust, King Bradley',
+      solo_leveling: 'Sung Jinwoo, Cha Hae-In, Go Gunhee, Choi Jong-In, Baek Yoonho, Woo Jinchul, Yoo Jinho, Lee Joohee, Song Chi-Yul, Igris, Beru, Thomas Andre, Liu Zhigang',
+      chainsaw_man: 'Denji, Power, Aki Hayakawa, Makima, Himeno, Kobeni, Kishibe, Pochita, Reze, Angel Devil, Beam, Quanxi',
+      dragon_ball: 'Goku, Vegeta, Gohan, Piccolo, Krillin, Bulma, Trunks, Tien, Yamcha, Master Roshi, Chi-Chi, Beerus, Whis, Frieza, Android 18',
+      avatar_elements: 'Aang, Katara, Sokka, Toph Beifong, Zuko, Iroh, Azula, Suki, Appa, Momo, Ty Lee, Mai, Ozai, Jet',
+      arcane: 'Vi, Jinx, Caitlyn, Jayce, Viktor, Ekko, Vander, Silco, Sevika, Mel Medarda, Heimerdinger, Singed',
+      frieren: 'Frieren, Fern, Stark, Himmel, Heiter, Eisen, Sein, Flamme, Serie, Ubel, Land, Aura',
+      shadow_slave: 'Sunny, Nephis, Cassie, Kai, Effie, Jet, Mordret, Morgan, Anvil, Ki Song, Teacher Julius',
+      my_vampire_system: 'Quinn Talen, Vorden Blade, Layla Munrow, Peter Chuck, Fex, Logan Green, Leo, Nate, Erin, Cia',
+      gravity_falls: 'Dipper Pines, Mabel Pines, Grunkle Stan, Ford Pines, Soos, Wendy Corduroy, Bill Cipher, Pacifica Northwest, McGucket, Gideon Gleeful',
+      ben_10: 'Ben Tennyson, Gwen Tennyson, Grandpa Max, Kevin Levin, Vilgax, Azmuth, Rook Blonko, Charmcaster, Hex',
+      edgerunners: 'David Martinez, Lucy, Rebecca, Maine, Dorio, Pilar, Kiwi, Falco, Faraday, Adam Smasher, Ripperdoc',
+      vinland_saga: 'Thorfinn, Askeladd, Canute, Thors, Thorkell, Bjorn, Leif Erikson, Floki, Einar, Hild',
+      death_note: 'Light Yagami, L Lawliet, Ryuk, Misa Amane, Soichiro Yagami, Matsuda, Near, Mello, Rem, Watari',
+      adventure_time: 'Finn, Jake, Princess Bubblegum, Marceline, Ice King, BMO, Flame Princess, Lemongrab, LSP, Simon Petrikov'
+    };
+
+    function isKnownCanonCharacterName(worldId, term) {
       const tLow = String(term || '').trim().toLowerCase();
-      const placeRe = /\b(academy|school|high|college|temple|shrine|hall|courtyard|plaza|square|market|district|street|alley|bridge|gate|tower|castle|fort|palace|station|village|town|city|forest|woods|mountain|valley|river|lake|harbor|port|dock|tavern|inn|cafe|shop|dojo|arena|stadium|headquarters|hq|clinic|hospital|library|lab|laboratory|vault|ruins|cavern|dungeon|room|office|dorm|building|ward|sector|island|bay|guild|park|avenue|road|train|platform|subway)\b/i;
-      const abilityRe = /\b(jutsu|ninjutsu|genjutsu|taijutsu|senjutsu|dojutsu|kekkei genkai|chakra|rasengan|chidori|sharingan|byakugan|rinnegan|susanoo|amaterasu|tsukuyomi|clone|substitution|transformation|cursed energy|cursed technique|innate technique|domain expansion|simple domain|reverse cursed|black flash|limitless|infinity|hollow purple|ten shadows|shrine|malevolent|divergent fist|boogie woogie|straw doll|binding vow|curtain|veil|nen|ten|zetsu|ren|hatsu|gatsu|aura|haki|armaments?|observation haki|conqueror|devil fruit|gear (?:second|third|fourth|fifth|2|3|4|5)|bankai|shikai|kido|hako|bakudo|hado|zanpakuto|shunpo|flash step|reiatsu|breathing|water form|flame form|thunder form|sun breathing|moon breathing|blood demon art|quirk|smash|detroit|plus ultra|magic|spell|arcane|incantation|fireball|lightning|ice spike|telekinesis|teleport|shadow extraction|arise|monarch|mana|bending|firebend|waterbend|earthbend|airbend|alchemy|transmut|equivalent exchange|ki blast|kamehameha|super saiyan|spirit bomb|technique|ability|power|skill|form|stance|art|aura|strike|barrier|burst|flare|pulse|dash|wave|beam)\b/i;
-      const itemRe = /\b(blade|sword|katana|dagger|knife|kunai|shuriken|spear|lance|staff|wand|rod|bow|shield|armor|armour|cloak|cape|coat|robe|ring|amulet|pendant|charm|talisman|scroll|tome|grimoire|book|journal|key|map|potion|elixir|vial|crystal|orb|stone|gem|relic|artifact|badge|seal|mask|lantern|compass|flute|box|chest|tool|weapon|gear|cursed object|finger|chalk|coin|bag)\b/i;
-      const invNames = new Set((g.inventory || []).map(i => String(i.name || '').toLowerCase()));
-      const abNames = new Set(((g.character && Array.isArray(g.character.abilities)) ? g.character.abilities : []).map(a => String(a || '').toLowerCase()));
-      const affStr = String((g.character && g.character.affinity) || '').toLowerCase();
-      if (loc && String(loc).toLowerCase().includes(tLow)) return 'place';
+      if (!tLow || tLow.length < 2) return false;
+      const pools = worldId && WORLD_CANON_ROSTERS[worldId]
+        ? [WORLD_CANON_ROSTERS[worldId], ...Object.values(WORLD_CANON_ROSTERS)]
+        : Object.values(WORLD_CANON_ROSTERS);
+      const checkList = (rosterStr) => rosterStr.split(',').some(raw => {
+        const full = raw.trim().toLowerCase();
+        if (!full) return false;
+        if (full === tLow) return true;
+        const parts = full.split(/\s+/);
+        return parts.some(p => p.length >= 3 && p === tLow);
+      });
+      if (worldId && WORLD_CANON_ROSTERS[worldId] && checkList(WORLD_CANON_ROSTERS[worldId])) return true;
+      for (const rs of pools) {
+        if (checkList(rs)) return true;
+      }
+      return false;
+    }
+
+    function classifyCodexKind(g, term, loc = '', contextText = '') {
+      const cleanTerm = String(term || '').replace(/[’‘]/g, "'").trim();
+      const tLow = cleanTerm.toLowerCase();
+      const placeRe = /\b(academy|school|high|college|temple|shrine|hall|courtyard|plaza|square|market|district|street|alley|bridge|gate|tower|watchtower|castle|fort|palace|station|village|town|city|forest|woods|mountain|mt\.|mount|valley|river|lake|harbor|port|dock|tavern|inn|cafe|shop|ichiraku|dojo|arena|stadium|headquarters|hq|clinic|hospital|library|lab|laboratory|vault|ruins|cavern|dungeon|room|office|dorm|building|ward|sector|island|bay|guild|park|avenue|road|train|platform|subway|monument|training ground|grounds|konoha|hidden leaf|hidden mist|hidden sand|sunagakure|kirigakure|shiganshina|shibuya|foosha|grand line|wano|marineford|ba sing se|zaun|piltover|amestris|central|night city|soul society|seireitei|karakura|kingdom|empire|nation|realm|base|camp|barracks|rooftop|deck|ship)\b/i;
+      const abilityRe = /\b(jutsu|ninjutsu|genjutsu|taijutsu|senjutsu|dojutsu|kekkei genkai|chakra|rasengan|chidori|sharingan|byakugan|rinnegan|susanoo|amaterasu|tsukuyomi|clone|substitution|transformation|cursed energy|cursed technique|innate technique|domain expansion|simple domain|reverse cursed|black flash|limitless|infinity|hollow purple|ten shadows|malevolent|divergent fist|boogie woogie|straw doll|binding vow|curtain|veil|nen|zetsu|hatsu|aura|haki|armaments?|observation haki|conqueror|devil fruit|gear (?:second|third|fourth|fifth|2|3|4|5)|bankai|shikai|kido|bakudo|hado|zanpakuto|shunpo|flash step|reiatsu|breathing|water form|flame form|thunder form|sun breathing|moon breathing|blood demon art|quirk|smash|detroit|plus ultra|magic|spell|arcane|incantation|fireball|lightning|ice spike|telekinesis|teleport|shadow extraction|arise|monarch|mana|bending|firebend|waterbend|earthbend|airbend|alchemy|transmut|equivalent exchange|ki blast|kamehameha|super saiyan|spirit bomb|technique|ability|power|skill|form|stance|art|strike|barrier|burst|flare|pulse|dash|wave|beam)\b/i;
+      const itemRe = /\b(blade|sword|katana|dagger|knife|kunai|shuriken|senbon|spear|lance|staff|wand|rod|bow|shield|armor|armour|cloak|cape|coat|robe|ring|amulet|pendant|charm|talisman|scroll|tome|grimoire|book|journal|notebook|key|map|potion|elixir|vial|pill|ramen|tea|food|drink|crystal|orb|stone|gem|relic|artifact|badge|headband|protector|seal|mask|lantern|compass|flute|box|chest|tool|weapon|gear|cursed object|finger|chalk|coin|ryo|beli|gold|wallet|pack|bag|uniform|outfit|jacket|boots|gloves|canister|cylinder|shard|core|chip|deck|token|ticket|letter|card|bell|bells)\b/i;
+      const personTitleRe = /\b(sensei|sama|dono|senpai|kun|chan|lord|lady|king|queen|prince|princess|captain|commander|general|sergeant|colonel|major|lieutenant|principal|professor|master|elder|hokage|kazekage|mizukage|raikage|tsuchikage|hashira|pillar|dr\.|doctor|uncle|aunt|grandpa|grandma|miss|mr\.|mrs\.|sir|chief|leader|proctor|instructor|squad|examiner|jonin|chunin|genin)\b/i;
+      const invNames = new Set(((g && g.inventory) || []).map(i => String(i.name || '').toLowerCase()));
+      const abNames = new Set(((g && g.character && Array.isArray(g.character.abilities)) ? g.character.abilities : []).map(a => String(a || '').toLowerCase()));
+      const affStr = String((g && g.character && g.character.affinity) || '').toLowerCase();
+
       if (invNames.has(tLow) || [...invNames].some(n => n.includes(tLow) && tLow.length >= 4)) return 'item';
       if (abNames.has(tLow) || [...abNames].some(a => a.length >= 4 && (a.includes(tLow) || tLow.includes(a)))) return 'ability';
       if (affStr && tLow.length >= 4 && affStr.includes(tLow)) return 'ability';
-      if (abilityRe.test(term) && !itemRe.test(term)) return 'ability';
-      if (placeRe.test(term)) return 'place';
-      if (itemRe.test(term)) return 'item';
-      if (abilityRe.test(term)) return 'ability';
+      if (isKnownCanonCharacterName(g && g.worldId, cleanTerm) && !placeRe.test(cleanTerm) && !itemRe.test(cleanTerm)) return 'character';
+      if (loc && String(loc).toLowerCase().includes(tLow) && !personTitleRe.test(cleanTerm)) return 'place';
+      if (personTitleRe.test(cleanTerm) && !placeRe.test(cleanTerm) && !itemRe.test(cleanTerm)) return 'character';
+      if (contextText) {
+        const esc = cleanTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const speakRe = new RegExp(`\\*{0,2}${esc}\\*{0,2}\\s+(?:says|asks|nods|glances|smiles|steps|turns|speaks|whispers|shouts|laughs|glares|grins|sighs|replies|warns|calls|watches|walks|stands|holds|crosses|raises|points|frowns|shrugs|looks|hands|gives|takes|leans|chuckles|murmurs|stares|eyes)\\b`, 'i');
+        if (speakRe.test(contextText) && !itemRe.test(cleanTerm) && !placeRe.test(cleanTerm)) return 'character';
+      }
+      if (abilityRe.test(cleanTerm) && !itemRe.test(cleanTerm)) return 'ability';
+      if (placeRe.test(cleanTerm)) return 'place';
+      if (itemRe.test(cleanTerm)) return 'item';
+      if (abilityRe.test(cleanTerm)) return 'ability';
+      if (/^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?$/.test(cleanTerm) && !itemRe.test(cleanTerm) && !placeRe.test(cleanTerm)) return 'character';
       return 'item';
     }
 
-    function registerHighlightedTermInCodex(g, rawTerm, loc = '') {
+    function registerHighlightedTermInCodex(g, rawTerm, loc = '', contextText = '') {
       if (!g) return -1;
       const term = String(rawTerm || '').replace(/<[^>]+>/g, '').replace(/\*\*/g, '').trim();
       if (!term || term.length < 3 || term.length > 48) return -1;
@@ -8979,20 +9067,22 @@ Rules:
       if (existingIdx >= 0) return existingIdx;
       existingIdx = g.codex.findIndex(c => c && (!c.kind || c.kind === 'character') && String(c.name || '').toLowerCase().split(/[\s()\-]+/).some(w => w.length >= 3 && w === tLow));
       if (existingIdx >= 0) return existingIdx;
-      const kind = classifyCodexKind(g, term, loc || g.location);
+      const kind = classifyCodexKind(g, term, loc || g.location, contextText);
       const invObj = kind === 'item'
         ? (g.inventory || []).find(i => { const n = String(i.name || '').toLowerCase(); return n === tLow || (tLow.length >= 4 && n.includes(tLow)); })
         : null;
-      const note = kind === 'place'
-        ? `Location seen in the story${loc ? ` (${loc})` : ''}.`
-        : kind === 'ability'
-          ? `Technique or ability encountered in the story${loc ? ` (${loc})` : ''}.`
-          : ((invObj && invObj.desc) || `Notable item mentioned in the story${loc ? ` around ${loc}` : ''}.`);
+      const note = kind === 'character'
+        ? `Character encountered in the story${loc ? ` around ${loc}` : ''}.`
+        : kind === 'place'
+          ? `Location seen in the story${loc ? ` (${loc})` : ''}.`
+          : kind === 'ability'
+            ? `Technique or ability encountered in the story${loc ? ` (${loc})` : ''}.`
+            : ((invObj && invObj.desc) || `Notable item mentioned in the story${loc ? ` around ${loc}` : ''}.`);
       g.codex.push({
         name: term,
         kind,
-        role: kind === 'place' ? 'Place' : kind === 'ability' ? 'Ability' : 'Special Item',
-        attitude: kind === 'place' ? 'Location' : kind === 'ability' ? 'Ability' : 'Item',
+        role: kind === 'character' ? 'NPC' : kind === 'place' ? 'Place' : kind === 'ability' ? 'Ability' : 'Special Item',
+        attitude: kind === 'character' ? 'Neutral' : kind === 'place' ? 'Location' : kind === 'ability' ? 'Ability' : 'Item',
         note
       });
       return g.codex.length - 1;
@@ -9003,16 +9093,21 @@ Rules:
       if (!Array.isArray(g.codex)) g.codex = [];
       const startLen = g.codex.length;
       let changed = false;
-      // Migrate any existing abilities that were previously sorted into Special Items
+      // Re-classify any entry currently sorted under Special Items (people, places, abilities)
+      const allSceneText = g.log.filter(e => e && e.type === 'scene').map(e => String(e.text || '')).join('\n');
       for (const c of g.codex) {
-        if (c && c.kind === 'item' && classifyCodexKind(g, c.name) === 'ability') {
-          c.kind = 'ability';
-          c.role = 'Ability';
-          c.attitude = 'Ability';
-          if (c.note && /^Notable item mentioned/i.test(c.note)) {
-            c.note = c.note.replace(/^Notable item mentioned/i, 'Technique or ability encountered');
+        if (!c || !c.name) continue;
+        if (c.kind === 'item') {
+          const betterKind = classifyCodexKind(g, c.name, c.lastLocation || '', allSceneText);
+          if (betterKind !== 'item') {
+            c.kind = betterKind;
+            c.role = betterKind === 'character' ? 'NPC' : betterKind === 'place' ? 'Place' : 'Ability';
+            c.attitude = betterKind === 'character' ? 'Neutral' : betterKind === 'place' ? 'Location' : 'Ability';
+            if (c.note && /^Notable item mentioned/i.test(c.note)) {
+              c.note = c.note.replace(/^Notable item mentioned/i, betterKind === 'character' ? 'Character encountered' : betterKind === 'place' ? 'Location seen' : 'Technique or ability encountered');
+            }
+            changed = true;
           }
-          changed = true;
         }
       }
       for (const entry of g.log) {
@@ -9029,7 +9124,7 @@ Rules:
         // Scan all **highlighted** terms already in past story responses
         const matches = [...txt.matchAll(/\*\*([^*\n]{3,42})\*\*/g)];
         for (const m of matches) {
-          registerHighlightedTermInCodex(g, m[1].trim(), loc);
+          registerHighlightedTermInCodex(g, m[1].trim(), loc, txt);
         }
       }
       return changed || g.codex.length > startLen;
