@@ -1697,9 +1697,11 @@
 
             <div class="pt-1.5 border-t border-white/[0.06] space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <label for="stat-nickname-input" class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Nickname / Alias</label>
+                <label for="stat-name-input" class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Character Name</label>
                 <span id="stat-profile-saved" class="text-[10px] text-emerald-400 opacity-0 transition-opacity">Saved</span>
               </div>
+              <input id="stat-name-input" type="text" maxlength="28" placeholder="Enter your name..." class="w-full px-2.5 py-1.5 rounded-lg bg-surface/80 border border-edge text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400" />
+              <label for="stat-nickname-input" class="block text-[10px] font-semibold uppercase tracking-wider text-gray-400">Nickname / Alias</label>
               <input id="stat-nickname-input" type="text" maxlength="28" placeholder="Optional nickname NPCs can use..." class="w-full px-2.5 py-1.5 rounded-lg bg-surface/80 border border-edge text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400" />
               <label for="stat-appearance-input" class="block text-[10px] font-semibold uppercase tracking-wider text-gray-400">Character Appearance <span class="normal-case text-gray-500 font-normal">(for Scene Art)</span></label>
               <textarea id="stat-appearance-input" rows="2" maxlength="240" placeholder="e.g., Messy dark hair, scar over left eyebrow, worn navy coat..." class="w-full px-2.5 py-1.5 rounded-lg bg-surface/80 border border-edge text-xs text-white placeholder-gray-500 focus:outline-none focus:border-purple-400 resize-none leading-snug"></textarea>
@@ -6731,7 +6733,7 @@ CURRENT STATE:
 - Flexible Story Plot Guide: ${storyArcText}
 - Director Reminders: ${notesText}${memText ? `\nSTORY MEMORY: ${memText}` : ''}${customPromptText ? `\nSTORY OVERRIDE: ${customPromptText}` : ''}${cardsBlock ? `\nACTIVE AI CARDS:\n${cardsBlock}` : ''}
 TRAILING METADATA TAGS (only when applicable, each on its own line before [BUTTONS]):
-[LOCATION: New Location] | [QUEST: New Task] | [GOLD: +N or -N] | [ITEM: Name | type | desc] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
+[LOCATION: New Location] | [QUEST: New Task] | [GOLD: +N or -N] | [ITEM: Name | type | desc] | [CODEX: Name | place/item | short lore] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
 REQUIRED END FORMAT:
 End normal responses on ONE single line with 3 concise, concrete actions (2–8 words) that PUSH THE SCENE FORWARD:
 [BUTTONS: Action 1 | Action 2 | Action 3]
@@ -6770,7 +6772,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
 
     function parseAndStripAIMetaTags(text) {
       let clean = String(text || '');
-      const meta = { location: '', quest: '', playerName: '', rankUp: '', goldDelta: 0, items: [], relations: [], npcLocs: [], nicknames: [] };
+      const meta = { location: '', quest: '', playerName: '', rankUp: '', goldDelta: 0, items: [], relations: [], npcLocs: [], nicknames: [], codexNotes: [] };
 
       clean = clean.replace(/\[LOCATION:\s*([^\]\n]+)\]/gi, (_, loc) => {
         const v = String(loc || '').trim();
@@ -6820,6 +6822,11 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         if (nName && nLoc) meta.npcLocs.push({ npc: nName, loc: nLoc });
         return '';
       });
+      clean = clean.replace(/\[CODEX:\s*([^\]\n]+)\]/gi, (_, raw) => {
+        const parts = String(raw || '').split('|').map(s => s.trim()).filter(Boolean);
+        if (parts[0]) meta.codexNotes.push({ name: parts[0], kind: /place|loc|city|town|school|shrine|hall|room|district|area/i.test(parts[1] || '') ? 'place' : 'item', note: parts[2] || parts[1] || '' });
+        return '';
+      });
 
       clean = clean.replace(/\n{3,}/g, '\n\n').trim();
       return { cleanText: clean, meta };
@@ -6842,33 +6849,48 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
     }
 
     function cleanPlayerNameCandidate(raw) {
-      let s = String(raw || '').trim();
-      s = s.replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim();
+      // Normalize smart/curly quotes & apostrophes (iOS inserts ’ U+2019 automatically)
+      let s = String(raw || '').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').trim();
+      s = s.replace(/^["']+|["']+$/g, '').trim();
       s = s.replace(/[.!?,;:]+$/g, '').trim();
-      s = s.replace(/\s+/g, ' ');
+      // Safety net: strip any leading greeting / self-intro prefix so "I'm CJ" NEVER saves as "I'm Cj"
+      for (let pass = 0; pass < 3; pass++) {
+        const next = s
+          .replace(/^(?:hi|hey|hello|yo|um|uh|well|actually|oh|yeah|sure|okay|ok)[,!.\s]+/i, '')
+          .replace(/^(?:i\s+am|i'm|im|my\s+name(?:'s|\s+is)|the\s+name(?:'s|\s+is)|name(?:'s|\s+is|:)|(?:you\s+can\s+)?call\s+me|i\s+go\s+by|it's|its|they\s+call\s+me)\s+/i, '')
+          .trim();
+        if (next === s) break;
+        s = next;
+      }
+      s = s.replace(/^["']+|["']+$/g, '').replace(/[.!?,;:]+$/g, '').replace(/\s+/g, ' ').trim();
       if (!s || s.length < 2 || s.length > 28) return '';
-      if (!/^[A-Za-z][A-Za-z'’\- ]*$/.test(s)) return '';
+      if (!/^[A-Za-z][A-Za-z'\- ]*$/.test(s)) return '';
       const words = s.split(' ');
       if (words.length > 3) return '';
       if (words.length === 1 && NON_NAME_WORDS.has(words[0].toLowerCase())) return '';
-      if (words.some(w => /^unnamed$/i.test(w))) return '';
-      return s.replace(/\b([a-z])/g, c => c.toUpperCase());
+      if (words.some(w => /^unnamed$/i.test(w) || /^(?:i'm|im)$/i.test(w))) return '';
+      // Preserve intentional short uppercase initials like CJ, DJ, JJ, MJ, AJ, TJ, JR
+      return words.map(w => (w.length === 2 && w === w.toUpperCase() && /^[A-Z]{2}$/.test(w))
+        ? w
+        : w.replace(/\b([a-z])/g, c => c.toUpperCase())
+      ).join(' ');
     }
 
     function extractPlayerNameFromAction(rawText) {
-      const text = String(rawText || '').trim();
+      // Normalize smart/curly quotes & apostrophes FIRST so iOS "I’m CJ" matches i'm
+      const text = String(rawText || '').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').trim();
       if (!text) return '';
-      // Match natural intro phrases anywhere in the message (e.g. "I tell him my name is Kai and smile", "I smile, 'I'm Ren.'")
-      const introRe = /(?:my\s+name(?:'s|\s+is)|the\s+name(?:'s|\s+is)|name(?:'s|\s+is|:)|(?:you\s+can\s+)?call\s+me|i\s+go\s+by|i\s+am|i'm|it's|they\s+call\s+me)\s+["'“”‘’]?([A-Za-z][A-Za-z'’\-]{1,20}(?:\s+(?!(?:and|then|before|after|while|with|from|into|onto|about|over|under|for|to|as|at|by|in|on|of|who|that|but|or|so|because|smiling|nodding|grinning|bowing|offering|extending|holding|looking|turning|stepping|walking|whispering|saying|speaking|shrugging|laughing)\b)[A-Za-z][A-Za-z'’\-]{1,20}){0,2})/i;
+      // Match natural intro phrases anywhere in the message
+      const introRe = /(?:my\s+name(?:'s|\s+is)|the\s+name(?:'s|\s+is)|name(?:'s|\s+is|:)|(?:you\s+can\s+)?call\s+me|i\s+go\s+by|i\s+am|i'm|\bim\b|it's|they\s+call\s+me)\s+["']?([A-Za-z][A-Za-z'\-]{1,20}(?:\s+(?!(?:and|then|before|after|while|with|from|into|onto|about|over|under|for|to|as|at|by|in|on|of|who|that|but|or|so|because|smiling|nodding|grinning|bowing|offering|extending|holding|looking|turning|stepping|walking|whispering|saying|speaking|shrugging|laughing)\b)[A-Za-z][A-Za-z'\-]{1,20}){0,2})/i;
       const m = text.match(introRe);
       if (m && m[1]) {
         const cleaned = cleanPlayerNameCandidate(m[1]);
         if (cleaned) return cleaned;
       }
-      // Bare name (optionally wrapped in quotes or ending punctuation)
-      const unquoted = text.replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').replace(/[.!?]+$/g, '').trim();
+      // Bare name (reject anything that still starts with pronoun/contraction)
+      const unquoted = text.replace(/^["']+|["']+$/g, '').replace(/[.!?]+$/g, '').trim();
       const words = unquoted.split(/\s+/);
-      if (words.length <= 3 && !NON_NAME_WORDS.has(words[0].toLowerCase())) {
+      if (words.length <= 3 && !NON_NAME_WORDS.has(words[0].toLowerCase()) && !/^(?:i|me|my|we|he|she|they|it|you)$/i.test(words[0])) {
         return cleanPlayerNameCandidate(unquoted);
       }
       return '';
@@ -6901,8 +6923,23 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         if (updated) changes.push(`Name set: ${updated}`);
       }
 
+      const ensureCodexEntry = (name, kind, role, note) => {
+        const cleanName = String(name || '').trim();
+        if (!cleanName || cleanName.length < 2) return null;
+        if (!Array.isArray(g.codex)) g.codex = [];
+        let existing = g.codex.find(c => c && String(c.name || '').trim().toLowerCase() === cleanName.toLowerCase());
+        if (existing) {
+          if (note && (!existing.note || existing.note.length < 18)) existing.note = note;
+          return existing;
+        }
+        const entry = { name: cleanName, kind, role, attitude: kind === 'place' ? 'Location' : kind === 'item' ? 'Item' : 'Neutral', note: note || (kind === 'place' ? 'A location discovered during your journey.' : 'A notable item encountered in the story.') };
+        g.codex.push(entry);
+        return entry;
+      };
+
       if (meta.location && meta.location.toLowerCase() !== String(g.location || '').toLowerCase()) {
         g.location = meta.location;
+        ensureCodexEntry(meta.location, 'place', 'Place', 'A location you visited during the story.');
         changes.push(`Moved to ${meta.location}`);
       }
       if (meta.rankUp && String(meta.rankUp).toLowerCase() !== String(ensureRankTitle(g)).toLowerCase()) {
@@ -6929,6 +6966,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
             g.inventory.push({ id: 'ai_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5), name: it.name, type: it.type || 'item', desc: it.desc || 'Found during the story.', equipped: false });
             changes.push(`Found: ${it.name}`);
           }
+          ensureCodexEntry(it.name, 'item', 'Special Item', it.desc || 'A notable item discovered in the story.');
         }
       }
       if (Array.isArray(meta.relations) && meta.relations.length) {
@@ -6948,6 +6986,11 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
             g.codex.push({ name: rel.npc, role: 'NPC', attitude: rel.attitude, note: rel.note || 'Met during the story.', lastLocation: g.location });
             changes.push(`${rel.npc}: ${rel.attitude}`);
           }
+        }
+      }
+      if (Array.isArray(meta.codexNotes) && meta.codexNotes.length) {
+        for (const cn of meta.codexNotes) {
+          ensureCodexEntry(cn.name, cn.kind, cn.kind === 'place' ? 'Place' : 'Special Item', cn.note);
         }
       }
       if (Array.isArray(meta.npcLocs) && meta.npcLocs.length) {
@@ -7053,6 +7096,28 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           }
         }
       }
+      // Ensure any **highlighted** place names or special items in the AI reply get a Codex entry (clickable!)
+      try {
+        if (!Array.isArray(g.codex)) g.codex = [];
+        const boldTerms = [...cleanBody.matchAll(/\*\*([^*\n]{3,42})\*\*/g)].map(m => m[1].trim());
+        const placeRe = /\b(academy|school|high|temple|shrine|hall|courtyard|plaza|square|market|district|street|alley|bridge|gate|tower|castle|fort|palace|station|village|town|city|forest|woods|mountain|valley|river|lake|harbor|port|dock|tavern|inn|cafe|shop|dojo|arena|stadium|headquarters|hq|clinic|hospital|library|lab|laboratory|vault|ruins|cavern|dungeon|room|office|dorm|building|ward|sector|island|bay|port|guild)\b/i;
+        const itemRe = /\b(blade|sword|katana|dagger|knife|kunai|shuriken|spear|lance|staff|wand|rod|bow|shield|armor|armour|cloak|cape|coat|robe|ring|amulet|pendant|charm|talisman|scroll|tome|grimoire|book|journal|key|map|potion|elixir|vial|crystal|orb|stone|gem|relic|artifact|badge|seal|mask|lantern|compass|flute|box|chest|tool|weapon|gear|cursed object|finger)\b/i;
+        const invNames = new Set((g.inventory || []).map(i => String(i.name || '').toLowerCase()));
+        for (const term of boldTerms) {
+          const tLow = term.toLowerCase();
+          if (g.codex.some(c => c && String(c.name || '').trim().toLowerCase() === tLow)) continue;
+          // Skip if it's already a known character alias/surname
+          if (g.codex.some(c => c && (!c.kind || c.kind === 'character') && String(c.name || '').toLowerCase().includes(tLow))) continue;
+          const isCurrentLoc = g.location && g.location.toLowerCase().includes(tLow);
+          const isInv = invNames.has(tLow) || [...invNames].some(n => n.includes(tLow) && tLow.length >= 4);
+          if (isCurrentLoc || placeRe.test(term)) {
+            g.codex.push({ name: term, kind: 'place', role: 'Place', attitude: 'Location', note: `Notable location seen during the story (around ${g.location}).` });
+          } else if (isInv || itemRe.test(term)) {
+            const invObj = (g.inventory || []).find(i => String(i.name || '').toLowerCase() === tLow || String(i.name || '').toLowerCase().includes(tLow));
+            g.codex.push({ name: term, kind: 'item', role: 'Special Item', attitude: 'Item', note: (invObj && invObj.desc) || `Notable item mentioned at ${g.location}.` });
+          }
+        }
+      } catch (e) {}
       grantActionXPAndProficiency(g, metaChanges, { actionText: lastPlayerText, aiText: cleanBody, rollInfo });
       if (parsedChoices.length) g.aiChoices = parsedChoices;
       if (parsedUtils.length) g.aiUtilityButtons = parsedUtils;
@@ -8352,6 +8417,8 @@ Rules:
       }
       const openPowBtn = document.getElementById('btn-open-power-unlock');
       if (openPowBtn) openPowBtn.disabled = sp <= 0;
+      const nameInput = document.getElementById('stat-name-input');
+      if (nameInput && document.activeElement !== nameInput) nameInput.value = (ch.name && !/^unnamed$/i.test(ch.name)) ? ch.name : '';
       const nickInput = document.getElementById('stat-nickname-input');
       if (nickInput && document.activeElement !== nickInput) nickInput.value = ch.nickname || '';
       const appInput = document.getElementById('stat-appearance-input');
@@ -8930,19 +8997,40 @@ Rules:
         renderCardsTab(body, g);
       } else {
         const wbProfile = getWorldBuildingProfile(g.worldId);
-        body.innerHTML = g.codex.map((c, cIdx) => {
+        const renderCodexCard = (c, cIdx) => {
+          const kind = c.kind || 'character';
+          if (kind === 'place' || kind === 'item') {
+            const badgeCls = kind === 'place'
+              ? 'text-sky-300 bg-sky-500/15 border-sky-500/30'
+              : 'text-amber-300 bg-amber-500/15 border-amber-500/30';
+            const badgeLbl = kind === 'place' ? 'Place' : 'Special Item';
+            return `
+            <div data-codex-card-idx="${cIdx}" class="p-3 rounded-xl bg-void border border-edge space-y-1.5 transition-all">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-white">${escapeHtml(c.name)}</span>
+                <span class="text-[10px] font-medium px-2 py-0.5 rounded-full border ${badgeCls}">${badgeLbl}</span>
+              </div>
+              <p class="text-[11px] text-gray-300 leading-relaxed">${escapeHtml(c.note || '')}</p>
+            </div>`;
+          }
           const d = wbProfile.characters[c.name];
+          const isRomantic = /crush|romantic|dating|partner|lover|soulmate|flirt/i.test(String(c.attitude || ''));
+          const attCls = c.attitude === 'Friendly' || c.attitude === 'Ally' || c.attitude === 'Trusted'
+            ? 'text-emerald-400'
+            : /hostile|enemy/i.test(String(c.attitude || ''))
+              ? 'text-rose-400'
+              : isRomantic ? 'text-pink-400' : 'text-gray-400';
           return `
           <div data-codex-card-idx="${cIdx}" class="p-3 rounded-xl bg-void border border-edge space-y-1.5 transition-all">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold text-white">${escapeHtml(c.name)}</span>
-              <span class="text-[10px] font-medium ${c.attitude === 'Friendly' ? 'text-emerald-400' : c.attitude === 'Hostile' ? 'text-rose-400' : 'text-gray-400'}">${escapeHtml(c.attitude)}</span>
+              <span class="text-[10px] font-medium ${attCls}">${escapeHtml(c.attitude || 'Neutral')}</span>
             </div>
-            <div class="text-[10px] text-amber-300">${escapeHtml(c.role)}</div>
-            <p class="text-[11px] text-gray-300">${escapeHtml(c.note)}</p>
+            <div class="text-[10px] text-amber-300">${escapeHtml(c.role || 'NPC')}${c.lastLocation ? ` <span class="text-gray-500">• ${escapeHtml(c.lastLocation)}</span>` : ''}</div>
+            <p class="text-[11px] text-gray-300">${escapeHtml(c.note || '')}</p>
             <div class="pt-1 flex items-center gap-1.5">
               <span class="text-[10px] text-gray-400 shrink-0">Calls you:</span>
-              <input type="text" maxlength="24" data-npc-nickname-idx="${g.codex.indexOf(c)}" value="${escapeHtml(c.nickname || '')}" placeholder="Your name or nickname..." class="flex-1 min-w-0 px-2 py-0.5 rounded bg-surface/80 border border-edge text-[11px] text-amber-200 placeholder-gray-500 focus:outline-none focus:border-amber-400" />
+              <input type="text" maxlength="24" data-npc-nickname-idx="${cIdx}" value="${escapeHtml(c.nickname || '')}" placeholder="Your name or nickname..." class="flex-1 min-w-0 px-2 py-0.5 rounded bg-surface/80 border border-edge text-[11px] text-amber-200 placeholder-gray-500 focus:outline-none focus:border-amber-400" />
             </div>
             ${d ? `
               <div class="pt-1.5 border-t border-white/[0.06] space-y-1 text-[11px] text-gray-400 leading-relaxed">
@@ -8950,9 +9038,20 @@ Rules:
                 <div><span class="text-amber-300 font-medium">Emotion:</span> ${escapeHtml(d.emotion)}</div>
               </div>
             ` : ''}
-          </div>
-        `;
-        }).join('');
+          </div>`;
+        };
+        const chars = [], places = [], items = [];
+        g.codex.forEach((c, idx) => {
+          if (!c) return;
+          if (c.kind === 'place') places.push({ c, idx });
+          else if (c.kind === 'item') items.push({ c, idx });
+          else chars.push({ c, idx });
+        });
+        const sections = [];
+        if (chars.length) sections.push(`<div class="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-1.5">People (${chars.length})</div><div class="space-y-2.5">${chars.map(x => renderCodexCard(x.c, x.idx)).join('')}</div>`);
+        if (places.length) sections.push(`<div class="text-[10px] font-semibold uppercase tracking-wider text-sky-300/90 mt-4 mb-1.5">Places (${places.length})</div><div class="space-y-2.5">${places.map(x => renderCodexCard(x.c, x.idx)).join('')}</div>`);
+        if (items.length) sections.push(`<div class="text-[10px] font-semibold uppercase tracking-wider text-amber-300/90 mt-4 mb-1.5">Special Items (${items.length})</div><div class="space-y-2.5">${items.map(x => renderCodexCard(x.c, x.idx)).join('')}</div>`);
+        body.innerHTML = sections.join('') || '<p class="text-xs text-gray-500">No Codex entries yet.</p>';
       }
     }
 
@@ -10635,6 +10734,18 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
         clearTimeout(el._t);
         el._t = setTimeout(() => { el.style.opacity = '0'; }, 1200);
       };
+      document.getElementById('stat-name-input')?.addEventListener('change', e => {
+        if (!state.game || !state.game.character) return;
+        const raw = e.target.value.trim();
+        const cleaned = raw ? (cleanPlayerNameCandidate(raw) || raw) : 'Unnamed';
+        state.game.character.name = cleaned;
+        state.game.needsPlayerName = !raw || /^unnamed$/i.test(cleaned);
+        e.target.value = state.game.needsPlayerName ? '' : cleaned;
+        const nameEl = document.getElementById('char-name');
+        if (nameEl) nameEl.textContent = cleaned;
+        saveSession();
+        flashProfileSaved();
+      });
       document.getElementById('stat-nickname-input')?.addEventListener('change', e => {
         if (!state.game || !state.game.character) return;
         state.game.character.nickname = e.target.value.trim();
