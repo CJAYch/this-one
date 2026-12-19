@@ -1851,11 +1851,6 @@
           <div id="cc-origins-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Background Trait</label>
-          <div id="cc-perks-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
-        </div>
-
         <details class="rounded-2xl bg-void/45 border border-white/[0.08] overflow-hidden group">
           <summary class="px-4 py-3 cursor-pointer select-none flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-gray-300 hover:text-white list-none">
             <span>More Options <span class="normal-case font-normal text-gray-500 ml-1">(Appearance, Lineage &amp; Power)</span></span>
@@ -1882,6 +1877,15 @@
             </div>
 
             <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <label for="cc-power-system-select" class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Power System <span class="normal-case text-gray-500 font-normal">(optional — use in any world)</span></label>
+              </div>
+              <select id="cc-power-system-select" class="w-full px-3.5 py-2.5 rounded-xl bg-void/90 border border-white/[0.08] text-sm text-white focus:outline-none focus:border-purple-400">
+              </select>
+              <p id="cc-power-system-desc" class="text-[11px] text-gray-400 mt-1.5 leading-snug">Uses the story's native power system.</p>
+            </div>
+
+            <div>
               <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <label id="cc-affinity-label" class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Magic Affinity / Ability</label>
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -1897,6 +1901,11 @@
                 </div>
               </div>
               <div id="cc-affinities-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
+              <div class="mt-2.5 pt-2.5 border-t border-white/[0.06] space-y-2">
+                <label for="cc-custom-ability-name" class="block text-[10px] font-semibold uppercase tracking-wider text-purple-300">Or Create Your Own Ability <span class="normal-case text-gray-500 font-normal">(custom Quirk, Devil Fruit, Jutsu, Technique...)</span></label>
+                <input id="cc-custom-ability-name" type="text" maxlength="48" placeholder="Ability name (e.g., Gravity Step, Storm-Storm Fruit)..." class="w-full px-3 py-2 rounded-xl bg-void/90 border border-white/[0.08] text-xs text-white placeholder-gray-500 focus:outline-none focus:border-purple-400" />
+                <input id="cc-custom-ability-desc" type="text" maxlength="180" placeholder="Optional: what it does, strengths, or drawbacks..." class="w-full px-3 py-2 rounded-xl bg-void/90 border border-white/[0.08] text-xs text-white placeholder-gray-500 focus:outline-none focus:border-purple-400" />
+              </div>
             </div>
           </div>
         </details>
@@ -5155,44 +5164,420 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
     }
 
     const WORLD_LINEAGES = {
-      shinobi_exams: ['Civilian', 'Uzumaki', 'Uchiha', 'Hyuga', 'Senju', 'Nara', 'Akimichi', 'Aburame', 'Inuzuka', 'Hatake'],
-      jujutsu_kaisen: ['Non-Sorcerer Family', 'Minor Jujutsu House', 'Inumaki-Line Kin', 'Zenin Outcast', 'Kamo Branch', 'Gojo Distant Kin'],
-      one_piece: ['East Blue Islander', 'Fishing Village Kin', 'Merchant Sailor Line', 'Marine Household', 'Fallen Noble', 'Wanderer’s Orphan'],
-      hunter_x_hunter: ['Island Commoner', 'Mountain Guide Kin', 'Merchant Heir', 'City Back-Alley Kid', 'Former Hunter’s Family'],
-      avatar_elements: ['Earth Kingdom Farmer', 'Water Tribe Kin', 'Fire Nation Citizen', 'Air Nomad Descendant', 'Crossroads Traveler', 'Village Scholar'],
-      solo_leveling: ['Ordinary Civilian', 'Hospital Family', 'Working-Class Household', 'Former Guild Clerk', 'Veteran’s Younger Kin'],
-      gravity_falls: ['Summer Tourist', 'Local Town Kid', 'Lumberjack Family', 'Gift Shop Regular', 'Road-Tripper'],
-      arcane: ['Piltover Artisan', 'Undercity Street Kid', 'Bridge Merchant', 'Academy Scholar', 'Noble House Minor'],
-      ben_10: ['Summer Camper', 'Small-Town Kid', 'Plumber Grandchild', 'Science Club Nerd', 'Road-Tripper'],
-      bleach: ['Karakura Student', 'Shrine Family', 'Spiritual Sensitive', 'Clinic Household', 'Quiet Transfer Student'],
-      frieren: ['Village Orphan', 'Human Apprentice', 'Dwarven Kin', 'Long-Lived Elf', 'Traveling Merchant Kid'],
-      dragon_ball: ['Mountain Hermit Kid', 'Village Fighter', 'City Tournament Hopeful', 'Traveling Nomad', 'Capsule Tech Family'],
-      adventure_time: ['Grassland Nomad', 'Candy Kingdom Citizen', 'Wizard School Dropout', 'Forest Wanderer', 'Tree Fort Guest'],
-      fma_brotherhood: ['Resembool Villager', 'Central City Student', 'Automail Family', 'Ishvalan Refugee', 'Border Soldier Kin'],
-      edgerunners: ['Santo Domingo Kid', 'Watson Street Runner', 'Corpo Dropout', 'Nomad Outcast', 'Ripperdoc Apprentice'],
-      chainsaw_man: ['Orphaned Recruit', 'Rural Transfer', 'Former Delinquent', 'Public Safety Desk Kin', 'Debt-Bound Survivor'],
-      vinland_saga: ['Icelandic Farmer', 'Trader’s Child', 'Fjord Fisherman', 'Exiled Warrior’s Kin', 'Coastal Blacksmith'],
-      death_note: ['Top-Rank Student', 'Quiet Transfer', 'Police Family', 'Late-Night Cram Student', 'Investigative Hobbyist'],
-      high_school_sim: ['Local Family', 'Transfer Student', 'Scholarship Kid', 'Athlete Household', 'Artist Family'],
-      real_life_sim: ['Small-Town Mover', 'City Native', 'Fresh Graduate', 'Career Switcher', 'Working Student'],
-      bottom_climb_sim: ['Fosters / Solo', 'Struggling Household', 'Out-of-Town Arrival', 'Second-Chance Kid', 'Working-Class Block'],
-      sports_academy_sim: ['Walk-On Hopeful', 'Regional Standout', 'Sports Family', 'Scholarship Recruit', 'Late Bloomer'],
-      black_clover: ['Peasant', 'Commoner', 'Fallen Noble', 'Royal House', 'Witch Forest Exile', 'Elf-Touched'],
-      crimson_train: ['Charcoal Family', 'Mountain Hunter', 'Wisteria Line', 'Former Samurai House', 'Swordsmith Village', 'Sun-Blessed Kin'],
-      walled_scouts: ['Wall Rose Commoner', 'Shiganshina Refugee', 'Outer Farm Family', 'Garrison Lineage', 'Ackerman Bloodline', 'Eldian Noble'],
-      my_hero_academia: ['Quirkless-Line Family', 'Civilian Household', 'Sidekick Family', 'Rescue Dynasty', 'Pro Hero Legacy'],
-      shadow_slave: ['Outskirts Rat', 'Slum Survivor', 'Merchant Kin', 'Awakened Minor Clan', 'Great Legacy House'],
-      my_vampire_system: ['Orphaned Recruit', 'Working-Class Family', 'Minor Ability House', 'Military Dynasty', 'Original-Line Descendant'],
-      grim_reaper_anomaly: ['Fortress Commoner', 'Scavenger Kin', 'Border Guard Line', 'Fallen Guild Heir'],
-      ironfang_company: ['Burned Village Peasant', "Miller's Child", "Former Soldier's Kin", 'Traveling Peddler'],
-      ironbound_guild: ['Village Farmhand', 'Tavern Orphan', "Blacksmith's Kin", 'Fallen Baronet', 'Guild Legacy'],
-      neon_noir: ['Gutter Kid', 'Doc-Tech Family', 'Corpo Dropout', 'Syndicate Bloodline'],
-      ashen_citadel: ['Ash-Bound Serf', 'Border Watchman', 'Fallen Squire', 'Eclipse-Marked Noble'],
-      default: ['Ordinary Commoner', 'Wandering Kin', 'Disgraced House', 'Old Bloodline', 'Guild Orphan']
+      shinobi_exams: ['Civilian', 'Uzumaki', 'Uchiha', 'Hyuga', 'Senju', 'Nara', 'Akimichi', 'Aburame', 'Inuzuka', 'Hatake', 'Sarutobi', 'Yamanaka', 'Hozuki', 'Kaguya Clan', 'Kurama Clan', 'Namikaze', 'Otsutsuki Descendant'],
+      jujutsu_kaisen: ['Non-Sorcerer Family', 'Minor Jujutsu House', 'Gojo Clan (Six Eyes Latent)', 'Zenin Clan', 'Kamo Clan', 'Inumaki Clan', 'Fushiguro Kin', 'Heavenly Restricted', 'Cursed Womb Descendant'],
+      one_piece: ['East Blue Islander', 'Fishing Village Kin', 'Merchant Sailor Line', 'Marine Household', 'Fallen Noble', 'D. Clan', 'Fish-Man Heritage', 'Mink Tribe', 'Lunarian Bloodline', 'Giant Kin', 'Kozuki Clan', 'Germa-Enhanced'],
+      hunter_x_hunter: ['Island Commoner', 'Mountain Guide Kin', 'Merchant Heir', 'Meteor City Survivor', 'Former Hunter’s Family', 'Zoldyck Bloodline', 'Kurta Clan', 'Freecss Bloodline', 'Netero Disciple Line'],
+      avatar_elements: ['Earth Kingdom Farmer', 'Southern Water Tribe', 'Northern Water Tribe', 'Fire Nation Citizen', 'Fire Nation Royal', 'Air Nomad Descendant', 'Beifong House', 'Kyoshi Island', 'Sandbender Tribe', 'Foggy Swamp Tribe'],
+      solo_leveling: ['Ordinary Civilian', 'Hospital Family', 'Working-Class Household', 'Former Guild Clerk', 'Veteran’s Younger Kin', 'Shadow-Touched', 'Ruler’s Vessel', 'National-Level Lineage', 'Hunter Association Legacy'],
+      gravity_falls: ['Summer Tourist', 'Local Town Kid', 'Lumberjack Family', 'Gift Shop Regular', 'Road-Tripper', 'Pines-Line Tinkerer', 'Northwest Heir'],
+      arcane: ['Piltover Artisan', 'Undercity Street Kid', 'Bridge Merchant', 'Academy Scholar', 'Kiramman House', 'Talis House', 'Medarda Bloodline', 'Chem-Baron Heir', 'Yordle-Touched'],
+      ben_10: ['Summer Camper', 'Small-Town Kid', 'Plumber Legacy', 'Science Club Nerd', 'Anodite Heritage', 'Osmosian Bloodline', 'Galvan-Taught'],
+      bleach: ['Karakura Student', 'Shrine Family', 'Spiritual Sensitive', 'Clinic Household', 'Shiba Clan', 'Kuchiki Clan', 'Shihoin Clan', 'Quincy Bloodline', 'Fullbringer', 'Visored-Touched'],
+      frieren: ['Village Orphan', 'Human Apprentice', 'Dwarven Kin', 'Long-Lived Elf', 'Traveling Merchant Kid', 'Hero’s Descendant', 'Imperial Mage House', 'Northern Warrior Clan'],
+      dragon_ball: ['Mountain Hermit Kid', 'Village Fighter', 'City Tournament Hopeful', 'Capsule Tech Family', 'Saiyan', 'Half-Saiyan', 'Namekian', 'Earthling Prodigy', 'Frost Demon Kin', 'Android-Modified', 'Majin-Touched'],
+      adventure_time: ['Grassland Nomad', 'Candy Kingdom Citizen', 'Wizard School Dropout', 'Forest Wanderer', 'Tree Fort Guest', 'Fire Kingdom Kin', 'Vampire-Touched', 'Rainicorn Descendant'],
+      fma_brotherhood: ['Resembool Villager', 'Central City Student', 'Automail Prodigy', 'Ishvalan Survivor', 'Border Soldier Kin', 'Amestrian Noble', 'Xingese Royal Clan', 'Xerxes Descendant'],
+      edgerunners: ['Santo Domingo Kid', 'Watson Street Runner', 'Corpo Dropout', 'Aldecaldo Nomad', 'Ripperdoc Apprentice', 'Arasaka Defector', 'Militech Line', 'Netrunner Dynasty'],
+      chainsaw_man: ['Orphaned Recruit', 'Rural Transfer', 'Former Delinquent', 'Public Safety Desk Kin', 'Debt-Bound Survivor', 'Devil Hybrid', 'Fiend-Touched', 'Contract Heir', 'Kishibe-Line Veteran'],
+      vinland_saga: ['Icelandic Farmer', 'Trader’s Child', 'Fjord Fisherman', 'Exiled Warrior’s Kin', 'Coastal Blacksmith', 'Jomsviking Bloodline', 'Norse Noble House'],
+      death_note: ['Top-Rank Student', 'Quiet Transfer', 'Police Family', 'Late-Night Cram Student', 'Investigative Hobbyist', 'Wammy’s House'],
+      high_school_sim: ['Local Family', 'Transfer Student', 'Scholarship Kid', 'Athlete Household', 'Artist Family', 'Old-Money Family'],
+      real_life_sim: ['Small-Town Mover', 'City Native', 'Fresh Graduate', 'Career Switcher', 'Working Student', 'Entrepreneur Family'],
+      bottom_climb_sim: ['Fosters / Solo', 'Struggling Household', 'Out-of-Town Arrival', 'Second-Chance Kid', 'Working-Class Block', 'Self-Made Hustler'],
+      sports_academy_sim: ['Walk-On Hopeful', 'Regional Standout', 'Sports Family', 'Scholarship Recruit', 'Late Bloomer', 'Pro Athlete Legacy'],
+      black_clover: ['Peasant', 'Commoner', 'Fallen Noble', 'Royal House', 'Silva House', 'Vermillion House', 'Grinberryall', 'Witch Forest Exile', 'Elf-Touched', 'Devil-Touched'],
+      crimson_train: ['Charcoal Family', 'Mountain Hunter', 'Wisteria Line', 'Former Samurai House', 'Swordsmith Village', 'Sun-Blessed Kin', 'Kamado Line', 'Rengoku Line', 'Tokito Line (Mist)', 'Ubuyashiki Bloodline'],
+      walled_scouts: ['Wall Rose Commoner', 'Shiganshina Refugee', 'Outer Farm Family', 'Garrison Lineage', 'Ackerman Bloodline', 'Royal Eldian (Fritz/Reiss)', 'Tybur House', 'Marleyan Warrior Line', 'Azumabito Clan'],
+      my_hero_academia: ['Quirkless-Line Family', 'Civilian Household', 'Sidekick Family', 'Rescue Dynasty', 'Pro Hero Legacy', 'Todoroki House', 'Iida Lineage', 'Dual-Quirk Bloodline', 'Mutant-Quirk Clan'],
+      shadow_slave: ['Outskirts Rat', 'Slum Survivor', 'Merchant Kin', 'Awakened Minor Clan', 'Great Legacy House', 'Valor Clan', 'Song Clan', 'Nightwalker Line', 'Immortal Flame', 'Dreamspawn'],
+      my_vampire_system: ['Orphaned Recruit', 'Working-Class Family', 'Minor Ability House', 'Military Dynasty', 'Original-Line Descendant', 'First Family', 'Second Family', 'Tenth Family', 'Dalki-Touched'],
+      grim_reaper_anomaly: ['Fortress Commoner', 'Scavenger Kin', 'Border Guard Line', 'Fallen Guild Heir', 'Reaper-Marked', 'Old Vault Bloodline'],
+      ironfang_company: ['Burned Village Peasant', "Miller's Child", "Former Soldier's Kin", 'Traveling Peddler', 'Ironfang Veteran Line', 'Borderland Noble'],
+      ironbound_guild: ['Village Farmhand', 'Tavern Orphan', "Blacksmith's Kin", 'Fallen Baronet', 'Guild Legacy', 'Runesmith Line', 'Wyrm-Touched'],
+      neon_noir: ['Gutter Kid', 'Doc-Tech Family', 'Corpo Dropout', 'Syndicate Bloodline', 'Chrome-Born', 'Fixer Legacy'],
+      ashen_citadel: ['Ash-Bound Serf', 'Border Watchman', 'Fallen Squire', 'Eclipse-Marked Noble', 'Cinder-Born', 'Citadel Bloodline'],
+      default: ['Ordinary Commoner', 'Wandering Kin', 'Disgraced House', 'Old Bloodline', 'Guild Orphan', 'Merchant Heir', 'Noble Scion']
     };
+
+    const POWER_SYSTEMS = [
+      { id: 'default', name: 'World Default', source: 'Native', energy: '', desc: "Uses the story's native power system." },
+      { id: 'chakra', name: 'Chakra & Jutsu', source: 'Naruto', energy: 'Chakra', desc: 'Mold chakra with hand signs for Ninjutsu, Genjutsu, Taijutsu, and Elemental Releases.' },
+      { id: 'cursed_energy', name: 'Jujutsu Sorcery', source: 'Jujutsu Kaisen', energy: 'Cursed Energy', desc: 'Channel cursed energy into Innate Techniques, Binding Vows, Black Flash, and Domain Expansion.' },
+      { id: 'devil_fruit', name: 'Devil Fruit', source: 'One Piece', energy: 'Stamina', desc: 'Wield a unique Paramecia, Zoan, or Logia power (with seawater weakness).' },
+      { id: 'haki', name: 'Haki', source: 'One Piece', energy: 'Haki', desc: 'Awaken Observation, Armament, and Conqueror’s willpower.' },
+      { id: 'devil_fruit_haki', name: 'Devil Fruit & Haki', source: 'One Piece', energy: 'Haki', desc: 'Combine a Devil Fruit ability with Observation, Armament, and Conqueror’s Haki.' },
+      { id: 'nen', name: 'Nen', source: 'Hunter x Hunter', energy: 'Aura', desc: 'Master Ten, Zetsu, Ren, and Hatsu tailored to your Nen category.' },
+      { id: 'breathing', name: 'Breathing Forms', source: 'Demon Slayer', energy: 'Breath', desc: 'Use Total Concentration Breathing and elemental sword styles.' },
+      { id: 'reiatsu', name: 'Zanpakuto & Spiritual Pressure', source: 'Bleach', energy: 'Reiatsu', desc: 'Project Reiatsu, Flash Step, Kido, Shikai, and Bankai.' },
+      { id: 'ki', name: 'Ki Manipulation', source: 'Dragon Ball', energy: 'Ki', desc: 'Sense life energy, fly, fire energy blasts, and unlock transformations.' },
+      { id: 'bending', name: 'Elemental Bending', source: 'Avatar', energy: 'Chi', desc: 'Command Water, Earth, Fire, or Air through disciplined martial forms.' },
+      { id: 'grimoire_magic', name: 'Grimoire Magic', source: 'Black Clover', energy: 'Mana', desc: 'Cast attributed spells amplified by a personal grimoire.' },
+      { id: 'quirk', name: 'Quirk', source: 'My Hero Academia', energy: 'Stamina', desc: 'Wield an inherited biological superpower with real physical limits.' },
+      { id: 'alchemy', name: 'Alchemy', source: 'Fullmetal Alchemist', energy: 'Alchemical Focus', desc: 'Use transmutation circles bound by the law of Equivalent Exchange.' },
+      { id: 'shadow_system', name: 'Shadow Monarch System', source: 'Solo Leveling', energy: 'Mana', desc: 'Receive leveling quests, stat rewards, and Shadow Extraction potential.' },
+      { id: 'devil_contracts', name: 'Devil Contracts', source: 'Chainsaw Man', energy: 'Blood / Focus', desc: 'Strike high-stakes contracts with devils or wield hybrid powers.' },
+      { id: 'hextech', name: 'Hextech & Shimmer', source: 'Arcane', energy: 'Arcane Charge', desc: 'Combine crystalline arcane machinery or volatile chemical boosts.' },
+      { id: 'cyberware', name: 'Cyberware & Netrunning', source: 'Edgerunners', energy: 'RAM / Load', desc: 'Install chrome implants, Sandevistan speed, and quickhacks.' },
+      { id: 'omnitrix', name: 'Omnitrix / Alien Tech', source: 'Ben 10', energy: 'Charge', desc: 'Transform into alien species or use galactic Plumber tech.' },
+      { id: 'aspect', name: 'Nightmare Aspect', source: 'Shadow Slave', energy: 'Soul Essence', desc: 'Awaken a unique Aspect, Flaw, and Memory armaments.' },
+      { id: 'vampire_blood', name: 'Blood / Vampire System', source: 'My Vampire System', energy: 'Blood Energy', desc: 'Use Blood Aura, evolving vampiric skills, and nocturnal strength.' },
+      { id: 'mana_magic', name: 'Ancient Mana Magic', source: 'Frieren', energy: 'Mana', desc: 'Study disciplined spellcraft, mana suppression, and ancient magic.' }
+    ];
+
+    function getPowerSystemById(id) {
+      if (!id || id === 'default') return POWER_SYSTEMS[0];
+      return POWER_SYSTEMS.find(p => p.id === id) || POWER_SYSTEMS[0];
+    }
+
+    const POWER_SYSTEM_AFFINITY_MAP = {
+      chakra: 'shinobi_exams',
+      cursed_energy: 'jujutsu_kaisen',
+      nen: 'hunter_x_hunter',
+      breathing: 'crimson_train',
+      reiatsu: 'bleach',
+      ki: 'dragon_ball',
+      bending: 'avatar_elements',
+      grimoire_magic: 'black_clover',
+      quirk: 'my_hero_academia',
+      alchemy: 'fma_brotherhood',
+      shadow_system: 'solo_leveling',
+      devil_contracts: 'chainsaw_man',
+      hextech: 'arcane',
+      cyberware: 'edgerunners',
+      omnitrix: 'ben_10',
+      aspect: 'shadow_slave',
+      vampire_blood: 'my_vampire_system',
+      mana_magic: 'frieren'
+    };
+
+    const EXTRA_POWER_AFFINITIES = {
+      devil_fruit: {
+        label: 'Devil Fruit',
+        list: [
+          'Gum-Gum (Rubber)', 'Flame-Flame (Fire)', 'Op-Op (Room)', 'Tremor-Tremor (Quake)',
+          'Light-Light (Laser)', 'Dark-Dark (Void)', 'Ice-Ice (Frost)', 'Magma-Magma (Lava)',
+          'Rumble-Rumble (Lightning)', 'Sand-Sand (Desert)', 'Smoke-Smoke (Mist)', 'String-String (Puppet)',
+          'Soul-Soul (Soul)', 'Mochi-Mochi (Mochi)', 'Barrier-Barrier (Wall)', 'Flower-Flower (Bloom)',
+          'Bird-Bird: Phoenix', 'Fish-Fish: Azure Dragon', 'Human-Human: Buddha', 'Chop-Chop (Split)',
+          'Float-Float (Gravity)', 'Press-Press (Gravity)', 'Shadow-Shadow (Shade)', 'Hormone-Hormone'
+        ]
+      },
+      haki: {
+        label: 'Haki Specialization',
+        list: [
+          'Observation Haki', 'Armament Haki', 'Conqueror’s Haki (Latent)',
+          'Observation + Armament', 'Future Sight Potential', 'Ryuo (Advanced Armament)',
+          'Conqueror’s Coating (Latent)'
+        ]
+      },
+      devil_fruit_haki: {
+        label: 'Devil Fruit (with Haki Potential)',
+        list: [
+          'Gum-Gum (Rubber)', 'Flame-Flame (Fire)', 'Op-Op (Room)', 'Tremor-Tremor (Quake)',
+          'Light-Light (Laser)', 'Dark-Dark (Void)', 'Ice-Ice (Frost)', 'Rumble-Rumble (Lightning)',
+          'String-String (Puppet)', 'Mochi-Mochi (Mochi)', 'Bird-Bird: Phoenix', 'Fish-Fish: Azure Dragon',
+          'Barrier-Barrier (Wall)', 'Shadow-Shadow (Shade)', 'Press-Press (Gravity)', 'Armament + Observation Only'
+        ]
+      }
+    };
+
+    function getActiveAffinitiesForCreator(worldId, powerSystemId = 'default') {
+      if (powerSystemId && powerSystemId !== 'default') {
+        if (EXTRA_POWER_AFFINITIES[powerSystemId]) return EXTRA_POWER_AFFINITIES[powerSystemId];
+        const mappedWorld = POWER_SYSTEM_AFFINITY_MAP[powerSystemId];
+        if (mappedWorld && WORLD_AFFINITIES[mappedWorld]) return WORLD_AFFINITIES[mappedWorld];
+      }
+      return getAffinitiesForWorld(worldId);
+    }
+
+    function populatePowerSystemSelect(selectedId = 'default') {
+      const sel = document.getElementById('cc-power-system-select');
+      const descEl = document.getElementById('cc-power-system-desc');
+      if (!sel) return;
+      sel.innerHTML = POWER_SYSTEMS.map(ps =>
+        `<option value="${ps.id}">${ps.name}${ps.id !== 'default' ? ` (${ps.source})` : ' (Native to Story)'}</option>`
+      ).join('');
+      sel.value = selectedId || 'default';
+      if (descEl) {
+        const cur = getPowerSystemById(sel.value);
+        descEl.textContent = cur.desc;
+      }
+    }
 
     function getLineagesForWorld(worldId) {
       return WORLD_LINEAGES[worldId] || WORLD_LINEAGES.default;
+    }
+
+    const LINEAGE_TRAITS = {
+      // Naruto (shinobi_exams)
+      'civilian': { attrs: { charm: 1 }, desc: 'Civilian Roots — No clan spotlight, adaptable and easy to underestimate.' },
+      'uzumaki': { maxEnergy: 45, maxHp: 15, desc: 'Uzumaki Vitality — Vastly larger chakra reserves, stubborn endurance, and strong life force.' },
+      'uchiha': { attrs: { cunning: 2, lore: 1 }, ability: 'Sharingan (Latent)', desc: 'Uchiha Bloodline — Latent Sharingan eyes offering keen kinetic perception, tracking, and genjutsu potential.' },
+      'hyuga': { attrs: { cunning: 2, might: 1 }, ability: 'Byakugan (Latent)', desc: 'Hyuga Bloodline — Latent Byakugan granting near-360° sight and chakra pathway insight.' },
+      'senju': { maxHp: 25, maxEnergy: 25, attrs: { might: 1 }, desc: 'Senju Vitality — Exceptional physical durability, stamina, and balanced chakra reserves.' },
+      'nara': { attrs: { lore: 2, cunning: 1 }, desc: 'Nara Intellect — Natural strategic thinking and affinity for shadow techniques.' },
+      'akimichi': { maxHp: 30, attrs: { might: 2 }, desc: 'Akimichi Frame — Great raw strength and calorie-to-chakra reserves.' },
+      'aburame': { maxEnergy: 15, attrs: { lore: 2 }, desc: 'Aburame Host — Calm tactical mind and natural bond with chakra-feeding insects.' },
+      'inuzuka': { maxHp: 10, attrs: { might: 1, cunning: 1 }, desc: 'Inuzuka Instinct — Sharp senses, fierce speed, and keen tracking.' },
+      'hatake': { attrs: { might: 1, cunning: 1, lore: 1 }, desc: 'Hatake Prodigy — Crisp battle instincts, quick reflexes, and fast technique grasp.' },
+      'sarutobi': { maxEnergy: 20, attrs: { might: 1, lore: 1 }, desc: 'Sarutobi Heritage — Strong chakra control, elemental versatility, and respected leadership name.' },
+      'yamanaka': { maxEnergy: 15, attrs: { lore: 2, charm: 1 }, desc: 'Yamanaka Mind — Sharp spiritual sensitivity and natural talent for mind-linking arts.' },
+      'hozuki': { maxEnergy: 20, attrs: { cunning: 2 }, desc: 'Hozuki Body — Fluid evasion instincts and natural water-release compatibility.' },
+      'kaguya clan': { maxHp: 25, attrs: { might: 3 }, ability: 'Dead Bone Pulse (Latent)', desc: 'Kaguya Bloodline — Ferocious close-combat drive and dense bone-based kekkei genkai potential.' },
+      'kurama clan': { maxEnergy: 20, attrs: { lore: 2 }, desc: 'Kurama Bloodline — Rare inherited aptitude for powerful sensory illusions.' },
+      'namikaze': { maxEnergy: 15, attrs: { cunning: 2, lore: 1 }, desc: 'Namikaze Flash — Blistering reflexes and natural spatial-seal curiosity.' },
+      'otsutsuki descendant': { maxEnergy: 50, maxHp: 20, attrs: { lore: 2 }, desc: 'Otsutsuki Remnant — Ancient, overwhelming chakra density and rare latent dojutsu potential.' },
+      // Jujutsu Kaisen
+      'non-sorcerer family': { attrs: { charm: 1 }, desc: 'Non-Sorcerer Roots — Unburdened by clan politics and grounded among ordinary people.' },
+      'minor jujutsu house': { maxEnergy: 10, attrs: { lore: 1 }, desc: 'Minor Sorcerer House — Basic grounding in cursed energy theory and jujutsu customs.' },
+      'gojo clan (six eyes latent)': { maxEnergy: 40, attrs: { lore: 2, cunning: 1 }, ability: 'Six Eyes (Latent)', desc: 'Gojo Clan — Vast cursed energy efficiency and razor-sharp cursed perception.' },
+      'gojo distant kin': { maxEnergy: 30, attrs: { lore: 2 }, desc: 'Gojo Bloodline — Rare cursed energy efficiency and heightened sensory potential.' },
+      'zenin clan': { maxEnergy: 15, attrs: { might: 2, cunning: 1 }, desc: 'Zenin Clan — Prestigious martial sorcery training and relentless clan expectations.' },
+      'zenin outcast': { attrs: { might: 2, cunning: 1 }, desc: 'Zenin Body — Hardened physical conditioning and fierce grit despite clan friction.' },
+      'kamo clan': { maxEnergy: 25, attrs: { might: 1, lore: 1 }, desc: 'Kamo Clan — Traditional sorcery authority and affinity for Blood Manipulation heritage.' },
+      'kamo branch': { maxEnergy: 20, attrs: { might: 1, lore: 1 }, desc: 'Kamo Lineage — Affinity for Blood Manipulation heritage and traditional sorcery.' },
+      'inumaki clan': { maxEnergy: 20, attrs: { lore: 2, charm: 1 }, ability: 'Cursed Speech (Latent)', desc: 'Inumaki Clan — Echoing cursed-speech resonance and disciplined vocal restraint.' },
+      'inumaki-line kin': { maxEnergy: 15, attrs: { charm: 1, lore: 1 }, desc: 'Inumaki Lineage — Cursed-speech resonance and disciplined vocal control.' },
+      'fushiguro kin': { maxEnergy: 20, attrs: { cunning: 2 }, desc: 'Fushiguro Line — Cool tactical composure and shadow-technique heritage.' },
+      'heavenly restricted': { maxHp: 40, maxEnergy: -25, attrs: { might: 4, cunning: 3 }, desc: 'Heavenly Restriction — Near-zero cursed energy traded for monstrous physical strength, speed, and senses.' },
+      'cursed womb descendant': { maxHp: 20, maxEnergy: 30, attrs: { might: 2 }, desc: 'Cursed Womb Blood — Unsettling hybrid stamina and raw cursed energy resilience.' },
+      // One Piece
+      'east blue islander': { attrs: { charm: 1 }, desc: 'East Blue Spirit — Stubborn optimism and grit honed far from the Grand Line.' },
+      'fishing village kin': { maxHp: 10, attrs: { cunning: 1 }, desc: 'Sea-Born Balance — Steady footing on rolling decks and weather intuition.' },
+      'merchant sailor line': { attrs: { charm: 1, lore: 1 }, desc: 'Merchant Sailor — Savvy with tides, trade routes, and harbor bargaining.' },
+      'marine household': { attrs: { might: 1, lore: 1 }, desc: 'Marine Upbringing — Raised with discipline, chain of command, and justice codes.' },
+      'fallen noble': { attrs: { charm: 2 }, desc: 'Fallen Noble — Refined manners paired with a complicated, infamous family name.' },
+      'd. clan': { maxHp: 20, attrs: { might: 2, charm: 1 }, desc: 'Will of D. — Unbreakable willpower, fearless grin in danger, and magnetic presence.' },
+      'fish-man heritage': { maxHp: 25, attrs: { might: 3 }, desc: 'Fish-Man Body — Immense natural strength and seamless agility underwater.' },
+      'mink tribe': { maxEnergy: 15, attrs: { cunning: 2, might: 1 }, ability: 'Electro (Latent)', desc: 'Mink Heritage — Wild agility, keen instincts, and latent static-charge potential.' },
+      'lunarian bloodline': { maxHp: 30, attrs: { might: 2, lore: 1 }, desc: 'Lunarian Heritage — Extraordinary durability and dormant flame-linked resilience.' },
+      'giant kin': { maxHp: 45, attrs: { might: 3 }, desc: 'Giant Bloodline — Towering frame, heavy endurance, and booming presence.' },
+      'kozuki clan': { attrs: { might: 1, lore: 2 }, desc: 'Kozuki Lineage — Warrior honor and ancestral ties to ancient stonework and blades.' },
+      'germa-enhanced': { maxHp: 25, attrs: { might: 2, cunning: 1 }, desc: 'Germa Exoskeleton — Unnaturally tough body, rapid recovery, and cold precision.' },
+      // Hunter x Hunter
+      'island commoner': { maxHp: 10, attrs: { cunning: 1 }, desc: 'Island Roots — Nimble, resourceful, and sharp around nature.' },
+      'mountain guide kin': { maxHp: 15, attrs: { cunning: 1 }, desc: 'Mountain Endurance — High stamina and keen trail-reading eyes.' },
+      'merchant heir': { attrs: { charm: 2 }, desc: 'Merchant Heir — Quick with appraisals, leverage, and favors.' },
+      'meteor city survivor': { maxHp: 15, attrs: { cunning: 2 }, desc: 'Meteor City — Ruthless street survival and sharp danger sense.' },
+      'former hunter’s family': { maxEnergy: 15, attrs: { lore: 1, cunning: 1 }, desc: 'Hunter Legacy — Early stories of Nen, licenses, and uncharted wilds.' },
+      'zoldyck bloodline': { maxHp: 20, attrs: { cunning: 3, might: 2 }, desc: 'Zoldyck Assassin Line — Poison resistance, silent footwork, and chilling composure.' },
+      'kurta clan': { maxEnergy: 25, attrs: { cunning: 2, charm: 1 }, ability: 'Scarlet Eyes (Latent)', desc: 'Kurta Bloodline — Intense emotional strength that awakens surging aura under duress.' },
+      'freecss bloodline': { maxEnergy: 20, attrs: { might: 2, cunning: 1 }, desc: 'Freecss Instinct — Uncanny wild intuition, stamina, and fearless curiosity.' },
+      'netero disciple line': { maxEnergy: 20, attrs: { might: 2, lore: 1 }, desc: 'Shingen-ryu Lineage — Disciplined stance, breathing poise, and martial focus.' },
+      // Avatar
+      'earth kingdom farmer': { maxHp: 15, attrs: { might: 1 }, desc: 'Earth Roots — Grounded stance, steady patience, and hard-working endurance.' },
+      'southern water tribe': { maxHp: 10, attrs: { might: 1, cunning: 1 }, desc: 'Southern Tribe — Resilient cold-weather grit and close-knit loyalty.' },
+      'northern water tribe': { maxEnergy: 15, attrs: { lore: 1, charm: 1 }, desc: 'Northern Tribe — Traditional discipline, spiritual respect, and formal poise.' },
+      'fire nation citizen': { attrs: { might: 1, charm: 1 }, desc: 'Fire Nation Drive — Ambitious, fierce spirit, and structured schooling.' },
+      'fire nation royal': { maxEnergy: 25, attrs: { might: 1, charm: 2 }, desc: 'Fire Nation Royal — High-level bending training expectations and heavy political weight.' },
+      'air nomad descendant': { maxEnergy: 20, attrs: { cunning: 2, lore: 1 }, desc: 'Air Nomad Spirit — Light footwork, calm breathing, and evasion grace.' },
+      'beifong house': { maxHp: 15, attrs: { might: 2, lore: 1 }, desc: 'Beifong Lineage — Prestigious Earth Kingdom house famed for unyielding stance and seismic sense potential.' },
+      'kyoshi island': { attrs: { cunning: 2, charm: 1 }, desc: 'Kyoshi Heritage — Agile defensive technique and fan-fighting balance.' },
+      'sandbender tribe': { attrs: { cunning: 2 }, desc: 'Sandbender Kin — Desert endurance and sharp shifting-terrain instincts.' },
+      'foggy swamp tribe': { maxHp: 15, attrs: { lore: 1, cunning: 1 }, desc: 'Swamp Kin — Deep instinct for living currents, vines, and wilderness survival.' },
+      // Solo Leveling
+      'ordinary civilian': { attrs: { charm: 1 }, desc: 'Ordinary Background — Unnoticed by guilds until your awakening turns heads.' },
+      'hospital family': { maxHp: 15, attrs: { lore: 1 }, desc: 'Medical Household — Calm under injury and quick with emergency care.' },
+      'working-class household': { maxHp: 10, attrs: { might: 1 }, desc: 'Working-Class Grit — Relentless stamina and zero fear of hard raids.' },
+      'former guild clerk': { attrs: { lore: 2 }, desc: 'Guild Insight — Knows gate rankings, contracts, and monster-core pricing.' },
+      'veteran’s younger kin': { attrs: { might: 1, cunning: 1 }, desc: 'Veteran Heritage — Raised hearing real dungeon survival tactics.' },
+      'shadow-touched': { maxEnergy: 35, attrs: { cunning: 2, lore: 1 }, desc: 'Shadow-Touched — Faint resonance with deathly mana and eerie stealth presence.' },
+      'ruler’s vessel': { maxEnergy: 30, maxHp: 20, attrs: { might: 2, lore: 1 }, desc: 'Vessel of Light — Rare compatibility with celestial mana and commanding aura.' },
+      'national-level lineage': { maxHp: 20, maxEnergy: 20, attrs: { might: 2 }, desc: 'National-Level Legacy — Elite conditioning and instant guild scrutiny.' },
+      'hunter association legacy': { attrs: { charm: 2, lore: 1 }, desc: 'Association Ties — Trusted name among examiners and gate administrators.' },
+      // Bleach
+      'karakura student': { attrs: { charm: 1 }, desc: 'Karakura Roots — Street-smart student life close to spiritual anomalies.' },
+      'shrine family': { maxEnergy: 20, attrs: { lore: 1 }, desc: 'Shrine Lineage — Raised around spiritual wards, purification rites, and calm focus.' },
+      'spiritual sensitive': { maxEnergy: 20, attrs: { lore: 1 }, desc: 'Spiritual Heritage — Sharp sixth sense for spiritual pressure and unseen threats.' },
+      'clinic household': { maxHp: 15, attrs: { lore: 1 }, desc: 'Clinic Roots — Steady hands, trauma knowledge, and quick triage.' },
+      'shiba clan': { maxEnergy: 30, attrs: { might: 2 }, desc: 'Shiba Clan — Wild spiritual pressure, fierce loyalty, and explosive grit.' },
+      'kuchiki clan': { maxEnergy: 25, attrs: { lore: 2, charm: 1 }, desc: 'Kuchiki House — Noble composure, Kido precision, and heavy Soul Society prestige.' },
+      'shihoin clan': { maxEnergy: 20, attrs: { cunning: 3 }, desc: 'Shihoin Clan — Natural Flash Step agility and fearless speed.' },
+      'quincy bloodline': { maxEnergy: 25, attrs: { cunning: 1, lore: 1 }, desc: 'Quincy Bloodline — Natural instinct for gathering ambient spirit particles.' },
+      'fullbringer': { maxEnergy: 20, attrs: { cunning: 2 }, desc: 'Fullbring Spark — Faint ability to pull hidden souls out of cherished objects.' },
+      'visored-touched': { maxEnergy: 25, maxHp: 15, attrs: { might: 2 }, desc: 'Hollow-Touched — Volatile inner mask pressure granting bursts of raw power.' },
+      // Dragon Ball
+      'mountain hermit kid': { maxHp: 15, attrs: { might: 1 }, desc: 'Wild Upbringing — Tough body, boundless appetite, and fierce survival reflexes.' },
+      'village fighter': { maxHp: 10, attrs: { might: 1 }, desc: 'Village Champ — Eager challenger with solid street-sparring instinct.' },
+      'city tournament hopeful': { attrs: { cunning: 1, charm: 1 }, desc: 'Tournament Ready — Crowd poise and disciplined ring footwork.' },
+      'capsule tech family': { attrs: { lore: 2 }, desc: 'Tech Family — Handy with gravity gear, scouters, and gadgets.' },
+      'saiyan': { maxHp: 25, maxEnergy: 25, attrs: { might: 3 }, ability: 'Zenkai Drive', desc: 'Saiyan Bloodline — Warrior instincts, massive ki ceiling, and surging growth after fierce battles.' },
+      'half-saiyan': { maxEnergy: 30, maxHp: 15, attrs: { might: 2, lore: 1 }, desc: 'Half-Saiyan Potential — Explosive emotional ki spikes and rapid learning speed.' },
+      'namekian': { maxHp: 25, maxEnergy: 20, attrs: { lore: 2 }, desc: 'Namekian Heritage — Calm regeneration potential, sharp hearing, and spiritual poise.' },
+      'earthling prodigy': { maxEnergy: 15, attrs: { cunning: 2, lore: 1 }, desc: 'Earthling Prodigy — Clever ki control and sharp martial adaptability.' },
+      'frost demon kin': { maxEnergy: 35, maxHp: 15, attrs: { might: 2, charm: 1 }, desc: 'Frost Demon Blood — Cold commanding presence and terrifying natural ki density.' },
+      'android-modified': { maxHp: 30, maxEnergy: 30, attrs: { might: 2 }, desc: 'Synthetic Core — Endless stamina feel and high structural durability.' },
+      'majin-touched': { maxHp: 30, attrs: { might: 2, lore: 1 }, desc: 'Majin Essence — Uncanny elasticity, resilience, and mischievous power.' },
+      // Demon Slayer (crimson_train)
+      'charcoal family': { maxHp: 15, attrs: { might: 1 }, desc: 'Mountain Stamina — Steady lungs, sharp sense of smell, and warm resolve.' },
+      'mountain hunter': { maxHp: 10, attrs: { cunning: 2 }, desc: 'Hunter’s Track — Quiet footing, keen tracking, and sharp night focus.' },
+      'wisteria line': { attrs: { lore: 1, charm: 1 }, desc: 'Wisteria Bloodline — Respected among Demon Slayers and versed in wisteria lore.' },
+      'former samurai house': { attrs: { might: 2 }, desc: 'Samurai Roots — Crisp sword posture and disciplined honor.' },
+      'swordsmith village': { attrs: { might: 1, lore: 1 }, desc: 'Swordsmith Heritage — Natural eye for blade balance, steel, and maintenance.' },
+      'sun-blessed kin': { maxEnergy: 20, attrs: { might: 1, lore: 1 }, desc: 'Sun-Blessed Heritage — Strong breathing endurance and natural fire-like warmth in battle.' },
+      'kamado line': { maxEnergy: 25, maxHp: 15, attrs: { lore: 1, might: 1 }, desc: 'Kamado Heritage — Unyielding kindness, sharp scent tracking, and Sun-dance stamina.' },
+      'rengoku line': { maxHp: 15, maxEnergy: 15, attrs: { might: 2, charm: 1 }, desc: 'Rengoku Heritage — Ablaze with fearless spirit and Flame-breathing poise.' },
+      'tokito line (mist)': { maxEnergy: 20, attrs: { cunning: 2, lore: 1 }, desc: 'Tokito Bloodline — Quiet prodigy focus and elusive Mist-style speed.' },
+      'ubuyashiki bloodline': { maxEnergy: 15, attrs: { lore: 2, charm: 2 }, desc: 'Ubuyashiki House — Deep intuition, soothing voice, and immense Corps respect.' },
+      // Attack on Titan (walled_scouts)
+      'wall rose commoner': { maxHp: 10, attrs: { cunning: 1 }, desc: 'Wall Rose Roots — Practical grit and steady nerves inside cramped districts.' },
+      'shiganshina refugee': { maxHp: 15, attrs: { might: 1 }, desc: 'Shiganshina Survivor — Hardened by loss and driven by fierce resolve.' },
+      'outer farm family': { maxHp: 15, attrs: { might: 1 }, desc: 'Farm Stamina — Broad endurance and reliable hands.' },
+      'garrison lineage': { attrs: { might: 1, cunning: 1 }, desc: 'Garrison Heritage — Disciplined drill habits and familiarity with Wall defenses.' },
+      'ackerman bloodline': { maxHp: 15, attrs: { might: 3, cunning: 2 }, desc: 'Ackerman Awakening — Dormant superhuman combat reflexes, balance, and fierce protective instinct.' },
+      'royal eldian (fritz/reiss)': { attrs: { charm: 2, lore: 2 }, desc: 'Royal Blood — Ancient Founding ties and heavy hidden political weight.' },
+      'tybur house': { attrs: { charm: 3, lore: 1 }, desc: 'Tybur House — Wealth, prestige, and deep knowledge of hidden history.' },
+      'marleyan warrior line': { maxHp: 15, attrs: { might: 2, cunning: 1 }, desc: 'Warrior Lineage — Rigorous combat conditioning and sharp tactical training.' },
+      'azumabito clan': { attrs: { cunning: 2, charm: 1 }, desc: 'Azumabito Clan — Rare foreign heritage, diplomacy ties, and Eastern blade poise.' },
+      // Black Clover
+      'peasant': { maxHp: 15, attrs: { might: 1 }, desc: 'Peasant Grit — Mocked by nobles, toughened by relentless hard work.' },
+      'commoner': { attrs: { charm: 1 }, desc: 'Commoner Roots — Balanced, approachable, and overlooked by rivals.' },
+      'fallen noble': { maxEnergy: 20, attrs: { charm: 1 }, desc: 'Fallen Noble — Above-average mana paired with a complicated family name.' },
+      'royal house': { maxEnergy: 40, attrs: { lore: 2 }, desc: 'Royal Mana — Vast magical reserves and high social standing.' },
+      'silva house': { maxEnergy: 35, attrs: { lore: 2, charm: 1 }, desc: 'House Silva — Prestigious water-mana royalty with relentless expectations.' },
+      'vermillion house': { maxEnergy: 35, attrs: { might: 2, charm: 1 }, desc: 'House Vermillion — Blazing royal passion, fiery mana, and fearless leadership.' },
+      'grinberryall': { maxEnergy: 35, attrs: { lore: 2, cunning: 1 }, desc: 'Grinberryall Line — Regal Spade lineage with rare mana resonance.' },
+      'witch forest exile': { maxEnergy: 20, attrs: { lore: 2 }, desc: 'Witch Forest — Unconventional curse-and-hex intuition.' },
+      'elf-touched': { maxEnergy: 30, attrs: { lore: 1, cunning: 1 }, desc: 'Elf-Touched Mana — Deep natural mana harmony and rapid spell resonance.' },
+      'devil-touched': { maxEnergy: 25, attrs: { cunning: 2, might: 1 }, desc: 'Devil-Touched — Faint forbidden aura that draws fear and curiosity.' },
+      // Frieren
+      'village orphan': { attrs: { cunning: 1 }, desc: 'Orphan Resolve — Independent, watchful, and quick to adapt on the road.' },
+      'human apprentice': { attrs: { lore: 1, charm: 1 }, desc: 'Human Drive — Short life, fierce ambition, and rapid magical growth.' },
+      'dwarven kin': { maxHp: 25, attrs: { might: 2 }, desc: 'Dwarven Build — Sturdy endurance, poise with heavy gear, and crafting grit.' },
+      'long-lived elf': { maxEnergy: 35, attrs: { lore: 2 }, desc: 'Elven Longevity — Vast mana depth, steady patience, and deep historical intuition.' },
+      'traveling merchant kid': { attrs: { charm: 2 }, desc: 'Road Merchant — Skilled at bartering rations, maps, and rumors.' },
+      'hero’s descendant': { maxHp: 15, attrs: { might: 1, charm: 2 }, desc: 'Hero’s Line — Quiet legend clinging to your family name.' },
+      'imperial mage house': { maxEnergy: 25, attrs: { lore: 2 }, desc: 'Imperial Mage — Refined theory and formal academy access.' },
+      'northern warrior clan': { maxHp: 20, attrs: { might: 2 }, desc: 'Northern Warrior — Hardened against brutal winters and monsters.' },
+      // My Hero Academia
+      'quirkless-line family': { maxHp: 10, attrs: { cunning: 2 }, desc: 'Quirkless Grit — Sharp analytical mind and relentless underdog heart.' },
+      'civilian household': { attrs: { charm: 1 }, desc: 'Everyday Roots — Grounded empathy and easy rapport with ordinary citizens.' },
+      'sidekick family': { attrs: { cunning: 1, charm: 1 }, desc: 'Sidekick Know-How — Raised on agency teamwork and patrol rules.' },
+      'rescue dynasty': { maxHp: 15, attrs: { charm: 2 }, desc: 'Rescue Heritage — Steady crisis judgment and saving-first instincts.' },
+      'pro hero legacy': { attrs: { might: 1, charm: 1 }, desc: 'Pro Hero Legacy — Grew up with public recognition and high expectations.' },
+      'todoroki house': { maxEnergy: 25, attrs: { might: 2, lore: 1 }, desc: 'Todoroki Lineage — Intense elemental Quirk power and heavy family spotlight.' },
+      'iida lineage': { attrs: { cunning: 2, charm: 1 }, desc: 'Iida Lineage — Disciplined speed, leadership etiquette, and hero-family pride.' },
+      'dual-quirk bloodline': { maxEnergy: 25, attrs: { might: 1, cunning: 1, lore: 1 }, desc: 'Dual-Quirk Heritage — Rare blended Quirk genetics drawing intense scrutiny.' },
+      'mutant-quirk clan': { maxHp: 25, attrs: { might: 2 }, desc: 'Mutant Heritage — Permanently enhanced physical traits and endurance.' },
+      // Shadow Slave
+      'outskirts rat': { maxHp: 10, attrs: { cunning: 2 }, desc: 'Outskirts Survivor — Cynical wits, quiet feet, and hunger to endure.' },
+      'slum survivor': { maxHp: 15, attrs: { cunning: 1 }, desc: 'Slum Grit — Tough against hardship and quick to read danger.' },
+      'merchant kin': { attrs: { charm: 2 }, desc: 'Merchant Blood — Savvy with shards, bargains, and favors.' },
+      'awakened minor clan': { maxEnergy: 15, attrs: { might: 1 }, desc: 'Minor Clan — Early exposure to Awakened combat traditions.' },
+      'great legacy house': { maxEnergy: 25, attrs: { lore: 2 }, desc: 'Great Legacy — Prestigious Awakened lineage with ancient combat heritage.' },
+      'valor clan': { maxHp: 15, attrs: { might: 2, lore: 1 }, desc: 'Clan Valor — Steel-forged lineage famed for crafting and warcraft.' },
+      'song clan': { maxEnergy: 20, attrs: { cunning: 2, charm: 1 }, desc: 'Clan Song — Cunning shadow-woven heritage and fierce ambition.' },
+      'nightwalker line': { attrs: { cunning: 2, might: 1 }, desc: 'House of Night — Steady poise around dark waters and relentless storms.' },
+      'immortal flame': { maxEnergy: 25, attrs: { might: 1, charm: 2 }, desc: 'Immortal Flame — Blazing legacy tied to legends of the Dream Realm.' },
+      'dreamspawn': { maxEnergy: 30, attrs: { lore: 2, cunning: 1 }, desc: 'Dreamspawn — Eerie link to the Dream Realm that makes veterans uneasy.' },
+      // My Vampire System
+      'orphaned recruit': { maxHp: 10, attrs: { cunning: 1 }, desc: 'Orphaned Grit — Nothing handed to you, sharp survival drive.' },
+      'working-class family': { maxHp: 10, attrs: { might: 1 }, desc: 'Working-Class Resolve — Honest endurance under pressure.' },
+      'minor ability house': { maxEnergy: 15, attrs: { lore: 1 }, desc: 'Minor Ability House — Small family archive of ability basics.' },
+      'military dynasty': { maxHp: 15, attrs: { might: 2 }, desc: 'Military Dynasty — Tactical discipline and instant drill readiness.' },
+      'original-line descendant': { maxEnergy: 20, attrs: { might: 1, lore: 1 }, desc: 'Original Lineage — Dormant ancient bloodline resonance.' },
+      'first family': { maxEnergy: 30, attrs: { might: 2, charm: 1 }, desc: 'First Family — Commanding ancient authority and deep blood power.' },
+      'second family': { maxEnergy: 25, attrs: { cunning: 2, lore: 1 }, desc: 'Second Family — Sharp calculating lineage versed in hidden arts.' },
+      'tenth family': { maxEnergy: 20, attrs: { might: 2 }, desc: 'Tenth Family — Fierce pride and battle-tested heritage.' },
+      'dalki-touched': { maxHp: 30, attrs: { might: 2 }, desc: 'Dalki-Touched — Unnerving scaled durability and brute resilience.' },
+      // Chainsaw Man
+      'public safety desk kin': { attrs: { lore: 1, charm: 1 }, desc: 'Public Safety Ties — Knows bureaucratic loopholes and devil reports.' },
+      'debt-bound survivor': { maxHp: 10, attrs: { cunning: 2 }, desc: 'Debt-Bound — Willing to take risky contracts to survive.' },
+      'devil hybrid': { maxHp: 30, maxEnergy: 20, attrs: { might: 2 }, desc: 'Devil Hybrid — Fearsome regeneration potential and terrifying aura.' },
+      'fiend-touched': { maxHp: 20, attrs: { cunning: 2 }, desc: 'Fiend-Touched — Sharp wild senses and unsettling presence.' },
+      'contract heir': { maxEnergy: 20, attrs: { lore: 2 }, desc: 'Contract Heir — Family history of bargains with dangerous devils.' },
+      'kishibe-line veteran': { maxHp: 15, attrs: { might: 2, cunning: 1 }, desc: 'Veteran Training — Cold pragmatism and unflinching reflexes.' },
+      // FMA Brotherhood
+      'automail prodigy': { attrs: { lore: 2, cunning: 1 }, desc: 'Automail Family — Natural touch for gears, prosthetics, and metalcraft.' },
+      'ishvalan survivor': { maxHp: 15, attrs: { might: 1, lore: 1 }, desc: 'Ishvalan Heritage — Steel resolve, deep faith, and fierce eyes.' },
+      'amestrian noble': { attrs: { charm: 2 }, desc: 'Amestrian Noble — Military connections and high-society etiquette.' },
+      'xingese royal clan': { attrs: { cunning: 2, lore: 2 }, desc: 'Xingese Royalty — Keen dragon-pulse intuition and alkahestry grace.' },
+      'xerxes descendant': { maxEnergy: 25, attrs: { lore: 2 }, desc: 'Xerxes Remnant — Mysterious golden aura linked to lost alchemy.' },
+      // Arcane
+      'kiramman house': { attrs: { charm: 2, lore: 1 }, desc: 'House Kiramman — Piltover council prestige and sharp marksmanship roots.' },
+      'talis house': { attrs: { lore: 2, might: 1 }, desc: 'House Talis — Forge mastery and ambitious hextech curiosity.' },
+      'medarda bloodline': { attrs: { charm: 3 }, desc: 'Medarda Lineage — Masterful diplomacy, wealth ties, and iron poise.' },
+      'chem-baron heir': { attrs: { cunning: 2, charm: 1 }, desc: 'Chem-Baron Line — Street influence and shimmer-district connections.' },
+      'yordle-touched': { maxEnergy: 20, attrs: { cunning: 2, lore: 1 }, desc: 'Yordle-Touched — Whimsical spark and nimble magical intuition.' },
+      // Edgerunners
+      'arasaka defector': { attrs: { cunning: 2, lore: 1 }, desc: 'Arasaka Ex-Line — Corporate secrets and sharp tactical training.' },
+      'militech line': { maxHp: 15, attrs: { might: 2 }, desc: 'Militech Heritage — Heavy-weapon discipline and armored mindset.' },
+      'aldecaldo nomad': { maxHp: 10, attrs: { cunning: 2, charm: 1 }, desc: 'Aldecaldo Family — Fierce loyalty, driving skill, and desert grit.' },
+      'netrunner dynasty': { attrs: { lore: 3 }, desc: 'Netrunner Line — Deep ICE intuition and fast-wired focus.' },
+      // Ben 10
+      'plumber legacy': { attrs: { might: 1, lore: 2 }, desc: 'Plumber Legacy — Alien-tech familiarity and badge respect across the galaxy.' },
+      'anodite heritage': { maxEnergy: 40, attrs: { lore: 2 }, desc: 'Anodite Spark — Pure mana lineage with glowing energy potential.' },
+      'osmosian bloodline': { maxHp: 20, maxEnergy: 20, attrs: { might: 2 }, desc: 'Osmosian Blood — Rare instinct for absorbing ambient energy or matter.' },
+      'galvan-taught': { attrs: { lore: 3 }, desc: 'Galvan Insight — Brilliant analytical grasp of alien engineering.' },
+      // Gravity Falls / Adventure Time / Vinland Saga / Death Note / Sims / Original Fantasy
+      'pines-line tinkerer': { attrs: { lore: 2, cunning: 1 }, desc: 'Pines Curiosity — Obsessive mystery-hunting and duct-tape brilliance.' },
+      'northwest heir': { attrs: { charm: 2 }, desc: 'Northwest Name — Town wealth, status, and haunted family secrets.' },
+      'fire kingdom kin': { maxEnergy: 20, attrs: { might: 1, charm: 1 }, desc: 'Fire Kingdom — Hot-tempered charisma and flame resistance feel.' },
+      'vampire-touched': { maxHp: 15, attrs: { cunning: 2, charm: 1 }, desc: 'Night-Touched — Sharp night sight and cool musical poise.' },
+      'rainicorn descendant': { maxEnergy: 15, attrs: { cunning: 2, charm: 1 }, desc: 'Rainicorn Blood — Playful agility and phasing spark.' },
+      'jomsviking bloodline': { maxHp: 25, attrs: { might: 3 }, desc: 'Jomsviking Line — Legendary Norse ferocity and shield-wall stamina.' },
+      'norse noble house': { attrs: { charm: 2, might: 1 }, desc: 'Norse Noble — Clan prestige and seasoned sea-raiding ties.' },
+      'wammy’s house': { attrs: { lore: 3, cunning: 2 }, desc: 'Wammy’s Prodigy — Cold deductive genius and detective training.' },
+      'old-money family': { attrs: { charm: 2 }, desc: 'Old Money — Social leverage, polished poise, and high expectations.' },
+      'pro athlete legacy': { maxHp: 15, attrs: { might: 2, charm: 1 }, desc: 'Athlete Legacy — Famous surname and elite conditioning habits.' },
+      'reaper-marked': { maxEnergy: 25, attrs: { cunning: 2, lore: 1 }, desc: 'Reaper-Marked — Chilling proximity to death-energy anomalies.' },
+      'old vault bloodline': { attrs: { lore: 2, might: 1 }, desc: 'Vault Bloodline — Ancestral knowledge of forgotten sectors.' },
+      'ironfang veteran line': { maxHp: 15, attrs: { might: 2 }, desc: 'Ironfang Line — Battle-hardened mercenary reputation.' },
+      'borderland noble': { attrs: { charm: 2, might: 1 }, desc: 'Borderland Noble — Guarded respect across contested keeps.' },
+      'runesmith line': { maxEnergy: 15, attrs: { lore: 2 }, desc: 'Runesmith Kin — Innate sense for etched magic and forged steel.' },
+      'wyrm-touched': { maxHp: 20, maxEnergy: 20, attrs: { might: 2 }, desc: 'Wyrm-Touched — Faint draconic heat and intimidating presence.' },
+      'chrome-born': { maxHp: 20, attrs: { cunning: 2 }, desc: 'Chrome-Born — Natural tolerance for heavy cybernetic load.' },
+      'fixer legacy': { attrs: { charm: 2, cunning: 1 }, desc: 'Fixer Legacy — Street contacts, hush-money savvy, and favors.' },
+      'cinder-born': { maxEnergy: 20, maxHp: 15, attrs: { might: 1, lore: 1 }, desc: 'Cinder-Born — Quiet ember resilience inside the ashen wastes.' },
+      'citadel bloodline': { maxEnergy: 15, attrs: { might: 1, charm: 1 }, desc: 'Citadel Lineage — Recognized across the outer bastions.' },
+      'eclipse-marked noble': { maxEnergy: 15, attrs: { lore: 1, charm: 1 }, desc: 'Eclipse-Marked House — Ominous noble lineage recognized across the realm.' },
+      'syndicate bloodline': { attrs: { cunning: 1, charm: 1 }, desc: 'Syndicate Ties — Streetwise connections and cautious respect in the underworld.' },
+      'noble scion': { attrs: { charm: 2 }, desc: 'Noble Scion — Elevated manners, family ties, and watchful rivals.' },
+      'old bloodline': { maxEnergy: 15, attrs: { lore: 1 }, desc: 'Old Bloodline — Traces of ancient heritage remembered by elders.' }
+    };
+
+    function getLineageTrait(lineage) {
+      const key = String(lineage || '').trim().toLowerCase();
+      if (!key || key === 'ordinary / unspecified' || key === 'ordinary commoner' || key === 'civilian') return null;
+      if (LINEAGE_TRAITS[key]) return LINEAGE_TRAITS[key];
+      // Fuzzy check (e.g. "Uzumaki Clan" -> uzumaki)
+      for (const k of Object.keys(LINEAGE_TRAITS)) {
+        if (key.includes(k)) return LINEAGE_TRAITS[k];
+      }
+      return { desc: `${lineage} Heritage — Recognized by locals familiar with your family background.` };
+    }
+
+    function ensureLineagePerks(g, announce = false) {
+      if (!g || !g.character) return false;
+      const ch = g.character;
+      if (ch.lineageApplied) return false;
+      const trait = getLineageTrait(ch.lineage);
+      ch.lineageApplied = true;
+      if (!trait) return false;
+      if (trait.maxHp) {
+        ch.maxHp = (ch.maxHp || 100) + trait.maxHp;
+        ch.hp = Math.min(ch.maxHp, (ch.hp || 100) + trait.maxHp);
+      }
+      if (trait.maxEnergy) {
+        ch.maxEnergy = (ch.maxEnergy || 100) + trait.maxEnergy;
+        ch.energy = Math.min(ch.maxEnergy, (ch.energy || 100) + trait.maxEnergy);
+      }
+      if (trait.attrs && ch.attrs) {
+        for (const [k, v] of Object.entries(trait.attrs)) {
+          if (typeof ch.attrs[k] === 'number') ch.attrs[k] += v;
+        }
+      }
+      if (trait.ability) {
+        if (!Array.isArray(ch.abilities)) ch.abilities = [];
+        if (!ch.abilities.some(a => String(a || '').toLowerCase() === trait.ability.toLowerCase())) {
+          ch.abilities.push(trait.ability);
+        }
+      }
+      if (announce) {
+        showToast(`Bloodline active: ${ch.lineage}`, 'success');
+      }
+      return true;
     }
 
     const WORLD_CHAR_PRESETS = {
@@ -5707,7 +6092,10 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
         openStudio();
         return;
       }
-      ccState = { worldId, originIdx: -1, perkIdx: -1, affinityIdx: -1, lineage: '' };
+      ccState = { worldId, originIdx: -1, affinityIdx: -1, lineage: '', powerSystem: 'default' };
+      const _cn = document.getElementById('cc-custom-ability-name'); if (_cn) _cn.value = '';
+      const _cd = document.getElementById('cc-custom-ability-desc'); if (_cd) _cd.value = '';
+      populatePowerSystemSelect('default');
       document.getElementById('cc-world-img').src = world.image;
       document.getElementById('cc-world-genre').textContent = world.genre;
       document.getElementById('cc-world-title').textContent = world.title;
@@ -5741,17 +6129,7 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
         `;
       }).join('') : '';
 
-      document.getElementById('cc-perks-grid').innerHTML = presets.perks.map((p, idx) => {
-        const active = idx === ccState.perkIdx;
-        return `
-          <button type="button" data-cc-perk="${idx}" class="text-left p-3 rounded-xl border transition-all ${active ? 'border-violet-400 bg-violet-500/15 shadow-lg shadow-violet-500/10' : 'border-white/[0.08] bg-void/70 hover:border-gray-500'}">
-            <div class="text-xs font-bold text-white">${escapeHtml(p.name)}</div>
-            <div class="text-[11px] text-violet-300 mt-0.5">${escapeHtml(p.desc)}</div>
-          </button>
-        `;
-      }).join('');
-
-      const aff = getAffinitiesForWorld(ccState.worldId);
+      const aff = getActiveAffinitiesForCreator(ccState.worldId, ccState.powerSystem);
       const qAff = (document.getElementById('cc-affinity-search')?.value || '').trim().toLowerCase();
       document.getElementById('cc-affinity-label').textContent = `Latent ${aff.label} (Optional — Awaken in This World)`;
       const filteredAff = aff.list
@@ -5776,20 +6154,19 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
 
       const base = world.character;
       const origin = (hasClasses && ccState.originIdx >= 0 && presets.origins[ccState.originIdx]) ? presets.origins[ccState.originIdx] : { role: hasClasses ? 'Classless' : (world.character.role || 'Classless'), bonus: {} };
-      const perk = (ccState.perkIdx >= 0 && presets.perks[ccState.perkIdx]) ? presets.perks[ccState.perkIdx] : { name: '', hp: 0, en: 0, gold: 0, attr: {} };
       const schema = getStatSchema(ccState.worldId);
       document.getElementById('cc-lbl-en').textContent = schema.enShort;
       document.getElementById('cc-lbl-mgt').textContent = schema.might.short;
       document.getElementById('cc-lbl-cun').textContent = schema.cunning.short;
       document.getElementById('cc-lbl-lor').textContent = schema.lore.short;
       document.getElementById('cc-lbl-chm').textContent = schema.charm.short;
-      document.getElementById('cc-prev-hp').textContent = base.maxHp + (perk.hp || 0);
-      document.getElementById('cc-prev-en').textContent = base.maxEnergy + (perk.en || 0);
-      document.getElementById('cc-prev-gold').textContent = base.gold + (perk.gold || 0);
-      document.getElementById('cc-prev-mgt').textContent = 6 + (origin.bonus.might || 0) + (perk.attr?.might || 0);
-      document.getElementById('cc-prev-cun').textContent = 6 + (origin.bonus.cunning || 0) + (perk.attr?.cunning || 0);
-      document.getElementById('cc-prev-lor').textContent = 6 + (origin.bonus.lore || 0) + (perk.attr?.lore || 0);
-      document.getElementById('cc-prev-chm').textContent = 6 + (origin.bonus.charm || 0) + (perk.attr?.charm || 0);
+      document.getElementById('cc-prev-hp').textContent = base.maxHp;
+      document.getElementById('cc-prev-en').textContent = base.maxEnergy;
+      document.getElementById('cc-prev-gold').textContent = base.gold;
+      document.getElementById('cc-prev-mgt').textContent = 6 + (origin.bonus.might || 0);
+      document.getElementById('cc-prev-cun').textContent = 6 + (origin.bonus.cunning || 0);
+      document.getElementById('cc-prev-lor').textContent = 6 + (origin.bonus.lore || 0);
+      document.getElementById('cc-prev-chm').textContent = 6 + (origin.bonus.charm || 0);
     }
 
     function getIsekaiAwakening(worldId, location) {
@@ -5810,26 +6187,27 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       return hooks[worldId] || `You blink awake in ${location}, dizzy and disoriented—with no memory of how you crossed into this unfamiliar world or what rules govern it.`;
     }
 
-    function launchWorldWithCharacter(worldId, charName, originIdx = -1, perkIdx = -1, affinityIdx = -1, appearance = '') {
+    function launchWorldWithCharacter(worldId, charName, originIdx = -1, affinityIdx = -1, appearance = '') {
       const template = getAllWorlds().find(w => w.id === worldId);
       if (!template) return;
       const presets = getPresetsForWorld(template);
       const hasClasses = presets.hasClasses !== false && presets.origins && presets.origins.length > 0;
       const baseChar = template.character || template.defaultChar || { name: 'Hero', role: 'Classless', maxHp: 100, maxEnergy: 100, gold: 50, attrs: { might: 6, cunning: 6, lore: 6, charm: 6 } };
       const origin = (hasClasses && originIdx >= 0 && presets.origins[originIdx]) ? presets.origins[originIdx] : { role: hasClasses ? 'Classless' : (baseChar.role || 'Classless'), bonus: {} };
-      const perk = (perkIdx >= 0 && presets.perks[perkIdx]) ? presets.perks[perkIdx] : { name: '', hp: 0, en: 0, gold: 0, attr: {} };
-      const affGroup = getAffinitiesForWorld(worldId);
-      const affinity = affinityIdx >= 0 ? (affGroup.list[affinityIdx] || '') : '';
+      const affGroup = getActiveAffinitiesForCreator(worldId, ccState.powerSystem);
+      const customAbName = (document.getElementById('cc-custom-ability-name')?.value || '').trim();
+      const customAbDesc = (document.getElementById('cc-custom-ability-desc')?.value || '').trim();
+      const affinity = customAbName || (affinityIdx >= 0 ? (affGroup.list[affinityIdx] || '') : '');
 
       const startNode = template.nodes[template.startNode];
-      const maxHp = (baseChar.maxHp || 100) + (perk.hp || 0);
-      const maxEnergy = (baseChar.maxEnergy || 100) + (perk.en || 0);
-      const gold = (baseChar.gold || 0) + (perk.gold || 0);
+      const maxHp = (baseChar.maxHp || 100);
+      const maxEnergy = (baseChar.maxEnergy || 100);
+      const gold = (baseChar.gold || 0);
       const attrs = {
-        might: 6 + (origin.bonus.might || 0) + (perk.attr?.might || 0),
-        cunning: 6 + (origin.bonus.cunning || 0) + (perk.attr?.cunning || 0),
-        lore: 6 + (origin.bonus.lore || 0) + (perk.attr?.lore || 0),
-        charm: 6 + (origin.bonus.charm || 0) + (perk.attr?.charm || 0)
+        might: 6 + (origin.bonus.might || 0),
+        cunning: 6 + (origin.bonus.cunning || 0),
+        lore: 6 + (origin.bonus.lore || 0),
+        charm: 6 + (origin.bonus.charm || 0)
       };
 
       // Start without free weapons — players earn weapons during the story, but always start clothed!
@@ -5863,8 +6241,10 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
           nickname: '',
           appearance: (appearance || '').trim(),
           role: origin.role,
+          powerSystem: (ccState.powerSystem && ccState.powerSystem !== 'default') ? ccState.powerSystem : 'default',
           lineage: ccState.lineage || 'Ordinary / Unspecified',
-          affinity: affinity ? `${affGroup.label}: ${affinity}` : 'Unawakened (Develop in Story)',
+          affinity: affinity ? `${customAbName ? (getPowerSystemById(ccState.powerSystem).id !== 'default' ? getPowerSystemById(ccState.powerSystem).name : 'Custom Ability') : affGroup.label}: ${affinity}` : 'Unawakened (Develop in Story)',
+          customAbilityDesc: customAbName ? customAbDesc : '',
           abilities: affinity ? [affinity] : [],
           skillPoints: 0,
           hp: maxHp,
@@ -5883,7 +6263,7 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
           {
             type: 'scene',
             location: startNode.location,
-            text: `[${[enteredName || 'Unnamed Traveler', origin.role, ccState.lineage, perk.name].filter(Boolean).join(' • ')}]
+            text: `[${[enteredName || 'Unnamed Traveler', origin.role, ccState.lineage].filter(Boolean).join(' • ')}]
 
 ` + getIsekaiAwakening(template.id, startNode.location) + `
 
@@ -6699,12 +7079,14 @@ ${openingText}`;
       const memText = Array.isArray(g.memories) && g.memories.length ? g.memories.join(' | ') : '';
       const activeTasksText = (g.quests || []).filter(q => q && q.status !== 'completed').map(q => q.title).join(' | ') || 'None';
       const rankTitle = ensureRankTitle(g);
+      const customPS = (ch.powerSystem && ch.powerSystem !== 'default') ? getPowerSystemById(ch.powerSystem) : null;
       const storyArcText = ensureStoryArc(g);
       return `You are the AI Game Master for "${g.title}" in NextArc. Use simple, clear English.
 CORE RULES (CRITICAL):
 - NEVER decide what the player does, says, thinks, or feels. Give suggestions only.
 - SECOND-PERSON WORLD POV: Describe what the world and NPCs do to/around the player—NEVER narrate unstated player actions. OK: "He glares at you." NOT OK: "You glare back at him."
 - REALISTIC WORLD & NO FORCED OUTCOMES: Every decision has real consequences. NPCs have their own personalities, schedules, relationships, and motivations independent of the player. Never force predetermined plot outcomes.
+- LINEAGE & BLOODLINE RECOGNITION: Reflect the player's hereditary traits naturally in-story (e.g., larger chakra reserves for Uzumaki, keen latent Sharingan eyes for Uchiha, sharp reflexes for Ackerman). NPCs can learn about, recognize, or deduce the player's lineage over time (from their surname, eyes, chakra/mana, or rumors) and occasionally reference it naturally in dialogue—never spammy.
 - STRICT NPC ATTITUDE FIDELITY: Always act in line with each NPC's listed Attitude/title. A "Hostile" or "Suspicious" NPC MUST remain hostile, cold, wary, or threatening—never act randomly friendly without an earned in-story reason.
 - COMPLETE, SHORT OUTPUTS: Keep narrative concise (50–80 words, hard max 95 words, excluding hidden tags and [BUTTONS: ...]) so nothing is ever cut off.
 CORE LORE & CANON: Stay strictly accurate to established world canon, character timelines, and NPC knowledge boundaries.
@@ -6731,7 +7113,7 @@ PACING, END-OF-SEQUENCE CLARITY & GENTLE DIRECTION:
 HIGHLIGHTING: Wrap at most 2–4 key **locations**, **people**, **items**, or **abilities** in **double asterisks**.
 OUT-OF-CHARACTER GM: If the player writes in (parentheses), reply out-of-character in parentheses and STOP without advancing the story.
 CURRENT STATE:
-- Protagonist: ${ch.name}${ch.nickname ? ` (prefers "${ch.nickname}")` : ''} | Lv.${ch.level} | Earned Rank: ${rankTitle} | Class/Role: ${ch.role} | Affinity: ${ch.affinity || 'Unawakened'}
+- Protagonist: ${ch.name}${ch.nickname ? ` (prefers "${ch.nickname}")` : ''} | Lv.${ch.level} | Earned Rank: ${rankTitle} | Class/Role: ${ch.role} | Lineage/Bloodline: ${ch.lineage || 'Ordinary / Unspecified'} | Affinity: ${ch.affinity || 'Unawakened'}${getLineageTrait(ch.lineage) ? `\n- Hereditary Lineage Trait: ${getLineageTrait(ch.lineage).desc}` : ''}${customPS ? `\n- CHOSEN POWER SYSTEM (USE IN THIS WORLD): ${customPS.name} (from ${customPS.source}) — ${customPS.desc} Let the player learn, train, and use this power system naturally here; locals treat it as rare or unfamiliar. Keep all other world lore, NPCs, and places 100% native to this story.` : ''}${ch.customAbilityDesc ? `\n- CUSTOM ABILITY DETAILS: ${ch.affinity} — ${ch.customAbilityDesc}` : ''}
 - HP: ${ch.hp}/${ch.maxHp} | ${sc.energy}: ${ch.energy}/${ch.maxEnergy} | Gold/Money: ${ch.gold}
 - Stats: ${sc.might.name} ${ch.attrs.might}, ${sc.cunning.name} ${ch.attrs.cunning}, ${sc.lore.name} ${ch.attrs.lore}, ${sc.charm.name} ${ch.attrs.charm}
 - Location: ${g.location}
@@ -8257,7 +8639,10 @@ Rules:
       if (!g) return;
       // Retroactively create Codex entries for any already-created highlighted places/items in saved stories
       try {
-        if (backfillCodexFromLog(g)) saveSession();
+        let _dirty = false;
+        if (ensureLineagePerks(g, true)) _dirty = true;
+        if (backfillCodexFromLog(g)) _dirty = true;
+        if (_dirty) saveSession();
       } catch (e) {}
       if (g.character && !g.character.attrs) g.character.attrs = { might: 6, cunning: 6, lore: 6, charm: 6 };
 
@@ -8451,7 +8836,10 @@ Rules:
       document.getElementById('char-role').textContent = `Lv.${ch.level} • ${ensureRankTitle(g)} • ${ch.role}`;
       const affEl = document.getElementById('char-affinity');
       if (ch.affinity) {
-        affEl.textContent = ch.affinity;
+        const linLabel = (ch.lineage && !/^ordinary/i.test(ch.lineage)) ? ` • ${ch.lineage}` : '';
+        const psObj = (ch.powerSystem && ch.powerSystem !== 'default') ? getPowerSystemById(ch.powerSystem) : null;
+        const psLabel = psObj ? ` • ${psObj.name}` : '';
+        affEl.textContent = `${ch.affinity}${linLabel}${psLabel}`;
         affEl.classList.remove('hidden');
       } else {
         affEl.classList.add('hidden');
@@ -8544,7 +8932,7 @@ Rules:
     function renderPowerUnlockGrid() {
       const g = state.game;
       if (!g) return;
-      const aff = getAffinitiesForWorld(g.worldId);
+      const aff = getActiveAffinitiesForCreator(g.worldId, g.character && g.character.powerSystem);
       const q = (document.getElementById('power-unlock-search')?.value || '').trim().toLowerCase();
       const owned = new Set(g.character.abilities || []);
       const filtered = aff.list.filter(p => !q || p.toLowerCase().includes(q));
@@ -11345,7 +11733,7 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
           document.getElementById('fate-wheel-title').innerHTML = '<svg class="w-4 h-4 shrink-0 opacity-85" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="3" x2="12" y2="10"/><line x1="12" y1="14" x2="12" y2="21"/><line x1="3" y1="12" x2="10" y2="12"/><line x1="14" y1="12" x2="21" y2="12"/></svg><span>Lineage Wheel</span>';
           document.getElementById('fate-wheel-subtitle').textContent = 'Spin to determine your bloodline or background lineage.';
         } else {
-          const aff = getAffinitiesForWorld(ccState.worldId);
+          const aff = getActiveAffinitiesForCreator(ccState.worldId, ccState.powerSystem);
           wheelState.items = aff.list.slice();
           document.getElementById('fate-wheel-title').innerHTML = `<svg class="w-4 h-4 shrink-0 opacity-85" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="3" x2="12" y2="10"/><line x1="12" y1="14" x2="12" y2="21"/><line x1="3" y1="12" x2="10" y2="12"/><line x1="14" y1="12" x2="21" y2="12"/></svg><span>${escapeHtml(aff.label)} Wheel</span>`;
           document.getElementById('fate-wheel-subtitle').textContent = 'Spin to discover your latent ability.';
@@ -11405,6 +11793,20 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
       }
 
       document.getElementById('btn-cc-spin-lineage')?.addEventListener('click', () => openFateWheel('lineage'));
+      document.getElementById('cc-power-system-select')?.addEventListener('change', e => {
+        const val = e.target.value || 'default';
+        ccState.powerSystem = val;
+        ccState.affinityIdx = -1;
+        const descEl = document.getElementById('cc-power-system-desc');
+        if (descEl) descEl.textContent = getPowerSystemById(val).desc;
+        renderCharacterCreatorOptions();
+      });
+      document.getElementById('cc-custom-ability-name')?.addEventListener('input', e => {
+        if (e.target.value.trim() && ccState.affinityIdx >= 0) {
+          ccState.affinityIdx = -1;
+          renderCharacterCreatorOptions();
+        }
+      });
       document.getElementById('btn-cc-clear-lineage')?.addEventListener('click', () => {
         ccState.lineage = '';
         renderCharacterCreatorOptions();
@@ -11427,12 +11829,13 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
       });
 
       document.getElementById('btn-cc-random-affinity').addEventListener('click', () => {
-        const aff = getAffinitiesForWorld(ccState.worldId);
+        const aff = getActiveAffinitiesForCreator(ccState.worldId, ccState.powerSystem);
         let nextIdx = Math.floor(Math.random() * aff.list.length);
         if (aff.list.length > 1 && nextIdx === ccState.affinityIdx) {
           nextIdx = (nextIdx + 1) % aff.list.length;
         }
         ccState.affinityIdx = nextIdx;
+        const cn = document.getElementById('cc-custom-ability-name'); if (cn) cn.value = '';
         SoundFX.dice();
         renderCharacterCreatorOptions();
       });
@@ -11441,14 +11844,7 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
         if (!btn) return;
         const nextAff = Number(btn.dataset.ccAffinity);
         ccState.affinityIdx = ccState.affinityIdx === nextAff ? -1 : nextAff;
-        SoundFX.click();
-        renderCharacterCreatorOptions();
-      });
-      document.getElementById('cc-perks-grid').addEventListener('click', e => {
-        const btn = e.target.closest('[data-cc-perk]');
-        if (!btn) return;
-        const nextPerk = Number(btn.dataset.ccPerk);
-        ccState.perkIdx = ccState.perkIdx === nextPerk ? -1 : nextPerk;
+        const cn = document.getElementById('cc-custom-ability-name'); if (cn) cn.value = '';
         SoundFX.click();
         renderCharacterCreatorOptions();
       });
@@ -11469,7 +11865,7 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
         const appearance = (document.getElementById('cc-appearance')?.value || '').trim();
         closeCharacterCreator();
         SoundFX.success();
-        launchWorldWithCharacter(ccState.worldId, name, ccState.originIdx, ccState.perkIdx, ccState.affinityIdx, appearance);
+        launchWorldWithCharacter(ccState.worldId, name, ccState.originIdx, ccState.affinityIdx, appearance);
       });
 
       document.addEventListener('click', e => {
