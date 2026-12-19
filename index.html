@@ -745,7 +745,9 @@
     html, body {
       touch-action: manipulation;
       -webkit-text-size-adjust: 100%;
-      overscroll-behavior-y: contain;
+      overscroll-behavior: none;
+      overscroll-behavior-y: none;
+      -webkit-overflow-scrolling: touch;
     }
     .safe-header {
       padding-top: env(safe-area-inset-top, 0px);
@@ -10146,27 +10148,6 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
       if (splash) splash.addEventListener('click', hideSplash, { once: true });
       const splashTimer = setTimeout(hideSplash, 3100);
       try {
-      // Lock bottom reserve bar strictly to the visual viewport bottom on iOS Safari
-      try {
-        const bar = document.getElementById('qw-bottom-reserve-bar');
-        const pinBottomBar = () => {
-          if (!bar) return;
-          if (window.visualViewport) {
-            const vv = window.visualViewport;
-            const offset = Math.round((vv.offsetTop + vv.height) - window.innerHeight);
-            bar.style.transform = `translate3d(0, ${offset}px, 0)`;
-          } else {
-            bar.style.transform = 'translate3d(0, 0, 0)';
-          }
-        };
-        if (window.visualViewport) {
-          window.visualViewport.addEventListener('scroll', pinBottomBar, { passive: true });
-          window.visualViewport.addEventListener('resize', pinBottomBar, { passive: true });
-        }
-        window.addEventListener('scroll', pinBottomBar, { passive: true });
-        window.addEventListener('orientationchange', pinBottomBar, { passive: true });
-        pinBottomBar();
-      } catch (_) {}
       renderHub();
       updateResumeButton();
 
