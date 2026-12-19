@@ -1847,66 +1847,110 @@
         </div>
 
         <div id="cc-origins-section">
-          <label id="cc-origins-label" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Choose Your Class</label>
-          <div id="cc-origins-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+          <details class="cc-dropdown rounded-2xl bg-void/45 border border-white/[0.08] overflow-hidden group/acc">
+            <summary class="px-4 py-3 cursor-pointer select-none flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-gray-300 hover:text-white list-none">
+              <span id="cc-origins-label" class="shrink-0">Choose Your Class</span>
+              <span class="flex items-center gap-2 min-w-0">
+                <span id="cc-sum-origin" class="normal-case font-medium text-[11px] text-amber-300/90 truncate max-w-[140px]">Classless</span>
+                <svg class="w-4 h-4 text-gray-400 transition-transform group-open/acc:rotate-180 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </span>
+            </summary>
+            <div class="px-3.5 pb-3 pt-2.5 border-t border-white/[0.06] space-y-2.5">
+              <input id="cc-origin-search" type="text" placeholder="Filter..." class="w-full px-2.5 py-1.5 rounded-xl bg-void border border-white/[0.08] text-[11px] text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400" />
+              <div id="cc-origins-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
+              <p id="cc-origin-desc" class="text-[11px] text-gray-400 leading-snug">Tap a class to view its starting bonus, or leave unselected.</p>
+            </div>
+          </details>
         </div>
 
-        <details class="rounded-2xl bg-void/45 border border-white/[0.08] overflow-hidden group">
-          <summary class="px-4 py-3 cursor-pointer select-none flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-gray-300 hover:text-white list-none">
+        <details class="cc-dropdown rounded-2xl bg-void/45 border border-white/[0.08] overflow-hidden group/more">
+          <summary class="px-4 py-3 cursor-pointer select-none flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-gray-300 hover:text-white list-none">
             <span>More Options <span class="normal-case font-normal text-gray-500 ml-1">(Appearance, Lineage &amp; Power)</span></span>
-            <svg class="w-4 h-4 text-gray-400 transition-transform group-open:rotate-180 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            <svg class="w-4 h-4 text-gray-400 transition-transform group-open/more:rotate-180 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
           </summary>
-          <div class="px-4 pb-4 pt-2 space-y-4 border-t border-white/[0.06]">
-            <div>
-              <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Appearance <span class="normal-case text-gray-500 font-normal">(for Scene Art)</span></label>
-              <input id="cc-appearance" type="text" maxlength="160" placeholder="Hair, eyes, outfit..." class="w-full px-3.5 py-2.5 rounded-xl bg-void/90 border border-white/[0.08] text-sm text-white placeholder-gray-500 focus:outline-none focus:border-purple-400" />
-            </div>
-
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-1.5">
-                <label class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Lineage / Bloodline</label>
-                <button type="button" id="btn-cc-spin-lineage" class="px-2.5 py-1.5 rounded-xl qw-btn-subtle text-[11px] font-medium flex items-center gap-1.5 shrink-0">
-                  <svg class="w-3.5 h-3.5 opacity-85 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path stroke-linecap="round" d="M12 3v6.8M12 14.2V21M3 12h6.8M14.2 12H21M5.6 5.6l4.8 4.8M13.6 13.6l4.8 4.8M18.4 5.6l-4.8 4.8M10.4 13.6l-4.8 4.8"/></svg>
-                  <span>Spin</span>
-                </button>
+          <div class="px-3 pb-3 pt-2.5 space-y-2 border-t border-white/[0.06]">
+            <details class="cc-dropdown rounded-xl bg-void/60 border border-white/[0.08] overflow-hidden group/sub">
+              <summary class="px-3.5 py-2.5 cursor-pointer select-none flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-gray-300 hover:text-white list-none">
+                <span class="shrink-0">Appearance</span>
+                <span class="flex items-center gap-2 min-w-0">
+                  <span id="cc-sum-appearance" class="normal-case font-normal text-[11px] text-gray-500 truncate max-w-[140px]">Optional</span>
+                  <svg class="w-3.5 h-3.5 text-gray-400 transition-transform group-open/sub:rotate-180 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </span>
+              </summary>
+              <div class="px-3.5 pb-3 pt-2 border-t border-white/[0.06]">
+                <input id="cc-appearance" type="text" maxlength="160" placeholder="Hair, eyes, outfit (for Scene Art)..." class="w-full px-3.5 py-2.5 rounded-xl bg-void/90 border border-white/[0.08] text-sm text-white placeholder-gray-500 focus:outline-none focus:border-purple-400" />
               </div>
-              <div id="cc-lineage-display" class="px-3.5 py-2.5 rounded-xl bg-void/70 border border-white/[0.08] flex items-center justify-between gap-2 text-xs">
-                <span id="cc-lineage-text" class="text-gray-300">Ordinary / Unspecified</span>
-                <button type="button" id="btn-cc-clear-lineage" class="text-[11px] text-gray-500 hover:text-gray-300 transition-colors">Clear</button>
-              </div>
-            </div>
+            </details>
 
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-1.5">
-                <label for="cc-power-system-select" class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Power System <span class="normal-case text-gray-500 font-normal">(optional — use in any world)</span></label>
+            <details class="cc-dropdown rounded-xl bg-void/60 border border-white/[0.08] overflow-hidden group/sub">
+              <summary class="px-3.5 py-2.5 cursor-pointer select-none flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-gray-300 hover:text-white list-none">
+                <span class="shrink-0">Lineage / Bloodline</span>
+                <span class="flex items-center gap-2 min-w-0">
+                  <span id="cc-sum-lineage" class="normal-case font-normal text-[11px] text-gray-500 truncate max-w-[140px]">Ordinary</span>
+                  <svg class="w-3.5 h-3.5 text-gray-400 transition-transform group-open/sub:rotate-180 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </span>
+              </summary>
+              <div class="px-3.5 pb-3 pt-2.5 border-t border-white/[0.06] space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <input id="cc-lineage-search" type="text" placeholder="Filter..." class="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-xl bg-void border border-white/[0.08] text-[11px] text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400" />
+                  <button type="button" id="btn-cc-spin-lineage" class="px-2.5 py-1.5 rounded-xl qw-btn-subtle text-[11px] font-medium flex items-center gap-1.5 shrink-0">
+                    <svg class="w-3.5 h-3.5 opacity-85 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path stroke-linecap="round" d="M12 3v6.8M12 14.2V21M3 12h6.8M14.2 12H21M5.6 5.6l4.8 4.8M13.6 13.6l4.8 4.8M18.4 5.6l-4.8 4.8M10.4 13.6l-4.8 4.8"/></svg>
+                    <span>Spin</span>
+                  </button>
+                </div>
+                <div id="cc-lineages-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
+                <p id="cc-lineage-desc" class="text-[11px] text-gray-400 leading-snug">Ordinary / Unspecified — no hereditary clan bonus.</p>
               </div>
-              <select id="cc-power-system-select" class="w-full px-3.5 py-2.5 rounded-xl bg-void/90 border border-white/[0.08] text-sm text-white focus:outline-none focus:border-purple-400">
-              </select>
-              <p id="cc-power-system-desc" class="text-[11px] text-gray-400 mt-1.5 leading-snug">Uses the story's native power system.</p>
-            </div>
+            </details>
 
-            <div>
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <label id="cc-affinity-label" class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Magic Affinity / Ability</label>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <input id="cc-affinity-search" type="text" placeholder="Filter..." class="px-2.5 py-1.5 rounded-xl bg-void border border-white/[0.08] text-[11px] text-white placeholder-gray-500 w-28 focus:outline-none focus:border-amber-400" />
+            <details class="cc-dropdown rounded-xl bg-void/60 border border-white/[0.08] overflow-hidden group/sub">
+              <summary class="px-3.5 py-2.5 cursor-pointer select-none flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-gray-300 hover:text-white list-none">
+                <span class="shrink-0">Power System</span>
+                <span class="flex items-center gap-2 min-w-0">
+                  <span id="cc-sum-power-system" class="normal-case font-normal text-[11px] text-gray-500 truncate max-w-[140px]">World Default</span>
+                  <svg class="w-3.5 h-3.5 text-gray-400 transition-transform group-open/sub:rotate-180 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </span>
+              </summary>
+              <div class="px-3.5 pb-3 pt-2.5 border-t border-white/[0.06] space-y-2.5">
+                <input id="cc-power-system-search" type="text" placeholder="Filter..." class="w-full px-2.5 py-1.5 rounded-xl bg-void border border-white/[0.08] text-[11px] text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400" />
+                <div id="cc-power-systems-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
+                <p id="cc-power-system-desc" class="text-[11px] text-gray-400 leading-snug">Uses the story's native power system.</p>
+              </div>
+            </details>
+
+            <details class="cc-dropdown rounded-xl bg-void/60 border border-white/[0.08] overflow-hidden group/sub">
+              <summary class="px-3.5 py-2.5 cursor-pointer select-none flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-gray-300 hover:text-white list-none">
+                <span id="cc-affinity-label" class="truncate">Latent Ability</span>
+                <span class="flex items-center gap-2 min-w-0 shrink-0">
+                  <span id="cc-sum-affinity" class="normal-case font-normal text-[11px] text-gray-500 truncate max-w-[120px]">Unawakened</span>
+                  <svg class="w-3.5 h-3.5 text-gray-400 transition-transform group-open/sub:rotate-180 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </span>
+              </summary>
+              <div class="px-3.5 pb-3 pt-2.5 border-t border-white/[0.06] space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <input id="cc-affinity-search" type="text" placeholder="Filter..." class="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-xl bg-void border border-white/[0.08] text-[11px] text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400" />
                   <button type="button" id="btn-cc-spin-affinity" class="px-2.5 py-1.5 rounded-xl qw-btn-subtle text-[11px] font-medium flex items-center gap-1.5 shrink-0">
                     <svg class="w-3.5 h-3.5 opacity-85 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path stroke-linecap="round" d="M12 3v6.8M12 14.2V21M3 12h6.8M14.2 12H21M5.6 5.6l4.8 4.8M13.6 13.6l4.8 4.8M18.4 5.6l-4.8 4.8M10.4 13.6l-4.8 4.8"/></svg>
                     <span>Spin</span>
                   </button>
-                  <button type="button" id="btn-cc-random-affinity" class="px-2.5 py-1.5 rounded-xl qw-btn-subtle text-[11px] font-medium flex items-center gap-1.5 shrink-0">
-                    <svg class="w-3.5 h-3.5 opacity-85 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg>
-                    <span>Random</span>
-                  </button>
                 </div>
+                <div id="cc-affinities-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
               </div>
-              <div id="cc-affinities-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
-              <div class="mt-2.5 pt-2.5 border-t border-white/[0.06] space-y-2">
-                <label for="cc-custom-ability-name" class="block text-[10px] font-semibold uppercase tracking-wider text-purple-300">Or Create Your Own Ability <span class="normal-case text-gray-500 font-normal">(custom Quirk, Devil Fruit, Jutsu, Technique...)</span></label>
+            </details>
+
+            <details class="cc-dropdown rounded-xl bg-void/60 border border-white/[0.08] overflow-hidden group/sub">
+              <summary class="px-3.5 py-2.5 cursor-pointer select-none flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-purple-300 hover:text-purple-200 list-none">
+                <span class="shrink-0">Create Your Own Ability</span>
+                <span class="flex items-center gap-2 min-w-0">
+                  <span id="cc-sum-custom-ability" class="normal-case font-normal text-[11px] text-gray-500 truncate max-w-[120px]">Optional</span>
+                  <svg class="w-3.5 h-3.5 text-gray-400 transition-transform group-open/sub:rotate-180 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </span>
+              </summary>
+              <div class="px-3.5 pb-3 pt-2.5 border-t border-white/[0.06] space-y-2">
                 <input id="cc-custom-ability-name" type="text" maxlength="48" placeholder="Ability name (e.g., Gravity Step, Storm-Storm Fruit)..." class="w-full px-3 py-2 rounded-xl bg-void/90 border border-white/[0.08] text-xs text-white placeholder-gray-500 focus:outline-none focus:border-purple-400" />
                 <input id="cc-custom-ability-desc" type="text" maxlength="180" placeholder="Optional: what it does, strengths, or drawbacks..." class="w-full px-3 py-2 rounded-xl bg-void/90 border border-white/[0.08] text-xs text-white placeholder-gray-500 focus:outline-none focus:border-purple-400" />
               </div>
-            </div>
+            </details>
           </div>
         </details>
 
@@ -5292,16 +5336,10 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
     }
 
     function populatePowerSystemSelect(selectedId = 'default') {
-      const sel = document.getElementById('cc-power-system-select');
+      ccState.powerSystem = selectedId || 'default';
       const descEl = document.getElementById('cc-power-system-desc');
-      if (!sel) return;
-      sel.innerHTML = POWER_SYSTEMS.map(ps =>
-        `<option value="${ps.id}">${ps.name}${ps.id !== 'default' ? ` (${ps.source})` : ' (Native to Story)'}</option>`
-      ).join('');
-      sel.value = selectedId || 'default';
       if (descEl) {
-        const cur = getPowerSystemById(sel.value);
-        descEl.textContent = cur.desc;
+        descEl.textContent = getPowerSystemById(ccState.powerSystem).desc;
       }
     }
 
@@ -6101,7 +6139,11 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       document.getElementById('cc-world-title').textContent = world.title;
       if (document.getElementById('cc-appearance')) document.getElementById('cc-appearance').value = '';
       document.getElementById('cc-name').value = '';
-      if (document.getElementById('cc-affinity-search')) document.getElementById('cc-affinity-search').value = '';
+      ['cc-origin-search', 'cc-lineage-search', 'cc-power-system-search', 'cc-affinity-search'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      document.querySelectorAll('#modal-char-create details.cc-dropdown').forEach(d => { d.open = false; });
       renderCharacterCreatorOptions();
       document.getElementById('modal-char-create').classList.remove('hidden');
     }
@@ -6118,16 +6160,28 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       const originsSection = document.getElementById('cc-origins-section');
       const hasClasses = presets.hasClasses !== false && presets.origins && presets.origins.length > 0;
       if (originsSection) originsSection.classList.toggle('hidden', !hasClasses);
-      document.getElementById('cc-origins-grid').innerHTML = hasClasses ? presets.origins.map((o, idx) => {
-        const active = idx === ccState.originIdx;
-        return `
-          <button type="button" data-cc-origin="${idx}" class="text-left p-3 rounded-xl border transition-all ${active ? 'border-amber-400 bg-amber-500/15 shadow-lg shadow-amber-500/10' : 'border-white/[0.08] bg-void/70 hover:border-gray-500'}">
-            <div class="text-xs font-bold text-white">${escapeHtml(o.role)}</div>
-            <div class="text-[11px] text-amber-300/90 mt-0.5">${escapeHtml(o.desc)}</div>
-            <div class="text-[10px] text-gray-500 mt-1 italic">Learn &amp; earn gear in story</div>
-          </button>
-        `;
-      }).join('') : '';
+      const qOrig = (document.getElementById('cc-origin-search')?.value || '').trim().toLowerCase();
+      const filteredOrig = hasClasses
+        ? presets.origins.map((o, idx) => ({ o, idx })).filter(({ o }) => !qOrig || o.role.toLowerCase().includes(qOrig) || (o.desc || '').toLowerCase().includes(qOrig))
+        : [];
+      document.getElementById('cc-origins-grid').innerHTML = hasClasses
+        ? (filteredOrig.length
+            ? filteredOrig.map(({ o, idx }) => {
+                const active = idx === ccState.originIdx;
+                return `
+                  <button type="button" data-cc-origin="${idx}" class="px-2.5 py-2 rounded-xl border text-[11px] font-semibold transition-all text-center truncate ${active ? 'border-emerald-400 bg-emerald-500/15 text-emerald-200 shadow-lg shadow-emerald-500/10' : 'border-white/[0.08] bg-void/70 text-gray-300 hover:border-gray-500'}" title="${escapeHtml(o.role + (o.desc ? ' — ' + o.desc : ''))}">
+                    ${escapeHtml(o.role)}
+                  </button>
+                `;
+              }).join('')
+            : '<div class="col-span-full text-center text-xs text-gray-500 py-3">No matching classes.</div>')
+        : '';
+      const origDescEl = document.getElementById('cc-origin-desc');
+      if (origDescEl) {
+        const selOrig = (hasClasses && ccState.originIdx >= 0 && presets.origins[ccState.originIdx]) ? presets.origins[ccState.originIdx] : null;
+        origDescEl.textContent = selOrig ? `${selOrig.role}: ${selOrig.desc || 'Class selected.'}` : 'Tap a class to view its starting bonus, or leave unselected.';
+        origDescEl.className = selOrig ? 'text-[11px] text-emerald-300/90 leading-snug' : 'text-[11px] text-gray-400 leading-snug';
+      }
 
       const aff = getActiveAffinitiesForCreator(ccState.worldId, ccState.powerSystem);
       const qAff = (document.getElementById('cc-affinity-search')?.value || '').trim().toLowerCase();
@@ -6146,14 +6200,97 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
           }).join('')
         : '<div class="col-span-full text-center text-xs text-gray-500 py-3">No matching powers.</div>');
 
-      const linTextEl = document.getElementById('cc-lineage-text');
-      if (linTextEl) {
-        linTextEl.textContent = ccState.lineage || 'Ordinary / Unspecified';
-        linTextEl.className = ccState.lineage ? 'text-purple-200 font-semibold' : 'text-gray-400';
+      // Render Lineage / Bloodline pill grid (matching Latent Ability style)
+      const lineageList = getLineagesForWorld(ccState.worldId) || [];
+      const qLin = (document.getElementById('cc-lineage-search')?.value || '').trim().toLowerCase();
+      const filteredLin = lineageList.filter(name => !qLin || name.toLowerCase().includes(qLin));
+      const linGridEl = document.getElementById('cc-lineages-grid');
+      if (linGridEl) {
+        linGridEl.innerHTML = filteredLin.length
+          ? filteredLin.map(name => {
+              const active = ccState.lineage && ccState.lineage.toLowerCase() === name.toLowerCase();
+              const tr = getLineageTrait(name);
+              const tip = tr ? `${name} — ${tr.desc}` : name;
+              return `
+                <button type="button" data-cc-lineage="${escapeHtml(name)}" class="px-2.5 py-2 rounded-xl border text-[11px] font-semibold transition-all text-center truncate ${active ? 'border-emerald-400 bg-emerald-500/15 text-emerald-200 shadow-lg shadow-emerald-500/10' : 'border-white/[0.08] bg-void/70 text-gray-300 hover:border-gray-500'}" title="${escapeHtml(tip)}">
+                  ${escapeHtml(name)}
+                </button>
+              `;
+            }).join('')
+          : '<div class="col-span-full text-center text-xs text-gray-500 py-3">No matching lineages.</div>';
+      }
+      const linDescEl = document.getElementById('cc-lineage-desc');
+      if (linDescEl) {
+        if (ccState.lineage) {
+          const _lt = getLineageTrait(ccState.lineage);
+          linDescEl.textContent = _lt ? _lt.desc : `${ccState.lineage} heritage selected.`;
+          linDescEl.className = 'text-[11px] text-emerald-300/90 leading-snug';
+        } else {
+          linDescEl.textContent = 'Ordinary / Unspecified — no hereditary clan bonus.';
+          linDescEl.className = 'text-[11px] text-gray-400 leading-snug';
+        }
+      }
+      const _sumLin = document.getElementById('cc-sum-lineage');
+      if (_sumLin) {
+        _sumLin.textContent = ccState.lineage || 'Ordinary';
+        _sumLin.className = ccState.lineage ? 'normal-case font-semibold text-[11px] text-emerald-300 truncate max-w-[140px]' : 'normal-case font-normal text-[11px] text-gray-500 truncate max-w-[140px]';
+      }
+
+      // Render Power System pill grid (matching Latent Ability style)
+      const qPs = (document.getElementById('cc-power-system-search')?.value || '').trim().toLowerCase();
+      const filteredPs = POWER_SYSTEMS.filter(ps => !qPs || ps.name.toLowerCase().includes(qPs) || (ps.source || '').toLowerCase().includes(qPs));
+      const psGridEl = document.getElementById('cc-power-systems-grid');
+      if (psGridEl) {
+        psGridEl.innerHTML = filteredPs.length
+          ? filteredPs.map(ps => {
+              const active = (ccState.powerSystem || 'default') === ps.id;
+              return `
+                <button type="button" data-cc-power-system="${escapeHtml(ps.id)}" class="px-2.5 py-2 rounded-xl border text-[11px] font-semibold transition-all text-center truncate ${active ? 'border-emerald-400 bg-emerald-500/15 text-emerald-200 shadow-lg shadow-emerald-500/10' : 'border-white/[0.08] bg-void/70 text-gray-300 hover:border-gray-500'}" title="${escapeHtml(ps.name + (ps.source ? ' (' + ps.source + ')' : ''))}">
+                  ${escapeHtml(ps.name)}
+                </button>
+              `;
+            }).join('')
+          : '<div class="col-span-full text-center text-xs text-gray-500 py-3">No matching power systems.</div>';
+      }
+      const psDescEl = document.getElementById('cc-power-system-desc');
+      const _psObj = getPowerSystemById(ccState.powerSystem);
+      const _isDef = !_psObj || _psObj.id === 'default';
+      if (psDescEl) {
+        psDescEl.textContent = _psObj ? _psObj.desc : "Uses the story's native power system.";
+        psDescEl.className = _isDef ? 'text-[11px] text-gray-400 leading-snug' : 'text-[11px] text-emerald-300/90 leading-snug';
+      }
+      const _sumPs = document.getElementById('cc-sum-power-system');
+      if (_sumPs) {
+        _sumPs.textContent = _isDef ? 'World Default' : _psObj.name;
+        _sumPs.className = _isDef ? 'normal-case font-normal text-[11px] text-gray-500 truncate max-w-[140px]' : 'normal-case font-semibold text-[11px] text-emerald-300 truncate max-w-[140px]';
+      }
+
+      const _sumApp = document.getElementById('cc-sum-appearance');
+      if (_sumApp) {
+        const _appVal = (document.getElementById('cc-appearance')?.value || '').trim();
+        _sumApp.textContent = _appVal || 'Optional';
+        _sumApp.className = _appVal ? 'normal-case font-medium text-[11px] text-emerald-300 truncate max-w-[140px]' : 'normal-case font-normal text-[11px] text-gray-500 truncate max-w-[140px]';
+      }
+      const _customAbVal = (document.getElementById('cc-custom-ability-name')?.value || '').trim();
+      const _sumAff = document.getElementById('cc-sum-affinity');
+      if (_sumAff) {
+        const _selAff = (!_customAbVal && ccState.affinityIdx >= 0 && aff.list[ccState.affinityIdx]) ? aff.list[ccState.affinityIdx] : '';
+        _sumAff.textContent = _selAff || (_customAbVal ? 'Custom' : 'Unawakened');
+        _sumAff.className = _selAff ? 'normal-case font-semibold text-[11px] text-emerald-300 truncate max-w-[120px]' : 'normal-case font-normal text-[11px] text-gray-500 truncate max-w-[120px]';
+      }
+      const _sumCustom = document.getElementById('cc-sum-custom-ability');
+      if (_sumCustom) {
+        _sumCustom.textContent = _customAbVal || 'Optional';
+        _sumCustom.className = _customAbVal ? 'normal-case font-semibold text-[11px] text-emerald-300 truncate max-w-[120px]' : 'normal-case font-normal text-[11px] text-gray-500 truncate max-w-[120px]';
       }
 
       const base = world.character;
       const origin = (hasClasses && ccState.originIdx >= 0 && presets.origins[ccState.originIdx]) ? presets.origins[ccState.originIdx] : { role: hasClasses ? 'Classless' : (world.character.role || 'Classless'), bonus: {} };
+      const _sumOrigin = document.getElementById('cc-sum-origin');
+      if (_sumOrigin) {
+        _sumOrigin.textContent = origin.role;
+        _sumOrigin.className = (ccState.originIdx >= 0) ? 'normal-case font-semibold text-[11px] text-emerald-300 truncate max-w-[140px]' : 'normal-case font-normal text-[11px] text-gray-500 truncate max-w-[140px]';
+      }
       const schema = getStatSchema(ccState.worldId);
       document.getElementById('cc-lbl-en').textContent = schema.enShort;
       document.getElementById('cc-lbl-mgt').textContent = schema.might.short;
@@ -11624,6 +11761,9 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
         SoundFX.click();
         renderCharacterCreatorOptions();
       });
+      document.getElementById('cc-origin-search')?.addEventListener('input', renderCharacterCreatorOptions);
+      document.getElementById('cc-lineage-search')?.addEventListener('input', renderCharacterCreatorOptions);
+      document.getElementById('cc-power-system-search')?.addEventListener('input', renderCharacterCreatorOptions);
       document.getElementById('cc-affinity-search').addEventListener('input', renderCharacterCreatorOptions);
       let wheelState = { mode: 'lineage', items: [], angle: 0, spinning: false, resultIdx: -1, resultLabel: '' };
       const WHEEL_COLORS = ['#581c87', '#7c2d12', '#1e3a5f', '#3b0764', '#92400e', '#1e293b', '#4c1d95', '#064e3b'];
@@ -11793,23 +11933,41 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
       }
 
       document.getElementById('btn-cc-spin-lineage')?.addEventListener('click', () => openFateWheel('lineage'));
-      document.getElementById('cc-power-system-select')?.addEventListener('change', e => {
-        const val = e.target.value || 'default';
-        ccState.powerSystem = val;
-        ccState.affinityIdx = -1;
-        const descEl = document.getElementById('cc-power-system-desc');
-        if (descEl) descEl.textContent = getPowerSystemById(val).desc;
+      document.getElementById('cc-lineages-grid')?.addEventListener('click', e => {
+        const btn = e.target.closest('[data-cc-lineage]');
+        if (!btn) return;
+        const chosen = btn.dataset.ccLineage || '';
+        ccState.lineage = (ccState.lineage && ccState.lineage.toLowerCase() === chosen.toLowerCase()) ? '' : chosen;
+        SoundFX.click();
         renderCharacterCreatorOptions();
       });
+      document.getElementById('cc-power-systems-grid')?.addEventListener('click', e => {
+        const btn = e.target.closest('[data-cc-power-system]');
+        if (!btn) return;
+        const chosen = btn.dataset.ccPowerSystem || 'default';
+        ccState.powerSystem = (chosen !== 'default' && ccState.powerSystem === chosen) ? 'default' : chosen;
+        ccState.affinityIdx = -1;
+        SoundFX.click();
+        renderCharacterCreatorOptions();
+      });
+      document.getElementById('cc-appearance')?.addEventListener('input', e => {
+        const el = document.getElementById('cc-sum-appearance');
+        if (!el) return;
+        const v = e.target.value.trim();
+        el.textContent = v || 'Optional';
+        el.className = v ? 'normal-case font-medium text-[11px] text-emerald-300 truncate max-w-[140px]' : 'normal-case font-normal text-[11px] text-gray-500 truncate max-w-[140px]';
+      });
       document.getElementById('cc-custom-ability-name')?.addEventListener('input', e => {
+        const _sc = document.getElementById('cc-sum-custom-ability');
+        if (_sc) {
+          const v = e.target.value.trim();
+          _sc.textContent = v || 'Optional';
+          _sc.className = v ? 'normal-case font-semibold text-[11px] text-emerald-300 truncate max-w-[120px]' : 'normal-case font-normal text-[11px] text-gray-500 truncate max-w-[120px]';
+        }
         if (e.target.value.trim() && ccState.affinityIdx >= 0) {
           ccState.affinityIdx = -1;
           renderCharacterCreatorOptions();
         }
-      });
-      document.getElementById('btn-cc-clear-lineage')?.addEventListener('click', () => {
-        ccState.lineage = '';
-        renderCharacterCreatorOptions();
       });
       document.getElementById('btn-cc-spin-affinity')?.addEventListener('click', () => openFateWheel('affinity'));
       document.getElementById('btn-close-fate-wheel')?.addEventListener('click', () => {
@@ -11828,17 +11986,6 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
         document.getElementById('modal-fate-wheel').classList.add('hidden');
       });
 
-      document.getElementById('btn-cc-random-affinity').addEventListener('click', () => {
-        const aff = getActiveAffinitiesForCreator(ccState.worldId, ccState.powerSystem);
-        let nextIdx = Math.floor(Math.random() * aff.list.length);
-        if (aff.list.length > 1 && nextIdx === ccState.affinityIdx) {
-          nextIdx = (nextIdx + 1) % aff.list.length;
-        }
-        ccState.affinityIdx = nextIdx;
-        const cn = document.getElementById('cc-custom-ability-name'); if (cn) cn.value = '';
-        SoundFX.dice();
-        renderCharacterCreatorOptions();
-      });
       document.getElementById('cc-affinities-grid').addEventListener('click', e => {
         const btn = e.target.closest('[data-cc-affinity]');
         if (!btn) return;
