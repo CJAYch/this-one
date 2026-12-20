@@ -6906,7 +6906,7 @@ ${openingText}`;
 
     function isSpellLikeName(rawName) {
       const s = String(rawName || '').trim();
-      if (!s || s.length < 3 || isPhysicalSpellItemName(s) || isBareNatureStyle(s)) return false;
+      if (!s || s.length < 3 || isPhysicalSpellItemName(s) || isBareNatureStyle(s) || isNonEntityRollOrMetaTerm(s)) return false;
       return /\b(spell|cantrip|incantation|ritual|mana bolt|arcane bolt|magic missile|eldritch blast|force bolt|fireball|flame bolt|frost bolt|ice shard|ice lance|frost nova|lightning bolt|chain lightning|thunderbolt|necromanc(?:y|er)?|raise dead|animate dead|reanimate|corpse explosion|bone spear|bone shield|bone armor|soul drain|life drain|drain life|death coil|death grasp|summon skeleton|summon undead|shadow extraction|spectral hand|wither|blood pact|blood magic|dark bolt|shadow bolt|shadow step|void bolt|healing light|minor heal|major heal|heal|mend|cure|revive|resurrect|purify|mana shield|arcane shield|barrier|ward|blink|teleport|portal|invisibility|levitate|telekinesis|telepathy|curse|hex|blight|jutsu|ninjutsu|genjutsu|taijutsu|senjutsu|dojutsu|rasengan|chidori|amaterasu|tsukuyomi|susanoo|clone|substitution|transformation|domain expansion|simple domain|black flash|limitless|hollow purple|bankai|shikai|kido|bakudo|hado|kamehameha|spirit bomb|ki blast|transmut(?:e|ation)|alchemy|firebend|waterbend|earthbend|airbend)\b/i.test(s)
         || /\b(bolt|blast|beam|missile|ray|nova|barrage|flare|surge|spike|storm|tempest|inferno|drain|siphon|summon|conjure|hex|curse|aura|ward|shield|barrier|heal|regen|blink|teleport|step|dash|slash|strike|fist|palm|breathing|form|technique)\b/i.test(s);
     }
@@ -7110,6 +7110,22 @@ ${openingText}`;
       };
     }
 
+    function isNonEntityRollOrMetaTerm(rawName) {
+      const s = String(rawName || '').replace(/\*+/g, '').replace(/[’‘]/g, "'").trim();
+      if (!s || s.length < 3) return true;
+      // Must contain real letters (blocks "80+", "100%", "15/20", "+3", etc.)
+      if (!/[A-Za-z]{2,}/.test(s)) return true;
+      // Bare numbers / thresholds / scores / stats like "80+", "90+ roll", "50%", "Lv 3", "14 DC", "20 HP"
+      if (/^[\s+\-<>~=]*\d+(?:\.\d+)?(?:\s*[-–/]\s*\d+)?\s*(?:\+|%|pts?|points?|xp|hp|mp|ck|en|st|sp|g|gold|ryo|beli|dc|lv\.?)?$/i.test(s)) return true;
+      // Dice notation, roll/check/DC/target/threshold phrases (e.g. "d100 Ninjutsu roll", "1d20 check", "Ninjutsu (80+)", "DC 15")
+      if (/\b(?:d\d+|\d+d\d+|roll(?:s|ed|ing)?|checks?|dc\s*\d+|\d+\+\s*(?:roll|check|target|to\s+pass|needed|required)?|target\s*\d+|threshold|saving\s+throw|skill\s+check|ability\s+check|critical\s+(?:success|fail|failure|hit|miss)|partial\s+success|auto[- ]?success|roll\s+result|modifier)\b/i.test(s)) return true;
+      // Trailing/parenthetical score thresholds like "Ninjutsu 80+" or "Clone Check (80+)"
+      if (/\(\s*\d+\s*\+\s*\)|\b\d+\s*\+\s*$/.test(s)) return true;
+      // Common UI / meta / status labels
+      if (/^(?:gm note|success|failure|critical|easy|medium|hard|deadly|mythic|pass|passed|fail|failed|turn \d+|level up|rank up|note|tip|warning|important|remember|inventory|gold|hp|xp|mp|ck|stamina|energy|chakra|mana|ki|stats|new task|moved to|name set|result|outcome|bonus|penalty|requirement|required|score|total|margin|target|objective|reward|rewards|progress|effect|cost|damage|duration)$/i.test(s)) return true;
+      return false;
+    }
+
     function isBareNatureStyle(rawName) {
       const s = String(rawName || '').trim();
       return /^(?:fire|water|earth|wind|lightning|ice|wood|lava|magma|storm|boil|dust|particle|vapor|scorched?)\s+(?:style|release)$/i.test(s)
@@ -7188,7 +7204,7 @@ ${openingText}`;
     function registerPlayerAbility(g, rawName, customDesc = '', energyCost = null, staminaCost = null, catOverride = '') {
       if (!g || !g.character || !rawName) return false;
       const cleanName = String(rawName || '').trim();
-      if (!cleanName || isBareNatureStyle(cleanName) || isPhysicalSpellItemName(cleanName)) return false;
+      if (!cleanName || isBareNatureStyle(cleanName) || isPhysicalSpellItemName(cleanName) || isNonEntityRollOrMetaTerm(cleanName)) return false;
       const ch = g.character;
       if (!Array.isArray(ch.abilities)) ch.abilities = [];
       if (!ch.abilityDescs || typeof ch.abilityDescs !== 'object') ch.abilityDescs = {};
@@ -9575,6 +9591,8 @@ Rules:
       if (!term || term.length < 3 || term.length > 48) return -1;
       if (!Array.isArray(g.codex)) g.codex = [];
       const tLow = term.toLowerCase();
+      // Skip dice rolls, numeric thresholds (e.g. "80+", "d100 ninjutsu roll"), and UI/meta labels
+      if (isNonEntityRollOrMetaTerm(term)) return -1;
       // Skip player's own lineage/clan name echoed in dialogue (e.g. "Namikaze")
       if (isLineageEchoName(g, term)) return -1;
       if (Array.isArray(g._deletedCodexNames) && g._deletedCodexNames.includes(tLow)) return -1;
@@ -9691,6 +9709,10 @@ Rules:
           const isPhysical = isPhysicalSpellItemName(c.name);
           const isCanonChar = isKnownCanonCharacterName(g.worldId, c.name);
           const alreadyKnownAb = ch.abilities.some(a => String(a || '').trim().toLowerCase() === cnLow);
+          if (isNonEntityRollOrMetaTerm(c.name) || isBareNatureStyle(c.name)) {
+            changed = true;
+            continue;
+          }
           const shouldMoveToSpells = !isPhysical && !isCanonChar && (
             alreadyKnownAb ||
             c.kind === 'ability' ||
@@ -9720,9 +9742,24 @@ Rules:
         }
       }
       if (Array.isArray(ch.abilities) && ch.abilities.length) {
-        const filteredAb = ch.abilities.filter(a => a && !isBareNatureStyle(a));
+        const filteredAb = ch.abilities.filter(a => a && !isBareNatureStyle(a) && !isNonEntityRollOrMetaTerm(a));
         if (filteredAb.length !== ch.abilities.length) {
           ch.abilities = filteredAb;
+          changed = true;
+        }
+      }
+      if (ch.abilityDescs && typeof ch.abilityDescs === 'object') {
+        for (const k of Object.keys(ch.abilityDescs)) {
+          if (isBareNatureStyle(k) || isNonEntityRollOrMetaTerm(k)) {
+            delete ch.abilityDescs[k];
+            changed = true;
+          }
+        }
+      }
+      if (Array.isArray(g.codex) && g.codex.length) {
+        const filteredCodex = g.codex.filter(c => c && c.name && !isNonEntityRollOrMetaTerm(c.name) && !isBareNatureStyle(c.name));
+        if (filteredCodex.length !== g.codex.length) {
+          g.codex = filteredCodex;
           changed = true;
         }
       }
@@ -9794,7 +9831,7 @@ Rules:
       let changed = false;
       // Purge bogus lineage/clan echo entries (e.g. "Namikaze" added as a met NPC)
       const beforePurge = g.codex.length;
-      g.codex = g.codex.filter(c => c && c.name && !isLineageEchoName(g, c.name));
+      g.codex = g.codex.filter(c => c && c.name && !isLineageEchoName(g, c.name) && !isNonEntityRollOrMetaTerm(c.name) && !isBareNatureStyle(c.name));
       if (g.codex.length !== beforePurge) changed = true;
 
       // Re-classify ANY misplaced Codex entry across People / Places / Abilities / Special Items
@@ -9834,7 +9871,7 @@ Rules:
         const matches = [...txt.matchAll(/\*\*([^*\n]{3,42})\*\*/g)];
         for (const m of matches) {
           const term = m[1].trim();
-          if (isSpellLikeName(term)) continue;
+          if (isNonEntityRollOrMetaTerm(term) || isSpellLikeName(term)) continue;
           registerHighlightedTermInCodex(g, term, loc, txt);
         }
       }
