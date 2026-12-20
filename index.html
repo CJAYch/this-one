@@ -1704,10 +1704,9 @@
         </button>
       </div>
 
-      <!-- 5-Tab Navigation -->
-      <div class="grid grid-cols-5 border-b border-edge bg-void/50 text-[11px] font-medium">
+      <!-- 4-Tab Navigation -->
+      <div class="grid grid-cols-4 border-b border-edge bg-void/50 text-[11px] font-medium">
         <button data-tab="stats" class="sidebar-tab py-2.5 text-amber-400 border-b-2 border-amber-400 transition-colors">Stats</button>
-        <button data-tab="equipped" class="sidebar-tab py-2.5 text-gray-400 hover:text-gray-200 border-b-2 border-transparent transition-colors">Equipped</button>
         <button data-tab="inventory" class="sidebar-tab py-2.5 text-gray-400 hover:text-gray-200 border-b-2 border-transparent transition-colors">Inventory</button>
         <button data-tab="quests" class="sidebar-tab py-2.5 text-gray-400 hover:text-gray-200 border-b-2 border-transparent transition-colors">Quests</button>
         <button data-tab="codex" class="sidebar-tab py-2.5 text-gray-400 hover:text-gray-200 border-b-2 border-transparent transition-colors">Codex</button>
@@ -6895,6 +6894,10 @@ ${openingText}`;
       const low = name.toLowerCase();
       const sc = g ? getStatSchema(g.worldId) : { enShort: 'EN', energy: 'Energy' };
       const enLabel = sc.enShort || sc.energy || 'EN';
+      const savedMap = g && g.character && g.character.abilityDescs;
+      if (savedMap && savedMap[name] && savedMap[name].desc) {
+        return { ...savedMap[name], enLabel };
+      }
       const customDesc = (g && g.character && g.character.customAbilityDesc && String(g.character.affinity || '').toLowerCase().includes(low))
         ? String(g.character.customAbilityDesc).trim()
         : '';
@@ -9262,6 +9265,7 @@ Rules:
       const tLow = term.toLowerCase();
       // Skip player's own lineage/clan name echoed in dialogue (e.g. "Namikaze")
       if (isLineageEchoName(g, term)) return -1;
+      if (Array.isArray(g._deletedCodexNames) && g._deletedCodexNames.includes(tLow)) return -1;
       // Skip common non-entity bold phrases / status labels
       if (/^(?:gm note|success|failure|critical|easy|medium|hard|turn \d+|level up|note|tip|warning|important|remember|inventory|gold|hp|xp|stats|new task|moved to|name set|rank up)$/i.test(tLow)) return -1;
       // Already exact match or existing character alias/surname match?
@@ -9356,6 +9360,37 @@ Rules:
             c.name = sw.name;
             c.role = sw.role;
             c.note = sw.note;
+            changed = true;
+          }
+        }
+      }
+
+      // 5. Backfill descriptions & costs for already-generated spells/abilities in ongoing stories
+      if (Array.isArray(ch.abilities) && ch.abilities.length) {
+        if (!ch.abilityDescs || typeof ch.abilityDescs !== 'object') ch.abilityDescs = {};
+        for (const ab of ch.abilities) {
+          if (!ab || (ch.abilityDescs[ab] && ch.abilityDescs[ab].desc)) continue;
+          const det = getAbilityDetails(ab, g);
+          ch.abilityDescs[ab] = { desc: det.desc, energyCost: det.energyCost, staminaCost: det.staminaCost, cat: det.cat };
+          changed = true;
+        }
+      }
+      if (Array.isArray(g.inventory)) {
+        for (const it of g.inventory) {
+          if (!it || !it.name || getInventoryCategory(it) !== 'spell') continue;
+          if (!it.desc || /^Found during the story\.?$|^Learned ability\.?$/i.test(String(it.desc).trim())) {
+            it.desc = getAbilityDetails(it.name, g).desc;
+            changed = true;
+          }
+        }
+      }
+      if (Array.isArray(g.codex)) {
+        for (const c of g.codex) {
+          if (!c || !c.name || c.kind !== 'ability') continue;
+          if (!c.note || /^Technique or ability encountered/i.test(String(c.note).trim())) {
+            const det = getAbilityDetails(c.name, g);
+            const costStr = det.energyCost > 0 ? ` (${det.energyCost} ${det.enLabel})` : (det.staminaCost > 0 ? ` (${det.staminaCost} Stamina)` : ' (Passive)');
+            c.note = det.desc + costStr;
             changed = true;
           }
         }
@@ -10217,45 +10252,12 @@ Rules:
       if (statsPanel) statsPanel.classList.add('hidden');
       body.classList.remove('hidden');
 
-      if (state.activeTab === 'equipped') {
-        ensureStartingClothing(g);
-        const inv = Array.isArray(g.inventory) ? g.inventory : [];
-        const eq = inv.filter(it => it && it.equipped);
-        const groups = [
-          { label: 'Weapons', items: eq.filter(it => getInventoryCategory(it) === 'weapon') },
-          { label: 'Armor & Body', items: eq.filter(it => getInventoryCategory(it) !== 'weapon' && ['body', 'offhand'].includes(getEquipSlot(it))) },
-          { label: 'Head & Hands', items: eq.filter(it => getInventoryCategory(it) !== 'weapon' && ['head', 'hands'].includes(getEquipSlot(it))) },
-          { label: 'Feet', items: eq.filter(it => getInventoryCategory(it) !== 'weapon' && getEquipSlot(it) === 'feet') },
-          { label: 'Accessories', items: eq.filter(it => getInventoryCategory(it) !== 'weapon' && getEquipSlot(it) === 'accessory') }
-        ].filter(gr => gr.items.length > 0);
-        const usedIds = new Set(groups.flatMap(gr => gr.items.map(x => x.id)));
-        const others = eq.filter(it => !usedIds.has(it.id));
-        if (others.length) groups.push({ label: 'Other Equipped', items: others });
-
-        body.innerHTML = groups.length
-          ? `<div class="space-y-3">${groups.map(gr => `
-              <div class="space-y-1.5">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-amber-300/90 px-0.5">${escapeHtml(gr.label)}</div>
-                ${gr.items.map(item => `
-                  <div class="p-2.5 rounded-xl bg-void border border-amber-400/35 flex items-start justify-between gap-2">
-                    <div class="min-w-0">
-                      <div class="text-xs font-semibold text-white">${escapeHtml(item.name)}</div>
-                      <div class="text-[11px] text-gray-400 mt-0.5 leading-snug">${escapeHtml(item.desc || 'Equipped gear.')}</div>
-                    </div>
-                    <button type="button" data-equip-item="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-lg text-[10px] font-semibold shrink-0 bg-white/[0.08] hover:bg-white/[0.14] text-gray-200 border border-white/[0.12]">Unequip</button>
-                  </div>
-                `).join('')}
-              </div>
-            `).join('')}</div>`
-          : `<p class="text-xs text-gray-500 text-center py-6">Nothing equipped yet. Equip weapons or gear from your Inventory.</p>`;
-        return;
-      }
-
       if (state.activeTab === 'inventory') {
         ensureStartingClothing(g);
         const activeFilter = state.inventoryFilter || 'all';
         const subTabs = [
           { id: 'all', label: 'All' },
+          { id: 'equipped', label: 'Equipped' },
           { id: 'item', label: 'Items' },
           { id: 'equipment', label: 'Gear' },
           { id: 'weapon', label: 'Weapons' },
@@ -10263,17 +10265,6 @@ Rules:
         ];
         const inv = Array.isArray(g.inventory) ? g.inventory : [];
         const abilities = Array.isArray(g.character?.abilities) ? g.character.abilities : [];
-        const equippedItems = inv.filter(it => it.equipped);
-        const equippedBar = equippedItems.length
-          ? `<div class="p-2.5 rounded-xl bg-void/80 border border-white/[0.08] space-y-1.5">
-               <div class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Equipped</div>
-               <div class="flex flex-wrap gap-1.5">
-                 ${equippedItems.map(it => `
-                   <span class="px-2 py-0.5 rounded-lg text-[10px] font-medium bg-amber-500/15 text-amber-200 border border-amber-400/30">${escapeHtml(it.name)}</span>
-                 `).join('')}
-               </div>
-             </div>`
-          : '';
         const tabsBar = `
           <div class="flex items-center gap-1 overflow-x-auto pb-1">
             ${subTabs.map(t => `
@@ -10281,6 +10272,37 @@ Rules:
             `).join('')}
           </div>`;
 
+        if (activeFilter === 'equipped') {
+          const eq = inv.filter(it => it && it.equipped);
+          const groups = [
+            { label: 'Weapons', items: eq.filter(it => getInventoryCategory(it) === 'weapon') },
+            { label: 'Armor & Body', items: eq.filter(it => getInventoryCategory(it) !== 'weapon' && ['body', 'offhand'].includes(getEquipSlot(it))) },
+            { label: 'Head & Hands', items: eq.filter(it => getInventoryCategory(it) !== 'weapon' && ['head', 'hands'].includes(getEquipSlot(it))) },
+            { label: 'Feet', items: eq.filter(it => getInventoryCategory(it) !== 'weapon' && getEquipSlot(it) === 'feet') },
+            { label: 'Accessories', items: eq.filter(it => getInventoryCategory(it) !== 'weapon' && getEquipSlot(it) === 'accessory') }
+          ].filter(gr => gr.items.length > 0);
+          const usedIds = new Set(groups.flatMap(gr => gr.items.map(x => x.id)));
+          const others = eq.filter(it => !usedIds.has(it.id));
+          if (others.length) groups.push({ label: 'Other Equipped', items: others });
+          const eqHtml = groups.length
+            ? groups.map(gr => `
+                <div class="space-y-1.5">
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-amber-300/90 px-0.5">${escapeHtml(gr.label)}</div>
+                  ${gr.items.map(item => `
+                    <div class="p-2.5 rounded-xl bg-void border border-amber-400/35 flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="text-xs font-semibold text-white">${escapeHtml(item.name)}</div>
+                        <div class="text-[11px] text-gray-400 mt-0.5 leading-snug">${escapeHtml(item.desc || 'Equipped gear.')}</div>
+                      </div>
+                      <button type="button" data-equip-item="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-lg text-[10px] font-semibold shrink-0 bg-white/[0.08] hover:bg-white/[0.14] text-gray-200 border border-white/[0.12]">Unequip</button>
+                    </div>
+                  `).join('')}
+                </div>
+              `).join('')
+            : '<p class="text-xs text-gray-500 text-center py-6">Nothing equipped yet. Equip weapons or gear from your Inventory.</p>';
+          body.innerHTML = `<div class="space-y-2.5">${tabsBar}${eqHtml}</div>`;
+          return;
+        }
         const filteredInv = inv.filter(it => activeFilter === 'all' || getInventoryCategory(it) === activeFilter);
         const showSpellsList = (activeFilter === 'all' || activeFilter === 'spell') && abilities.length > 0;
 
@@ -10288,15 +10310,25 @@ Rules:
           const cat = getInventoryCategory(item);
           const isEquippable = cat === 'weapon' || cat === 'equipment';
           const catLabel = cat === 'weapon' ? 'Weapon' : cat === 'equipment' ? 'Gear' : cat === 'spell' ? 'Spell' : 'Item';
+          const spDet = cat === 'spell' ? getAbilityDetails(item.name, g) : null;
+          const spCostBadges = spDet ? (
+            (spDet.energyCost > 0 ? `<span class="px-1.5 py-0.5 rounded text-[9px] bg-sky-950/90 text-sky-300 border border-sky-500/30">${spDet.energyCost} ${escapeHtml(spDet.enLabel)}</span>` : '') +
+            (spDet.staminaCost > 0 ? `<span class="px-1.5 py-0.5 rounded text-[9px] bg-lime-950/90 text-lime-300 border border-lime-500/30">${spDet.staminaCost} Stamina</span>` : '') +
+            ((!spDet.energyCost && !spDet.staminaCost) ? '<span class="px-1.5 py-0.5 rounded text-[9px] bg-white/[0.06] text-gray-300">Passive</span>' : '')
+          ) : '';
+          const displayDesc = (item.desc && !/^Found during the story\.?$|^Learned ability\.?$/i.test(item.desc.trim()))
+            ? item.desc
+            : (spDet ? spDet.desc : (item.desc || ''));
           return `
-          <div class="p-2.5 rounded-xl bg-void border ${item.equipped ? 'border-amber-400/45' : 'border-edge'} flex items-start justify-between gap-2">
+          <div class="p-2.5 rounded-xl bg-void border ${item.equipped ? 'border-amber-400/45' : (cat === 'spell' ? 'border-purple-500/25' : 'border-edge')} flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="text-xs font-semibold text-white flex flex-wrap items-center gap-1.5">
                 <span class="break-words">${escapeHtml(item.name)}</span>
-                <span class="px-1.5 py-0.5 rounded text-[9px] bg-white/[0.06] text-gray-400">${catLabel}</span>
+                <span class="px-1.5 py-0.5 rounded text-[9px] ${cat === 'spell' ? 'bg-purple-500/20 text-purple-200' : 'bg-white/[0.06] text-gray-400'}">${catLabel}</span>
                 ${item.equipped ? '<span class="px-1.5 py-0.5 rounded text-[9px] bg-amber-500/20 text-amber-300 font-semibold">Equipped</span>' : ''}
+                ${spCostBadges}
               </div>
-              <div class="text-[11px] text-gray-400 mt-0.5 leading-snug">${escapeHtml(item.desc || '')}</div>
+              <div class="text-[11px] text-gray-400 mt-0.5 leading-snug">${escapeHtml(displayDesc)}</div>
             </div>
             <div class="flex flex-col gap-1 shrink-0">
               ${isEquippable ? `
@@ -10328,7 +10360,7 @@ Rules:
         }).join('') : '';
 
         const contentHtml = (invCards + spellsCards) || `<p class="text-xs text-gray-500 text-center py-6">Nothing in this category yet.</p>`;
-        body.innerHTML = `<div class="space-y-2.5">${tabsBar}${equippedBar}${contentHtml}</div>`;
+        body.innerHTML = `<div class="space-y-2.5">${tabsBar}${contentHtml}</div>`;
       } else if (state.activeTab === 'quests') {
         body.innerHTML = g.quests.map(q => `
           <div class="p-3 rounded-xl bg-void border border-edge">
@@ -10355,8 +10387,11 @@ Rules:
             return `
             <div data-codex-card-idx="${cIdx}" class="p-3 rounded-xl bg-void border border-edge space-y-1.5 transition-all">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-white">${escapeHtml(c.name)}</span>
-                <span class="text-[10px] font-medium px-2 py-0.5 rounded-full border ${badgeCls}">${badgeLbl}</span>
+                <span class="text-xs font-semibold text-white min-w-0 truncate">${escapeHtml(c.name)}</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-full border ${badgeCls}">${badgeLbl}</span>
+                  <button type="button" data-delete-codex-idx="${cIdx}" class="p-1 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors" title="Remove from Codex" aria-label="Remove from Codex"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+                </div>
               </div>
               <p class="text-[11px] text-gray-300 leading-relaxed">${escapeHtml(c.note || '')}</p>
             </div>`;
@@ -10371,8 +10406,11 @@ Rules:
           return `
           <div data-codex-card-idx="${cIdx}" class="p-3 rounded-xl bg-void border border-edge space-y-1.5 transition-all">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-white">${escapeHtml(c.name)}</span>
-              <span class="text-[10px] font-medium ${attCls}">${escapeHtml(c.attitude || 'Neutral')}</span>
+              <span class="text-xs font-semibold text-white min-w-0 truncate">${escapeHtml(c.name)}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[10px] font-medium ${attCls}">${escapeHtml(c.attitude || 'Neutral')}</span>
+                <button type="button" data-delete-codex-idx="${cIdx}" class="p-1 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors" title="Remove from Codex" aria-label="Remove from Codex"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+              </div>
             </div>
             <div class="text-[10px] text-amber-300">${escapeHtml(c.role || 'NPC')}${c.lastLocation ? ` <span class="text-gray-500">• ${escapeHtml(c.lastLocation)}</span>` : ''}${c.knowsPlayerName ? ` <span class="text-emerald-400/80">• Introduced</span>` : ''}</div>
             <p class="text-[11px] text-gray-300">${escapeHtml(c.note || '')}</p>
@@ -12357,6 +12395,23 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
         if (invFilterBtn) {
           state.inventoryFilter = invFilterBtn.dataset.invFilter;
           renderSidebarTab();
+          return;
+        }
+        const delCodexBtn = e.target.closest('[data-delete-codex-idx]');
+        if (delCodexBtn && state.game && Array.isArray(state.game.codex)) {
+          const idx = Number(delCodexBtn.dataset.deleteCodexIdx);
+          if (!Number.isNaN(idx) && state.game.codex[idx]) {
+            const removed = state.game.codex.splice(idx, 1)[0];
+            if (!Array.isArray(state.game._deletedCodexNames)) state.game._deletedCodexNames = [];
+            const rLow = String(removed.name || '').trim().toLowerCase();
+            if (rLow && !state.game._deletedCodexNames.includes(rLow)) {
+              state.game._deletedCodexNames.push(rLow);
+            }
+            SoundFX.click();
+            showToast(`Removed "${removed.name}" from Codex`);
+            saveSession();
+            renderSidebarTab();
+          }
           return;
         }
         const equipBtn = e.target.closest('[data-equip-item]');
