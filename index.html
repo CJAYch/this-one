@@ -2497,7 +2497,7 @@ Iruka calls your name next—the examiners wait behind the folding screen for yo
             text: `Lanterns sway beneath the giant cedars as dozens of Genin squads gather before the Forest of Trials. Anko Mitarashi steps onto the wooden podium, holding up a Heaven Scroll and an Earth Scroll while Haku watches quietly from the edge of the yard.\n\n"Pair the scrolls and reach the Central Watchtower within five days," Anko announces. "Your Chunin Exams begin at the sound of the gong!"`,
             choices: [
               { label: 'Enter Gate 4 as the gong rings', tag: 'Safe', next: 'forest_gate', reward: { xp: 10 } },
-              { label: 'Channel Chakra to read Haku’s stance before the start', tag: 'Ninjutsu', attr: 'lore', dc: 9, next: 'forest_gate', reward: { xp: 15 } }
+              { label: 'Channel Chakra to read Haku’s stance before the start', tag: 'Intelligence', attr: 'cunning', dc: 7, next: 'forest_gate', reward: { xp: 15 } }
             ]
           },
           forest_gate: {
@@ -5903,9 +5903,9 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       shinobi_exams: {
         hasClasses: false,
         origins: [
-          { id: 'taijutsu', role: 'Taijutsu', desc: '+3 Taijutsu, +1 Speed', bonus: { might: 3, cunning: 1, lore: 0, charm: 0 } },
-          { id: 'ninjutsu', role: 'Ninjutsu', desc: '+3 Ninjutsu, +1 Resolve', bonus: { might: 0, cunning: 1, lore: 3, charm: 0 } },
-          { id: 'genjutsu', role: 'Genjutsu', desc: '+3 Genjutsu, +1 Resolve', bonus: { might: 0, cunning: 0, lore: 1, charm: 3 } }
+          { id: 'taijutsu', role: 'Taijutsu', desc: '+3 Strength, +1 Intelligence', bonus: { might: 3, cunning: 1, lore: 0, charm: 0 } },
+          { id: 'ninjutsu', role: 'Ninjutsu', desc: '+3 Agility, +1 Intelligence', bonus: { might: 0, cunning: 1, lore: 3, charm: 0 } },
+          { id: 'genjutsu', role: 'Genjutsu', desc: '+3 Charisma, +1 Agility', bonus: { might: 0, cunning: 0, lore: 1, charm: 3 } }
         ],
         perks: [
           { id: 'clan_heirloom', name: 'Clan Heirloom', desc: '+30 Starting Gold', gold: 30, hp: 0, en: 0, attr: {} },
