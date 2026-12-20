@@ -2207,7 +2207,7 @@
         tagline: 'Rise through the ranks at the Adventurer’s Guild—stay sharp, or the realm turns hostile.',
         character: { name: 'Rowan', role: 'Initiate Sellsword', hp: 100, maxHp: 100, energy: 100, maxEnergy: 100, gold: 45, level: 1, xp: 0, attrs: { might: 13, cunning: 11, lore: 9, charm: 10 } },
         inventory: [
-          { id: 'steel_shortsword', name: 'Guild Shortsword', type: 'weapon', desc: '+2 Might in melee clashes.', equipped: true },
+          { id: 'steel_shortsword', name: 'Guild Shortsword', type: 'weapon', desc: '+2 Strength in melee clashes.', equipped: true },
           { id: 'healing_draught', name: 'Crimson Draught', type: 'consumable', desc: 'Restores 35 HP.', effect: { hp: 35 } },
           { id: 'wax_seal', name: 'Bronze Guild Token', type: 'key', desc: 'Proves your probationary rank.' }
         ],
@@ -2306,7 +2306,7 @@
         tagline: 'A missing neural-chip, crooked syndicates, and rain-slicked alleys where every deal has a price.',
         character: { name: 'Vex', role: 'Freelance Fixer', hp: 100, maxHp: 100, energy: 100, maxEnergy: 100, gold: 80, level: 1, xp: 0, attrs: { might: 10, cunning: 13, lore: 12, charm: 11 } },
         inventory: [
-          { id: 'cyber_deck', name: 'Pocket Breach-Deck', type: 'weapon', desc: '+2 Lore on digital/hack checks.', equipped: true },
+          { id: 'cyber_deck', name: 'Pocket Breach-Deck', type: 'weapon', desc: '+2 Intelligence on digital/hack checks.', equipped: true },
           { id: 'stim_patch', name: 'Nano-Stim Patch', type: 'consumable', desc: 'Restores 35 HP.', effect: { hp: 35 } },
           { id: 'encrypted_cred', name: 'Burner Credstick', type: 'key', desc: 'Holds untraceable street credits.' }
         ],
@@ -2394,7 +2394,7 @@
         tagline: 'Survive the obsidian fortress beneath a crimson eclipse and break the Ash-King’s curse.',
         character: { name: 'Seris', role: 'Oathbreaker Knight', hp: 110, maxHp: 110, energy: 90, maxEnergy: 90, gold: 30, level: 1, xp: 0, attrs: { might: 14, cunning: 10, lore: 11, charm: 9 } },
         inventory: [
-          { id: 'ember_greatsword', name: 'Ashen Broadsword', type: 'weapon', desc: '+2 Might against cursed foes.', equipped: true },
+          { id: 'ember_greatsword', name: 'Ashen Broadsword', type: 'weapon', desc: '+2 Strength against cursed foes.', equipped: true },
           { id: 'sun_flask', name: 'Flask of Pale Sun', type: 'consumable', desc: 'Restores 40 HP.', effect: { hp: 40 } }
         ],
         quests: [
@@ -2457,7 +2457,7 @@
         tagline: 'Begin at Konoha Academy’s Graduation Exam—earn your headband, your team, and your path as a shinobi.',
         character: { name: 'Ren', role: 'Genin Prodigy', hp: 100, maxHp: 100, energy: 110, maxEnergy: 110, gold: 40, level: 1, xp: 0, attrs: { might: 11, cunning: 13, lore: 12, charm: 10 } },
         inventory: [
-          { id: 'kunai_pouch', name: 'Steel Kunai Set', type: 'weapon', desc: '+2 Cunning on ambush checks.', equipped: true },
+          { id: 'kunai_pouch', name: 'Steel Kunai Set', type: 'weapon', desc: '+2 Agility on ambush checks.', equipped: true },
           { id: 'chakra_pill', name: 'Soldier Ration Pill', type: 'consumable', desc: 'Restores 35 Energy.', effect: { energy: 35 } },
           { id: 'heaven_scroll', name: 'Heaven Scroll', type: 'key', desc: 'Must be paired with an Earth Scroll.' }
         ],
@@ -2537,7 +2537,7 @@ A rustle echoes in the high branches above a wooden suspension bridge—Haku ste
         tagline: 'Begin beneath Wall Maria in Shiganshina—survive the fall and choose which regiment to fight for.',
         character: { name: 'Mikoto', role: 'Survey Scout', hp: 105, maxHp: 105, energy: 100, maxEnergy: 100, gold: 35, level: 1, xp: 0, attrs: { might: 13, cunning: 12, lore: 10, charm: 9 } },
         inventory: [
-          { id: 'odm_blades', name: 'Twin Ultrahard Blades', type: 'weapon', desc: '+2 Might on aerial strikes.', equipped: true },
+          { id: 'odm_blades', name: 'Twin Ultrahard Blades', type: 'weapon', desc: '+2 Agility on aerial strikes.', equipped: true },
           { id: 'gas_canister', name: 'Pressurized Gas Cylinder', type: 'consumable', desc: 'Restores 35 Energy.', effect: { energy: 35 } }
         ],
         quests: [
@@ -2615,7 +2615,7 @@ Your ODM grappling hooks hiss as Commander Erwin points toward the clocktower si
         tagline: 'Climb Mt. Fujikasane beneath the purple wisteria—survive Final Selection and earn your Nichirin blade.',
         character: { name: 'Kagura', role: 'Corps Slayer', hp: 100, maxHp: 100, energy: 100, maxEnergy: 100, gold: 50, level: 1, xp: 0, attrs: { might: 12, cunning: 11, lore: 12, charm: 11 } },
         inventory: [
-          { id: 'nichirin_blade', name: 'Crimson Nichirin Katana', type: 'weapon', desc: '+2 Might against demons.', equipped: true },
+          { id: 'nichirin_blade', name: 'Crimson Nichirin Katana', type: 'weapon', desc: '+2 Strength against demons.', equipped: true },
           { id: 'wisteria_vial', name: 'Wisteria Tonic', type: 'consumable', desc: 'Restores 35 HP.', effect: { hp: 35 } }
         ],
         quests: [
@@ -4768,241 +4768,241 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
     const WORLD_STAT_SCHEMAS = {
       shadow_slave: {
         energy: 'Soul Essence', enShort: 'ESS',
-        might: { name: 'Combat', short: 'CMB' },
-        cunning: { name: 'Shadow', short: 'SHD' },
-        lore: { name: 'Aspect', short: 'ASP' },
-        charm: { name: 'Willpower', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       grim_reaper_anomaly: {
         energy: 'Mana / Stamina', enShort: 'MP',
-        might: { name: 'Strike', short: 'STR' },
-        cunning: { name: 'Adaptability', short: 'ADP' },
-        lore: { name: 'System', short: 'SYS' },
-        charm: { name: 'Willpower', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       my_vampire_system: {
         energy: 'Blood / MC', enShort: 'MC',
-        might: { name: 'Brawn', short: 'BRN' },
-        cunning: { name: 'Shadow', short: 'SHD' },
-        lore: { name: 'Blood', short: 'BLD' },
-        charm: { name: 'Willpower', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       jujutsu_kaisen: {
         energy: 'Cursed Energy', enShort: 'CE',
-        might: { name: 'Combat', short: 'CMB' },
-        cunning: { name: 'Agility', short: 'AGL' },
-        lore: { name: 'Jujutsu', short: 'JJK' },
-        charm: { name: 'Resolve', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       one_piece: {
         energy: 'Stamina', enShort: 'STM',
         might: { name: 'Strength', short: 'STR' },
-        cunning: { name: 'Agility', short: 'AGL' },
-        lore: { name: 'Navigation', short: 'NAV' },
-        charm: { name: 'Presence', short: 'WIL' }
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       hunter_x_hunter: {
         energy: 'Aura / Stamina', enShort: 'AUR',
         might: { name: 'Strength', short: 'STR' },
-        cunning: { name: 'Perception', short: 'PRC' },
-        lore: { name: 'Nen / Lore', short: 'NEN' },
-        charm: { name: 'Resolve', short: 'WIL' }
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       avatar_elements: {
         energy: 'Chi', enShort: 'CHI',
-        might: { name: 'Power', short: 'PWR' },
-        cunning: { name: 'Flow', short: 'FLW' },
-        lore: { name: 'Balance', short: 'BAL' },
-        charm: { name: 'Spirit', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       solo_leveling: {
         energy: 'Mana / Stamina', enShort: 'MP',
         might: { name: 'Strength', short: 'STR' },
-        cunning: { name: 'Agility', short: 'AGI' },
-        lore: { name: 'Sense', short: 'INT' },
-        charm: { name: 'Vitality', short: 'VIT' }
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       gravity_falls: {
         energy: 'Energy', enShort: 'EN',
-        might: { name: 'Grit', short: 'GRT' },
-        cunning: { name: 'Cleverness', short: 'CLV' },
-        lore: { name: 'Mystery', short: 'MYS' },
-        charm: { name: 'Charm', short: 'CHM' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       arcane: {
         energy: 'Stamina', enShort: 'STM',
-        might: { name: 'Grit', short: 'GRT' },
-        cunning: { name: 'Agility', short: 'AGL' },
-        lore: { name: 'Tech / Craft', short: 'TCH' },
-        charm: { name: 'Resolve', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       ben_10: {
         energy: 'Charge', enShort: 'CHG',
-        might: { name: 'Power', short: 'PWR' },
-        cunning: { name: 'Agility', short: 'AGL' },
-        lore: { name: 'Tech', short: 'TCH' },
-        charm: { name: 'Nerve', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       bleach: {
         energy: 'Reiatsu', enShort: 'SP',
-        might: { name: 'Combat', short: 'CMB' },
-        cunning: { name: 'Shunpo', short: 'AGL' },
-        lore: { name: 'Kido / Lore', short: 'KID' },
-        charm: { name: 'Willpower', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       frieren: {
         energy: 'Mana', enShort: 'MP',
-        might: { name: 'Martial', short: 'MGT' },
-        cunning: { name: 'Perception', short: 'PRC' },
-        lore: { name: 'Magic', short: 'MAG' },
-        charm: { name: 'Resolve', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       dragon_ball: {
         energy: 'Ki', enShort: 'KI',
-        might: { name: 'Power', short: 'PWR' },
-        cunning: { name: 'Speed', short: 'SPD' },
-        lore: { name: 'Ki Control', short: 'KIC' },
-        charm: { name: 'Spirit', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       adventure_time: {
         energy: 'Energy', enShort: 'EN',
-        might: { name: 'Heroic Grit', short: 'GRT' },
-        cunning: { name: 'Agility', short: 'AGL' },
-        lore: { name: 'Weird Lore', short: 'LOR' },
-        charm: { name: 'Heart', short: 'CHM' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       fma_brotherhood: {
         energy: 'Focus', enShort: 'FOC',
-        might: { name: 'Combat', short: 'CMB' },
-        cunning: { name: 'Agility', short: 'AGL' },
-        lore: { name: 'Alchemy', short: 'ALC' },
-        charm: { name: 'Resolve', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       edgerunners: {
         energy: 'Stamina', enShort: 'STM',
-        might: { name: 'Body', short: 'BDY' },
-        cunning: { name: 'Reflex', short: 'REF' },
-        lore: { name: 'Tech / Net', short: 'INT' },
-        charm: { name: 'Cool', short: 'COL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       chainsaw_man: {
         energy: 'Stamina', enShort: 'STM',
-        might: { name: 'Combat', short: 'CMB' },
-        cunning: { name: 'Reflex', short: 'REF' },
-        lore: { name: 'Contracts', short: 'DEV' },
-        charm: { name: 'Grit', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       vinland_saga: {
         energy: 'Stamina', enShort: 'STM',
         might: { name: 'Strength', short: 'STR' },
-        cunning: { name: 'Agility', short: 'AGL' },
-        lore: { name: 'Survival', short: 'SUR' },
-        charm: { name: 'Resolve', short: 'WIL' }
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       death_note: {
         energy: 'Focus', enShort: 'FOC',
-        might: { name: 'Nerve', short: 'NRV' },
-        cunning: { name: 'Stealth', short: 'STL' },
-        lore: { name: 'Deduction', short: 'INT' },
-        charm: { name: 'Composure', short: 'CHM' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       high_school_sim: {
         energy: 'Energy', enShort: 'EN',
-        might: { name: 'Athletics', short: 'ATH' },
-        cunning: { name: 'Street Smart', short: 'SMR' },
-        lore: { name: 'Academics', short: 'ACA' },
-        charm: { name: 'Social', short: 'SOC' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       real_life_sim: {
         energy: 'Energy', enShort: 'EN',
-        might: { name: 'Fitness', short: 'FIT' },
-        cunning: { name: 'Hustle', short: 'HSL' },
-        lore: { name: 'Skills', short: 'SKL' },
-        charm: { name: 'Charisma', short: 'CHM' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       bottom_climb_sim: {
         energy: 'Stamina', enShort: 'STM',
-        might: { name: 'Grit', short: 'GRT' },
-        cunning: { name: 'Street Smart', short: 'STR' },
-        lore: { name: 'Smarts', short: 'INT' },
-        charm: { name: 'Rep', short: 'REP' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       sports_academy_sim: {
         energy: 'Stamina', enShort: 'STM',
-        might: { name: 'Power', short: 'PWR' },
-        cunning: { name: 'Speed', short: 'SPD' },
-        lore: { name: 'Game IQ', short: 'GIQ' },
-        charm: { name: 'Team Spirit', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       black_clover: {
         energy: 'Mana', enShort: 'MP',
-        might: { name: 'Anti-Magic', short: 'MGT' },
-        cunning: { name: 'Agility', short: 'AGL' },
-        lore: { name: 'Grimoire', short: 'MNA' },
-        charm: { name: 'Resolve', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       my_hero_academia: {
         energy: 'Stamina', enShort: 'STM',
-        might: { name: 'Quirk', short: 'QRK' },
-        cunning: { name: 'Mobility', short: 'MOB' },
-        lore: { name: 'Tactics', short: 'TAC' },
-        charm: { name: 'Hero Spirit', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       shinobi_exams: {
         energy: 'Chakra', enShort: 'CHK',
-        might: { name: 'Taijutsu', short: 'TAI' },
-        cunning: { name: 'Genjutsu', short: 'GEN' },
-        lore: { name: 'Ninjutsu', short: 'NIN' },
-        charm: { name: 'Willpower', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       crimson_train: {
         energy: 'Focus', enShort: 'FOC',
-        might: { name: 'Swordsmanship', short: 'SWD' },
-        cunning: { name: 'Agility', short: 'AGL' },
-        lore: { name: 'Breathing', short: 'BRH' },
-        charm: { name: 'Willpower', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       walled_scouts: {
         energy: 'Gas / Stamina', enShort: 'STM',
-        might: { name: 'Combat', short: 'CMB' },
-        cunning: { name: 'ODM Gear', short: 'ODM' },
-        lore: { name: 'Tactics', short: 'TAC' },
-        charm: { name: 'Resolve', short: 'RES' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       ironbound_guild: {
         energy: 'Energy', enShort: 'EN',
-        might: { name: 'Might', short: 'MGT' },
-        cunning: { name: 'Cunning', short: 'CUN' },
-        lore: { name: 'Wisdom', short: 'WIS' },
-        charm: { name: 'Charm', short: 'CHM' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       neon_noir: {
         energy: 'Battery', enShort: 'BAT',
-        might: { name: 'Brawn', short: 'BRN' },
-        cunning: { name: 'Stealth', short: 'STL' },
-        lore: { name: 'Netrunning', short: 'NET' },
-        charm: { name: 'Streetwise', short: 'STR' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       ashen_citadel: {
         energy: 'Mana', enShort: 'MP',
-        might: { name: 'Might', short: 'MGT' },
-        cunning: { name: 'Cunning', short: 'CUN' },
-        lore: { name: 'Wisdom', short: 'WIS' },
-        charm: { name: 'Willpower', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       ironfang_company: {
         energy: 'Stamina', enShort: 'STM',
-        might: { name: 'Brawn', short: 'BRN' },
-        cunning: { name: 'Agility', short: 'AGI' },
-        lore: { name: 'Craft', short: 'CRF' },
-        charm: { name: 'Grit', short: 'GRT' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       },
       default: {
         energy: 'Energy', enShort: 'EN',
-        might: { name: 'Might', short: 'MGT' },
-        cunning: { name: 'Cunning', short: 'CUN' },
-        lore: { name: 'Wisdom', short: 'WIS' },
-        charm: { name: 'Willpower', short: 'WIL' }
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
       }
     };
 
@@ -5019,22 +5019,58 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
 
     function getWorldExtraStatNames(worldId, powerSystem = '') {
       const ps = String(powerSystem || '').toLowerCase();
-      if (ps === 'chakra' || (!ps && worldId === 'shinobi_exams')) return ['Chakra', 'Ninjutsu', 'Genjutsu', 'Taijutsu'];
-      if (ps === 'cursed_energy' || (!ps && worldId === 'cursed_tokyo')) return ['Cursed Energy', 'Barrier', 'Domain Control'];
-      if (ps === 'haki' || (!ps && /one_piece|grand_line|pirate|foosha/.test(String(worldId || '')))) return ['Armament Haki', 'Observation Haki', "Conqueror's Haki"];
-      if (ps === 'breathing' || (!ps && /crimson_train|demon_slayer|wisteria/.test(String(worldId || '')))) return ['Breathing', 'Total Concentration', 'Swordsmanship'];
-      if (ps === 'bending' || (!ps && /avatar|four_nations|ba_sing_se|tea_shop/.test(String(worldId || '')))) return ['Element Bending', 'Chi Control', 'Spirit Sense'];
-      if (ps === 'ki' || (!ps && /dragon|saiyan|tournament/.test(String(worldId || '')))) return ['Ki', 'Ki Control', 'Transformation'];
-      if (ps === 'nen' || (!ps && /hunter|nen|yorknew/.test(String(worldId || '')))) return ['Nen', 'Ten', 'Ren', 'Hatsu'];
-      if (ps === 'reiatsu' || (!ps && /bleach|soul_society|seireitei|karakura/.test(String(worldId || '')))) return ['Reiatsu', 'Zanjutsu', 'Kido', 'Hoho'];
-      if (ps === 'mana' || (!ps && /solo_level|hunter_gate|dungeone|clover|grimoire|arcane|mage|ember|elden|shadow_monarch|gate_raid/.test(String(worldId || '')))) return ['Mana', 'Spellcraft', 'Arcane Control'];
-      if (ps === 'quirk' || (!ps && /hero|ua_|quirk/.test(String(worldId || '')))) return ['Quirk Control', 'Output', 'Stamina Control'];
-      if (ps === 'alchemy' || (!ps && /fma|alchem|amestris|fullmetal/.test(String(worldId || '')))) return ['Alchemy', 'Transmutation', 'Alkahestry'];
-      if (ps === 'cyber' || (!ps && /cyber|edgerunner|night_city|neo_/.test(String(worldId || '')))) return ['Cyberware', 'Netrunning', 'Reflex OS'];
-      if (ps === 'stand' || (!ps && /jojo|stand/.test(String(worldId || '')))) return ['Stand Power', 'Stand Precision', 'Resolve'];
-      if (ps === 'titan' || (!ps && /walled_scouts|titan|paradise/.test(String(worldId || '')))) return ['ODM Gear', 'Blade Mastery', 'Battle Sense'];
-      if (ps === 'witcher' || (!ps && /witcher|monster_hunt/.test(String(worldId || '')))) return ['Signs', 'Alchemy', 'Swordsmanship'];
-      if (ps === 'force' || (!ps && /jedi|star_wars|galactic/.test(String(worldId || '')))) return ['Force Power', 'Lightsaber Form', 'Mind Trick'];
+      const wid = String(worldId || '').toLowerCase();
+      if (ps === 'chakra') return ['Chakra', 'Ninjutsu', 'Genjutsu', 'Taijutsu'];
+      if (ps === 'cursed_energy') return ['Cursed Energy', 'Barrier', 'Domain Control'];
+      if (ps === 'haki') return ['Armament Haki', 'Observation Haki', "Conqueror's Haki"];
+      if (ps === 'breathing') return ['Breathing', 'Total Concentration', 'Swordsmanship'];
+      if (ps === 'bending') return ['Element Bending', 'Chi Control', 'Spirit Sense'];
+      if (ps === 'ki') return ['Ki', 'Ki Control', 'Transformation'];
+      if (ps === 'nen') return ['Nen', 'Ten', 'Ren', 'Hatsu'];
+      if (ps === 'reiatsu') return ['Reiatsu', 'Zanjutsu', 'Kido', 'Hoho'];
+      if (ps === 'mana') return ['Mana', 'Spellcraft', 'Arcane Control'];
+      if (ps === 'quirk') return ['Quirk Control', 'Output', 'Stamina Control'];
+      if (ps === 'alchemy') return ['Alchemy', 'Transmutation', 'Alkahestry'];
+      if (ps === 'cyber') return ['Cyberware', 'Netrunning', 'Reflex OS'];
+      if (ps === 'stand') return ['Stand Power', 'Stand Precision', 'Resolve'];
+      if (ps === 'force') return ['Force Power', 'Lightsaber Form', 'Mind Trick'];
+
+      const BY_WORLD = {
+        shinobi_exams:       ['Chakra', 'Ninjutsu', 'Genjutsu', 'Taijutsu'],
+        jujutsu_kaisen:      ['Cursed Energy', 'Barrier', 'Domain Control'],
+        one_piece:           ['Armament Haki', 'Observation Haki', "Conqueror's Haki"],
+        hunter_x_hunter:     ['Nen', 'Ten', 'Ren', 'Hatsu'],
+        avatar_elements:     ['Element Bending', 'Chi Control', 'Spirit Sense'],
+        crimson_train:       ['Breathing', 'Total Concentration', 'Swordsmanship'],
+        solo_leveling:       ['Mana', 'Shadow Control', 'Mana Sense'],
+        shadow_slave:        ['Soul Essence', 'Aspect Control', 'Shadow Sense'],
+        grim_reaper_anomaly: ['Mana', 'System Control', 'Combat Sense'],
+        my_vampire_system:   ['Blood / MC', 'Shadow Control', 'Regeneration'],
+        bleach:              ['Reiatsu', 'Zanjutsu', 'Kido', 'Hoho'],
+        dragon_ball:         ['Ki', 'Ki Control', 'Transformation'],
+        black_clover:        ['Mana', 'Spellcraft', 'Grimoire Control'],
+        my_hero_academia:    ['Quirk Control', 'Output', 'Stamina Control'],
+        fma_brotherhood:     ['Alchemy', 'Transmutation', 'Alkahestry'],
+        edgerunners:         ['Cyberware', 'Netrunning', 'Reflex OS'],
+        arcane:              ['Hextech', 'Stealth', 'Tinkering'],
+        ben_10:              ['Omnitrix Sync', 'Alien Mastery', 'Tech Sense'],
+        frieren:             ['Mana', 'Spellcraft', 'Mana Concealment'],
+        chainsaw_man:        ['Devil Contract', 'Blood Control', 'Pain Tolerance'],
+        walled_scouts:       ['ODM Gear', 'Blade Mastery', 'Battle Sense'],
+        vinland_saga:        ['Blade Mastery', 'Shieldwork', 'Endurance'],
+        death_note:          ['Deduction', 'Composure', 'Influence'],
+        gravity_falls:       ['Weird Lore', 'Deduction', 'Bravery'],
+        adventure_time:      ['Heroic Spirit', 'Swordsmanship', 'Magic'],
+        ironbound_guild:     ['Mana', 'Spellcraft', 'Swordsmanship'],
+        ashen_citadel:       ['Mana', 'Spellcraft', 'Resolve'],
+        ironfang_company:    ['Tactics', 'Weapon Mastery', 'Resolve'],
+        neon_noir:           ['Netrunning', 'Stealth', 'Streetwise'],
+        high_school_sim:     ['Academics', 'Popularity', 'Athletics'],
+        real_life_sim:       ['Career', 'Finances', 'Fitness'],
+        bottom_climb_sim:    ['Hustle', 'Streetwise', 'Resilience'],
+        sports_academy_sim:  ['Stamina', 'Technique', 'Teamwork']
+      };
+      if (BY_WORLD[wid]) return BY_WORLD[wid];
       const sc = getStatSchema(worldId);
       const en = sc.energy && sc.energy !== 'Energy' ? sc.energy : 'Energy';
       return [en, `${en} Control`];
