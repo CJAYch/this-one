@@ -8047,7 +8047,7 @@ CURRENT STATE:
 - Flexible Story Plot Guide: ${storyArcText}
 - Director Reminders: ${notesText}${memText ? `\nSTORY MEMORY: ${memText}` : ''}${customPromptText ? `\nSTORY OVERRIDE: ${customPromptText}` : ''}${cardsBlock ? `\nACTIVE AI CARDS:\n${cardsBlock}` : ''}
 TRAILING METADATA TAGS (only when applicable, each on its own line before [BUTTONS]):
-[LOCATION: New Location] | [QUEST: Title | Objective] | [COMPLETE_QUEST: Title | Easy/Medium/Hard/Deadly/Mythic] | [HP: +N or -N] | [ENERGY: +N or -N] | [GOLD: +N or -N] | [STAT: stat +N or -N] | [ABILITY: Name | desc | energyCost | staminaCost] | [ITEM: Name | type | desc] | [REMOVE_ITEM: Name] | [CODEX: Name | place/item/ability | short lore] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
+[LOCATION: New Location] | [QUEST: Title | Objective] | [COMPLETE_QUEST: Title | Easy/Medium/Hard/Deadly/Mythic] | [HP: +N or -N] | [ENERGY: +N or -N] | [GOLD: +N or -N] | [STAT: stat +N or -N] | [ABILITY: Name | desc | energyCost | staminaCost] | [ITEM: Name | type | desc] | [REMOVE_ITEM: Name] | [CODEX: Name | person/place/item | 1-sentence bio (who they are & where from, or what it is)] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
 REQUIRED END FORMAT:
 End normal responses on ONE single line with 3 concise, concrete actions (2–8 words) that PUSH THE SCENE FORWARD:
 [BUTTONS: Action 1 | Action 2 | Action 3]
@@ -8295,17 +8295,18 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         if (!Array.isArray(g.codex)) g.codex = [];
         let existing = g.codex.find(c => c && String(c.name || '').trim().toLowerCase() === cleanName.toLowerCase());
         if (existing) {
-          if (note && (!existing.note || existing.note.length < 18)) existing.note = note;
+          if (note && (!existing.note || isGenericCodexNote(existing.note))) existing.note = note;
           return existing;
         }
-        const entry = { name: cleanName, kind, role, attitude: kind === 'place' ? 'Location' : kind === 'item' ? 'Item' : 'Neutral', note: note || (kind === 'place' ? 'A location discovered during your journey.' : 'A notable item encountered in the story.') };
+        const bestNote = (note && !isGenericCodexNote(note)) ? note : getCodexEntryDescription({ name: cleanName, kind, role, lastLocation: g.location }, g);
+        const entry = { name: cleanName, kind, role, attitude: kind === 'place' ? 'Location' : kind === 'item' ? 'Item' : 'Neutral', note: bestNote };
         g.codex.push(entry);
         return entry;
       };
 
       if (meta.location && meta.location.toLowerCase() !== String(g.location || '').toLowerCase()) {
         g.location = meta.location;
-        ensureCodexEntry(meta.location, 'place', 'Place', 'A location you visited during the story.');
+        ensureCodexEntry(meta.location, 'place', 'Place', '');
         changes.push(`Moved to ${meta.location}`);
       }
       if (meta.rankUp && String(meta.rankUp).toLowerCase() !== String(ensureRankTitle(g)).toLowerCase()) {
@@ -8437,7 +8438,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
             if (rel.note) target.note = rel.note;
             if (changed) changes.push(`${target.name}: ${rel.attitude}`);
           } else {
-            g.codex.push({ name: rel.npc, role: 'NPC', attitude: rel.attitude, note: rel.note || 'Met during the story.', lastLocation: g.location });
+            g.codex.push({ name: rel.npc, kind: 'character', role: 'NPC', attitude: rel.attitude, note: (rel.note && !isGenericCodexNote(rel.note)) ? rel.note : getCodexEntryDescription({ name: rel.npc, kind: 'character', role: 'NPC', attitude: rel.attitude, lastLocation: g.location }, g), lastLocation: g.location });
             changes.push(`${rel.npc}: ${rel.attitude}`);
           }
         }
@@ -8459,7 +8460,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
               changes.push(`Met: ${target.name}`);
             }
           } else {
-            g.codex.push({ name: mName, kind: 'character', role: 'NPC', attitude: 'Neutral', knowsPlayerName: true, note: 'Introduced themselves during the story.', lastLocation: g.location });
+            g.codex.push({ name: mName, kind: 'character', role: 'NPC', attitude: 'Neutral', knowsPlayerName: true, note: getCodexEntryDescription({ name: mName, kind: 'character', role: 'NPC', attitude: 'Neutral', lastLocation: g.location }, g), lastLocation: g.location });
             changes.push(`Met: ${mName}`);
           }
         }
@@ -9773,6 +9774,144 @@ Rules:
       return 'item';
     }
 
+    function isGenericCodexNote(rawNote) {
+      const s = String(rawNote || '').trim();
+      if (!s || s.length < 10) return true;
+      return /^(?:character encountered|introduced themselves|met during the story|location seen|a location discovered|a location you visited|notable item mentioned|a notable item|found during the story|technique or ability encountered|a character encountered|a place discovered)/i.test(s);
+    }
+
+    function extractCodexDescFromLog(term, g) {
+      if (!g || !Array.isArray(g.log) || !term) return '';
+      const esc = String(term).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const nameRe = new RegExp(`\\b${esc}\\b`, 'i');
+      for (let i = g.log.length - 1; i >= 0; i--) {
+        const entry = g.log[i];
+        if (!entry || entry.type !== 'scene') continue;
+        const txt = String(entry.text || '').replace(/\*\*/g, '').replace(/\[[^\]]+\]/g, ' ');
+        const sentences = txt.split(/(?<=[.!?])\s+|\n+/);
+        for (const rawS of sentences) {
+          const s = rawS.trim();
+          if (s.length < 32 || s.length > 210) continue;
+          if (!nameRe.test(s)) continue;
+          if (/^["'“”]/.test(s)) continue;
+          if (/\b(?:d\d+|roll\s+a|tap\s+the\s+button|message\s+bar)\b/i.test(s)) continue;
+          return /[.!?]$/.test(s) ? s : s + '.';
+        }
+      }
+      return '';
+    }
+
+    function getCodexEntryDescription(entry, g) {
+      const name = String(entry && entry.name || '').trim();
+      const low = name.toLowerCase();
+      const kind = (entry && entry.kind) || 'character';
+      const role = (entry && entry.role) || (kind === 'character' ? 'NPC' : kind === 'place' ? 'Place' : 'Special Item');
+      const loc = (entry && entry.lastLocation) || (g && g.location) || '';
+      const worldTitle = (g && g.title) || 'this world';
+
+      const KNOWN_BIOS = {
+        // Naruto
+        'iruka sensei': 'Dedicated Chunin instructor at the Konoha Ninja Academy who believes fiercely in his students and serves as a mentor to Naruto Uzumaki.',
+        'iruka umino': 'Dedicated Chunin instructor at the Konoha Ninja Academy who believes fiercely in his students and serves as a mentor to Naruto Uzumaki.',
+        'naruto uzumaki': 'Loud, determined young shinobi of the Hidden Leaf Village who dreams of becoming Hokage and earning everyone’s respect.',
+        'sasuke uchiha': 'Gifted, reserved survivor of the Uchiha clan driven by discipline, pride, and a burning desire for strength.',
+        'sakura haruno': 'Sharp-minded kunoichi from Konoha with strong chakra control and fierce loyalty to her teammates.',
+        'kakashi hatake': 'Calm, silver-haired elite Jonin of Team 7 known across nations as the Copy Ninja for his Sharingan and huge jutsu arsenal.',
+        'anko mitarashi': 'Bold, intense Special Jonin from the Hidden Leaf Village who proctors the Forest of Death during the Chunin Exams.',
+        'haku': 'Quiet, gentle-hearted shinobi from the Hidden Mist Village who wields deadly Ice Release and moves with remarkable speed.',
+        'zabuza momochi': 'Infamous rogue Jonin and one of the Seven Ninja Swordsmen of the Mist, nicknamed the Demon of the Hidden Mist.',
+        'hiruzen sarutobi': 'The Third Hokage of Konoha—a wise, veteran leader known as the Professor for mastering countless jutsu.',
+        'shikamaru nara': 'Laid-back shinobi of the Nara clan with a brilliant tactical mind and signature Shadow Possession techniques.',
+        'hinata hyuga': 'Kind, soft-spoken heiress of the Hyuga clan who wields the Byakugan and quietly works to build her confidence.',
+        'rock lee': 'Tireless Konoha genin who specializes exclusively in taijutsu through relentless physical training.',
+        'neji hyuga': 'Prodigy of the Hyuga branch family famed for precision Gentle Fist combat and keen Byakugan vision.',
+        'gaara': 'Quiet, dangerous jinchuriki of the Hidden Sand Village protected by an automatic shield of chakra-infused sand.',
+        'jiraiya': 'Eccentric Legendary Sannin of Konoha, famed toad sage, master teacher, and wandering intel gatherer.',
+        'tsunade': 'Legendary Sannin and unmatched medical kunoichi known for monstrous physical strength and sharp resolve.',
+        'orochimaru': 'Sinister former Sannin obsessed with forbidden jutsu, immortality, and uncovering every secret of the shinobi world.',
+        'mizuki': 'Ambitious, deceitful Academy instructor in Konoha willing to manipulate students for forbidden scrolls.',
+        'konoha ninja academy': 'The Hidden Leaf Village’s training school where aspiring shinobi learn chakra control, hand seals, and teamwork.',
+        'ninja academy': 'The Hidden Leaf Village’s training school where aspiring shinobi learn chakra control, hand seals, and teamwork.',
+        'hidden leaf village': 'Konohagakure—a thriving shinobi village tucked deep inside the Land of Fire and watched over by the Hokage Rock.',
+        'konoha': 'Konohagakure—a thriving shinobi village tucked deep inside the Land of Fire and watched over by the Hokage Rock.',
+        'ichiraku ramen': 'Beloved neighborhood ramen stand in Konoha run by Teuchi, famous for warm bowls and late-night chatter.',
+        'forest of death': 'Training Ground 44 in Konoha—a perilous, oversized wilderness used for the brutal second stage of the Chunin Exams.',
+        'hokage rock': 'Massive stone cliff overlooking Konoha carved with the portraits of every past and present Hokage.',
+        // Jujutsu Kaisen
+        'satoru gojo': 'Unmatched Special Grade sorcerer and teacher at Tokyo Jujutsu High, wielding both Limitless and the Six Eyes.',
+        'yuji itadori': 'Good-hearted, extraordinarily athletic teenager thrust into the jujutsu world as Ryomen Sukuna’s vessel.',
+        'megumi fushiguro': 'Stoic first-year sorcerer from the Zenin bloodline who fights with shikigami via the Ten Shadows Technique.',
+        'nobara kugisaki': 'Confident, fierce first-year sorcerer from the countryside who uses a hammer, nails, and Straw Doll Technique.',
+        'ryomen sukuna': 'Ancient King of Curses—an overwhelmingly powerful, cruel spirit feared across every era of jujutsu sorcery.',
+        'kento nanami': 'Composed, pragmatic Grade 1 sorcerer and former salaryman who fights with the Ratio Technique.',
+        'tokyo jujutsu high': 'Hidden mountain campus outside Tokyo where young sorcerers train under Barrier protection to exorcise curses.',
+        // One Piece
+        'monkey d. luffy': 'Cheerful, fearless pirate captain who ate the Gum-Gum Fruit and set sail to become King of the Pirates.',
+        'makino': 'Warm, dependable owner of Partys Bar in Foosha Village who knows every sailor passing through port.',
+        'roronoa zoro': 'Stoic three-sword-style swordsman chasing the title of World’s Greatest Swordsman.',
+        'nami': 'Clever navigator and mapmaker obsessed with charting the entire world and keeping the crew on course.',
+        'shanks': 'Charismatic captain of the Red Hair Pirates and one of the Four Emperors, known for overwhelming Haki.',
+        'foosha village': 'A quiet East Blue harbor town in Dawn Island where young pirates dream of sailing the Grand Line.',
+        // Avatar
+        'iroh': 'Warm, tea-loving retired Fire Nation general who offers quiet wisdom, calm firebending mastery, and kind advice.',
+        'aang': 'Playful, compassionate young Air Nomad and the Avatar tasked with mastering all four elements and keeping balance.',
+        'katara': 'Determined waterbender from the Southern Water Tribe who anchors her companions with grit and healing skill.',
+        'zuko': 'Conflicted, fiery prince of the Fire Nation driven to restore his honor and find his own path.',
+        'ba sing se': 'Vast, walled capital of the Earth Kingdom divided into distinct outer, middle, and upper rings.',
+        // Demon Slayer
+        'tanjiro kamado': 'Kind, tenacious young Demon Slayer blessed with an extraordinary sense of smell and unwavering empathy.',
+        'nezuko kamado': 'Tanjiro’s younger sister, turned into a demon yet fiercely determined to protect humans instead of harming them.',
+        'zenitsu agatsuma': 'Anxious Demon Slayer who becomes blindingly fast and lethal with Thunder Breathing when pushed to the brink.',
+        'inosuke hashibira': 'Wild, boar-masked swordsman raised in the mountains who fights with feral dual blades and Beast Breathing.',
+        // Solo Leveling
+        'song chi-yul': 'Calm, experienced C-Rank fire mage who leads lower-rank raid parties with fairness and steady nerve.',
+        'sung jinwoo': 'Once-mocked E-Rank hunter whose quiet determination pushes him toward an unprecedented second awakening.',
+        // Fullmetal Alchemist
+        'maes hughes': 'Cheerful, fiercely sharp Lieutenant Colonel in Amestris intelligence who knows every rumor in Central.',
+        'edward elric': 'Driven young State Alchemist known as the Fullmetal Alchemist for his automail limbs and transmutation brilliance.',
+        // Cyberpunk: Edgerunners
+        'faraday': 'Cold, calculating Night City fixer who deals in high-risk corporate contracts and ruthless ambition.',
+        'night city': 'Neon-drenched megacity in Northern California ruled by megacorporations, cyberware, and street legends.',
+        // Common iconic items
+        'kunai': 'Balanced iron throwing blade carried by shinobi for ranged harassment, close defense, and quick tool work.',
+        'shuriken': 'Four-pointed throwing star used by ninja to pressure opponents, deflect tools, or set up flanking attacks.',
+        'headband': 'Metal-plated cloth forehead protector signifying a shinobi’s village allegiance and active rank.',
+        'scroll': 'Compact rolled parchment used to store written orders, sealing arrays, maps, or secret technique notes.'
+      };
+      if (KNOWN_BIOS[low]) return KNOWN_BIOS[low];
+      // Partial match for canon characters without last name or title
+      for (const [k, bio] of Object.entries(KNOWN_BIOS)) {
+        if (k.length >= 4 && (low === k || low.includes(k))) return bio;
+      }
+
+      // Check inventory description for item entries
+      if (kind === 'item' && g && Array.isArray(g.inventory)) {
+        const invHit = g.inventory.find(i => i && String(i.name || '').toLowerCase() === low);
+        if (invHit && invHit.desc && !isGenericCodexNote(invHit.desc)) return invHit.desc;
+      }
+
+      // Try pulling a real descriptive sentence from the story log
+      const fromLog = extractCodexDescFromLog(name, g);
+      if (fromLog) return fromLog;
+
+      // Context-rich fallback (never empty, always explains what/who/where)
+      if (kind === 'character') {
+        const rolePart = role && role !== 'NPC' ? role : 'Individual';
+        const wherePart = loc ? `first seen around ${loc}` : `active in ${worldTitle}`;
+        return `${rolePart} from ${worldTitle}, ${wherePart}. Currently ${String(entry && entry.attitude || 'neutral').toLowerCase()} toward you.`;
+      }
+      if (kind === 'place') {
+        const typeHint = /\b(academy|school|high|dojo)\b/i.test(low) ? 'Training ground and school'
+          : /\b(forest|woods|mountain|valley|river|lake|island)\b/i.test(low) ? 'Outdoor region'
+          : /\b(tavern|inn|cafe|bar|ramen|shop|market)\b/i.test(low) ? 'Local gathering spot and shop'
+          : /\b(village|town|city|district|kingdom|empire|nation)\b/i.test(low) ? 'Settlement and hub'
+          : /\b(castle|fort|palace|headquarters|hq|tower|gate)\b/i.test(low) ? 'Fortified landmark'
+          : 'Notable location';
+        return `${typeHint} in ${worldTitle}${loc && loc.toLowerCase() !== low ? `, situated near ${loc}` : ''}.`;
+      }
+      return `Notable item connected to ${worldTitle}${loc ? `, encountered around ${loc}` : ''}.`;
+    }
+
     function registerHighlightedTermInCodex(g, rawTerm, loc = '', contextText = '') {
       if (!g) return -1;
       const term = String(rawTerm || '').replace(/<[^>]+>/g, '').replace(/\*\*/g, '').trim();
@@ -9799,13 +9938,9 @@ Rules:
       const invObj = kind === 'item'
         ? (g.inventory || []).find(i => { const n = String(i.name || '').toLowerCase(); return n === tLow || (tLow.length >= 4 && n.includes(tLow)); })
         : null;
-      const note = kind === 'character'
-        ? `Character encountered in the story${loc ? ` around ${loc}` : ''}.`
-        : kind === 'place'
-          ? `Location seen in the story${loc ? ` (${loc})` : ''}.`
-          : kind === 'ability'
-            ? `Technique or ability encountered in the story${loc ? ` (${loc})` : ''}.`
-            : ((invObj && invObj.desc) || `Notable item mentioned in the story${loc ? ` around ${loc}` : ''}.`);
+      const note = (invObj && invObj.desc && !isGenericCodexNote(invObj.desc))
+        ? invObj.desc
+        : getCodexEntryDescription({ name: term, kind, role: kind === 'character' ? 'NPC' : kind === 'place' ? 'Place' : 'Special Item', attitude: kind === 'character' ? 'Neutral' : kind === 'place' ? 'Location' : 'Item', lastLocation: loc || g.location }, g);
       g.codex.push({
         name: term,
         kind,
@@ -10011,6 +10146,20 @@ Rules:
           if (!it.desc || isGenericAbilityDesc(it.desc)) {
             it.desc = getAbilityDetails(it.name, g).desc;
             changed = true;
+          }
+        }
+      }
+
+      // 7. Upgrade all generic/blank Codex entry notes with real bios & descriptions
+      if (Array.isArray(g.codex) && g.codex.length) {
+        for (const c of g.codex) {
+          if (!c || !c.name) continue;
+          if (!c.note || isGenericCodexNote(c.note)) {
+            const rich = getCodexEntryDescription(c, g);
+            if (rich && rich !== c.note) {
+              c.note = rich;
+              changed = true;
+            }
           }
         }
       }
@@ -11086,7 +11235,7 @@ Rules:
                   <button type="button" data-delete-codex-idx="${cIdx}" class="p-1 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors" title="Remove from Codex" aria-label="Remove from Codex"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
                 </div>
               </div>
-              <p class="text-[11px] text-gray-300 leading-relaxed">${escapeHtml(c.note || '')}</p>
+              <p class="text-[11px] text-gray-300 leading-relaxed">${escapeHtml(c.note && !isGenericCodexNote(c.note) ? c.note : getCodexEntryDescription(c, g))}</p>
             </div>`;
           }
           const d = wbProfile.characters[c.name];
@@ -11106,7 +11255,7 @@ Rules:
               </div>
             </div>
             <div class="text-[10px] text-amber-300">${escapeHtml(c.role || 'NPC')}${c.lastLocation ? ` <span class="text-gray-500">• ${escapeHtml(c.lastLocation)}</span>` : ''}${c.knowsPlayerName ? ` <span class="text-emerald-400/80">• Introduced</span>` : ''}</div>
-            <p class="text-[11px] text-gray-300">${escapeHtml(c.note || '')}</p>
+            <p class="text-[11px] text-gray-300 leading-relaxed">${escapeHtml(c.note && !isGenericCodexNote(c.note) ? c.note : getCodexEntryDescription(c, g))}</p>
             <div class="pt-1 flex items-center gap-1.5">
               <span class="text-[10px] text-gray-400 shrink-0">Calls you:</span>
               <input type="text" maxlength="24" data-npc-nickname-idx="${cIdx}" value="${escapeHtml(c.nickname || '')}" placeholder="Your name or nickname..." class="flex-1 min-w-0 px-2 py-0.5 rounded bg-surface/80 border border-edge text-[11px] text-amber-200 placeholder-gray-500 focus:outline-none focus:border-amber-400" />
