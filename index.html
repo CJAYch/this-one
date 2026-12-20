@@ -1704,9 +1704,10 @@
         </button>
       </div>
 
-      <!-- 4-Tab Navigation -->
-      <div class="grid grid-cols-4 border-b border-edge bg-void/50 text-[11px] font-medium">
+      <!-- 5-Tab Navigation -->
+      <div class="grid grid-cols-5 border-b border-edge bg-void/50 text-[11px] font-medium">
         <button data-tab="stats" class="sidebar-tab py-2.5 text-amber-400 border-b-2 border-amber-400 transition-colors">Stats</button>
+        <button data-tab="equipped" class="sidebar-tab py-2.5 text-gray-400 hover:text-gray-200 border-b-2 border-transparent transition-colors">Equipped</button>
         <button data-tab="inventory" class="sidebar-tab py-2.5 text-gray-400 hover:text-gray-200 border-b-2 border-transparent transition-colors">Inventory</button>
         <button data-tab="quests" class="sidebar-tab py-2.5 text-gray-400 hover:text-gray-200 border-b-2 border-transparent transition-colors">Quests</button>
         <button data-tab="codex" class="sidebar-tab py-2.5 text-gray-400 hover:text-gray-200 border-b-2 border-transparent transition-colors">Codex</button>
@@ -1759,6 +1760,16 @@
               </div>
               <div class="h-2 rounded-full bg-surface overflow-hidden border border-white/[0.05]">
                 <div id="stat-en-bar" class="h-full bg-gradient-to-r from-sky-600 to-cyan-400 transition-all duration-300" style="width:100%"></div>
+              </div>
+            </div>
+            <!-- Stamina Bar -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="text-lime-300 font-medium inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5 shrink-0 opacity-85" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Stamina</span></span>
+                <span id="stat-stamina-text" class="text-gray-200 font-semibold">100 / 100</span>
+              </div>
+              <div class="h-2 rounded-full bg-surface overflow-hidden border border-white/[0.05]">
+                <div id="stat-stamina-bar" class="h-full bg-gradient-to-r from-lime-600 to-emerald-400 transition-all duration-300" style="width:100%"></div>
               </div>
             </div>
             <div>
@@ -6869,6 +6880,108 @@ ${openingText}`;
       return g.storyArc;
     }
 
+    function ensureStaminaState(g) {
+      if (!g || !g.character) return { stamina: 100, maxStamina: 100 };
+      const ch = g.character;
+      const baseMax = 100 + Math.max(0, ((ch.attrs?.might || 6) - 6) * 4 + ((ch.attrs?.cunning || 6) - 6) * 4);
+      if (typeof ch.maxStamina !== 'number' || ch.maxStamina < 60) ch.maxStamina = baseMax;
+      if (typeof ch.stamina !== 'number' || Number.isNaN(ch.stamina)) ch.stamina = ch.maxStamina;
+      ch.stamina = Math.max(0, Math.min(ch.maxStamina, Math.round(ch.stamina)));
+      return { stamina: ch.stamina, maxStamina: ch.maxStamina };
+    }
+
+    function getAbilityDetails(rawName, g) {
+      const name = String(rawName || '').trim();
+      const low = name.toLowerCase();
+      const sc = g ? getStatSchema(g.worldId) : { enShort: 'EN', energy: 'Energy' };
+      const enLabel = sc.enShort || sc.energy || 'EN';
+      const customDesc = (g && g.character && g.character.customAbilityDesc && String(g.character.affinity || '').toLowerCase().includes(low))
+        ? String(g.character.customAbilityDesc).trim()
+        : '';
+
+      const known = {
+        'sharingan (latent)': { desc: 'Keen visual perception that tracks fast movement, anticipates attacks, and aids genjutsu.', energyCost: 8, staminaCost: 0, cat: 'Dojutsu' },
+        'sharingan': { desc: 'Keen visual perception that tracks fast movement, anticipates attacks, and aids genjutsu.', energyCost: 8, staminaCost: 0, cat: 'Dojutsu' },
+        'byakugan (latent)': { desc: 'Near-360° sight revealing chakra pathways and distant threats through walls or smoke.', energyCost: 8, staminaCost: 0, cat: 'Dojutsu' },
+        'byakugan': { desc: 'Near-360° sight revealing chakra pathways and distant threats through walls or smoke.', energyCost: 8, staminaCost: 0, cat: 'Dojutsu' },
+        'six eyes (latent)': { desc: 'Extreme energy perception that lowers wasted energy cost and sharpens reflexes.', energyCost: 0, staminaCost: 0, cat: 'Passive Trait' },
+        'six eyes': { desc: 'Extreme energy perception that lowers wasted energy cost and sharpens reflexes.', energyCost: 0, staminaCost: 0, cat: 'Passive Trait' },
+        'shadow clone jutsu': { desc: 'Creates solid chakra clones to scout, distract, or flank opponents.', energyCost: 14, staminaCost: 4, cat: 'Ninjutsu' },
+        'clone jutsu': { desc: 'Projects basic illusionary doubles to confuse opponents or pass Academy exams.', energyCost: 6, staminaCost: 0, cat: 'Ninjutsu' },
+        'substitution jutsu': { desc: 'Quickly swaps places with a nearby object to evade an incoming strike.', energyCost: 8, staminaCost: 6, cat: 'Ninjutsu' },
+        'transformation jutsu': { desc: 'Temporarily reshapes your appearance into another person or object.', energyCost: 6, staminaCost: 0, cat: 'Ninjutsu' },
+        'rasengan': { desc: 'Compressed sphere of spinning chakra that delivers a heavy close-range impact.', energyCost: 18, staminaCost: 8, cat: 'Ninjutsu' },
+        'chidori': { desc: 'Focused lightning thrust channeling piercing speed and voltage into one hand.', energyCost: 20, staminaCost: 10, cat: 'Ninjutsu' },
+        'black flash': { desc: 'A rare, near-instant strike distorting space on impact for massive damage.', energyCost: 14, staminaCost: 12, cat: 'Technique' },
+        'domain expansion': { desc: 'Manifests your innate domain to trap enemies and guarantee technique hits.', energyCost: 30, staminaCost: 10, cat: 'Domain' },
+        'simple domain': { desc: 'Creates a tight protective barrier around you to neutralize enemy domains.', energyCost: 14, staminaCost: 4, cat: 'Barrier' },
+        'limitless': { desc: 'Manipulates space around you to slow incoming threats and launch repulsive force.', energyCost: 16, staminaCost: 0, cat: 'Innate Technique' },
+        'zenkai drive': { desc: 'Recovering from tough battles gradually tempers your body and raises combat potential.', energyCost: 0, staminaCost: 0, cat: 'Passive Trait' }
+      };
+
+      if (known[low]) {
+        const k = known[low];
+        return { desc: customDesc || k.desc, energyCost: k.energyCost, staminaCost: k.staminaCost, cat: k.cat, enLabel };
+      }
+      // Smart fallback by keywords so every spell/ability always has a clear description and fair cost
+      if (/passive|latent|eyes|lineage|vitality|drive|aura/i.test(low)) {
+        return { desc: customDesc || `Innate ${name} ability that enhances your natural capabilities when awakened or focused.`, energyCost: 6, staminaCost: 0, cat: 'Trait / Passive', enLabel };
+      }
+      if (/domain|bankai|gear (?:fourth|fifth|4|5)|ultimate|rasenshuriken|hollow purple|super saiyan/i.test(low)) {
+        return { desc: customDesc || `High-output technique channeling ${name} for major battlefield impact.`, energyCost: 26, staminaCost: 12, cat: 'Ultimate', enLabel };
+      }
+      if (/fire|flame|magma|lightning|thunder|ice|frost|wind|water|earth|shadow|dark|void|light|gravity|quake|blast|beam|smash|slash|strike|breathing/i.test(low)) {
+        return { desc: customDesc || `Offensive ability harnessing ${name} to overpower targets or reshape terrain.`, energyCost: 14, staminaCost: 6, cat: 'Combat Ability', enLabel };
+      }
+      if (/heal|regen|phoenix|restore|medical|vital|shield|barrier|guard|armor|ward/i.test(low)) {
+        return { desc: customDesc || `Supportive ability using ${name} to recover, protect, or reinforce yourself and allies.`, energyCost: 12, staminaCost: 0, cat: 'Support', enLabel };
+      }
+      if (/teleport|blink|flash|step|speed|dash|flight|fly|warp|stealth|invis|room|op-op/i.test(low)) {
+        return { desc: customDesc || `Mobility technique utilizing ${name} for rapid repositioning, evasion, or flanking.`, energyCost: 12, staminaCost: 8, cat: 'Mobility', enLabel };
+      }
+      if (/genjutsu|illusion|mind|psychic|telekin|charm|song|voice|conqueror|observation|haki|nen/i.test(low)) {
+        return { desc: customDesc || `Focused mental or energy discipline using ${name} to read, disrupt, or overwhelm opponents.`, energyCost: 10, staminaCost: 0, cat: 'Mental / Energy', enLabel };
+      }
+      if (/fruit|quirk|magic|spell|jutsu|technique|curse|grimoire|alchemy/i.test(low)) {
+        return { desc: customDesc || `Active power channeling ${name}—scales stronger as your proficiency grows.`, energyCost: 14, staminaCost: 4, cat: 'Spell / Ability', enLabel };
+      }
+      return { desc: customDesc || `Learned ability (${name}). Use it in combat or exploration to build mastery.`, energyCost: 10, staminaCost: 4, cat: 'Ability', enLabel };
+    }
+
+    function estimateActionResourceCost(rawLabel, g, explicitCheck = null) {
+      const label = String(rawLabel || '').trim();
+      const low = label.toLowerCase();
+      if (!low || low.length < 2) return { stamina: 0, energy: 0, restStamina: 0, restEnergy: 0 };
+
+      // Rest / catch breath / eat / meditate recovers resources instead of costing them
+      if (/\b(rest|sleep|nap|catch (?:my|your) breath|recover|meditate|sit down|take a break|eat|drink|relax|wait quietly)\b/.test(low) &&
+          !/\b(attack|strike|jump|sprint|cast|dodge|fight|block|parry)\b/.test(low)) {
+        return { stamina: 0, energy: 0, restStamina: 20, restEnergy: 15 };
+      }
+      // Pure social/observation/shopping/checking actions cost 0
+      const hasPhysicalVerb = /\b(jump|leap|vault|climb|sprint|run|dash|dodge|evade|roll|flip|backflip|swim|lift|push|pull|smash|break|kick|punch|strike|slash|swing|lunge|charge|tackle|grapple|slam|block|parry|throw|sweep|trip|heavy|big attack|full power|all out|rush|burst|escape|scale)\b/.test(low);
+      const hasEnergyVerb = /\b(cast|spell|magic|jutsu|ninjutsu|genjutsu|chakra|rasengan|chidori|clone|substitution|transform|sharingan|byakugan|rinnegan|bankai|shikai|reiatsu|quirk|nen|haki|cursed technique|cursed energy|domain|breathing|ki blast|kamehameha|devil fruit|alchemy|transmute|summon|heal|infuse|channel|mana|fireball|lightning|ice spike|telekinesis|teleport|shadow extraction|arise|blast|beam|aura)\b/.test(low);
+
+      if (!hasPhysicalVerb && !hasEnergyVerb) {
+        return { stamina: 0, energy: 0, restStamina: 0, restEnergy: 0 };
+      }
+
+      const dc = (explicitCheck && explicitCheck.dc) ? Number(explicitCheck.dc) : ((typeof inferChoiceCheck === 'function' && inferChoiceCheck(label)?.dc) || 11);
+      const isExtreme = dc >= 15 || /\b(double|massive|ultimate|all out|full power|domain|bankai|rasenshuriken|impossible|huge|giant|extreme)\b/.test(low);
+      const isHard = !isExtreme && (dc >= 13 || /\b(heavy|big|huge|wide|steep|high|far|hard|strong|rapid|swift|desperate|fury|flurry|combo)\b/.test(low));
+      const isEasy = !isExtreme && !isHard && (dc <= 10 || /\b(basic|simple|light|small|quick|short|gentle|practice)\b/.test(low));
+
+      let stamina = 0;
+      let energy = 0;
+      if (hasPhysicalVerb) {
+        stamina = isExtreme ? 22 : isHard ? 16 : isEasy ? 6 : 10;
+      }
+      if (hasEnergyVerb) {
+        energy = isExtreme ? 26 : isHard ? 20 : isEasy ? 8 : 14;
+      }
+      return { stamina, energy, restStamina: 0, restEnergy: 0 };
+    }
+
     function getQuestCompletionXP(difficulty = 'Medium') {
       const d = String(difficulty || '').trim().toLowerCase();
       if (/mythic|legend|s[\s-]?rank|boss|calamity|disaster/.test(d)) return { label: 'Mythic', xp: 500 };
@@ -6898,6 +7011,8 @@ ${openingText}`;
           c.hp = c.maxHp;
           c.maxEnergy = (c.maxEnergy || 100) + 5;
           c.energy = c.maxEnergy;
+          c.maxStamina = (c.maxStamina || 100) + 5;
+          c.stamina = c.maxStamina;
           c.statPoints = (c.statPoints || 0) + 3;
           c.skillPoints = (c.skillPoints || 0) + 1;
           leveled = true;
@@ -7421,7 +7536,7 @@ ${isOriginalSetting
   : `CANON CHARACTERS ONLY (CRITICAL): This is the world of ${canonSeries}. ALWAYS use actual canon characters from ${canonSeries} for every instructor, captain, examiner, ally, rival, villain, guard, merchant, or recurring NPC whenever one fits the role. DO NOT invent named original/OC characters (never invent names like "Captain Renji", "Kiri of the Mist", "Master Sato", "Sergeant Haru", etc.). If a minor background extra truly has no canon fit, leave them UNNAMED by role only (e.g., "a Chunin proctor", "an ANBU guard", "a shopkeeper", "a fellow student"). Keep every canon character's exact name, personality, speech style, rank, and relationships authentic to ${canonSeries}. NO CROSS-SERIES LEAKAGE: NEVER borrow names, characters, countries, cities, factions, or terms from ANY other anime, manga, game, or franchise.${canonRosterText ? `\nCANON ${canonSeries.toUpperCase()} CAST TO DRAW FROM: ${canonRosterText}` : ''}`}
 ${isCharacterUnnamed(g)
   ? `PLAYER NAME UNKNOWN: Do NOT invent a name. Have an NPC or narrator ask their name until told. When the player gives their name, include [PLAYER_NAME: Their Name] on a trailing line.`
-  : `FIRST MEETINGS & NAME EXCHANGES (CRITICAL): NPCs do NOT magically know your name ("${ch.name}") unless listed as "knows your name" in NPCs below. When meeting a stranger for the first time, keep them introducing themselves naturally (or ask/exchange names before using yours)—unless someone already introduced you. Once you and an NPC actually exchange names or introduce yourselves, emit [MET: NPC Name] on a trailing line. For NPCs who already know your name, they may call you "${ch.name}"${ch.nickname ? ` or "${ch.nickname}"` : ''} in dialogue. If an NPC coins a new nickname, add [NICKNAME: NPC Name = New Nickname].`}
+  : `FIRST MEETINGS & NAME EXCHANGES (CRITICAL): NPCs do NOT magically know your name ("${ch.name}") unless listed as "knows your name" in NPCs below. When meeting a stranger for the first time, keep them introducing themselves naturally (or ask/exchange names before using yours)—unless someone already introduced you. Once you and an ACTUAL INDIVIDUAL NPC directly exchange names or introduce yourselves, emit [MET: NPC Full Name] on a trailing line. NEVER emit [MET:] for clans, surnames/lineages (like Namikaze or Uchiha), titles, groups, or places. For NPCs who already know your name, they may call you "${ch.name}"${ch.nickname ? ` or "${ch.nickname}"` : ''} in dialogue. If an NPC coins a new nickname, add [NICKNAME: NPC Name = New Nickname].`}
 CONTINUITY, MEMORY & NPC POSITIONS (CRITICAL):
 - NEVER teleport NPCs or confuse locations/characters. If an NPC sent the player to deliver something to another location, that NPC stays where they sent you from unless they actually traveled in-story.
 - Whenever an NPC moves to a new place or is met somewhere specific, add [NPC_LOC: NPC Name = Location Name] on a trailing line.
@@ -7444,11 +7559,11 @@ PACING, END-OF-SEQUENCE CLARITY & GENTLE DIRECTION:
 - At the END of any test, exam, duel, or sequence, have an NPC or narrator clearly state the outcome (e.g., whether you passed/graduated or failed).
 - If the player is waiting, following an NPC's lead, or relying on you for direction, gently advance the scene forward instead of stalling.
 - EARNED MASTERY: Unlearned techniques fail or feel clumsy until taught or practiced in-story.
-HIGHLIGHTING: Wrap at most 2–4 key **locations**, **people**, **items**, or **abilities** in **double asterisks**.
+HIGHLIGHTING: Wrap at most 2–3 genuinely STORY-IMPORTANT **locations**, **named people**, **key items**, or **abilities** in **double asterisks**. Do NOT highlight casual dialogue words, clan names referenced in passing, or minor background details.
 OUT-OF-CHARACTER GM: If the player writes in (parentheses), reply out-of-character in parentheses and STOP without advancing the story.
 CURRENT STATE:
 - Protagonist: ${ch.name}${ch.nickname ? ` (prefers "${ch.nickname}")` : ''} | Lv.${ch.level} | Earned Rank: ${rankTitle} | Class/Role: ${ch.role} | Lineage/Bloodline: ${ch.lineage || 'Ordinary / Unspecified'} | Affinity: ${ch.affinity || 'Unawakened'}${getLineageTrait(ch.lineage) ? `\n- Hereditary Lineage Trait: ${getLineageTrait(ch.lineage).desc}` : ''}${customPS ? `\n- CHOSEN POWER SYSTEM (USE IN THIS WORLD): ${customPS.name} (from ${customPS.source}) — ${customPS.desc} Let the player learn, train, and use this power system naturally here; locals treat it as rare or unfamiliar. Keep all other world lore, NPCs, and places 100% native to this story.` : ''}${ch.customAbilityDesc ? `\n- CUSTOM ABILITY DETAILS: ${ch.affinity} — ${ch.customAbilityDesc}` : ''}
-- HP: ${ch.hp}/${ch.maxHp} | ${sc.energy}: ${ch.energy}/${ch.maxEnergy} | Gold/Money: ${ch.gold}
+- HP: ${ch.hp}/${ch.maxHp} | ${sc.energy}: ${ch.energy}/${ch.maxEnergy} | Stamina: ${(ensureStaminaState(g), ch.stamina)}/${ch.maxStamina} | Gold/Money: ${ch.gold}
 - Stats: ${sc.might.name} ${ch.attrs.might}, ${sc.cunning.name} ${ch.attrs.cunning}, ${sc.lore.name} ${ch.attrs.lore}, ${sc.charm.name} ${ch.attrs.charm}
 - Location: ${g.location}
 - NPC Positions: ${npcPosText}
@@ -7497,7 +7612,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
 
     function parseAndStripAIMetaTags(text) {
       let clean = String(text || '');
-      const meta = { location: '', quest: '', questDesc: '', completeQuests: [], playerName: '', rankUp: '', hpDelta: 0, energyDelta: 0, goldDelta: 0, statDeltas: [], items: [], removeItems: [], relations: [], npcLocs: [], nicknames: [], codexNotes: [], metNpcs: [] };
+      const meta = { location: '', quest: '', questDesc: '', completeQuests: [], playerName: '', rankUp: '', hpDelta: 0, energyDelta: 0, staminaDelta: 0, goldDelta: 0, statDeltas: [], items: [], removeItems: [], relations: [], npcLocs: [], nicknames: [], codexNotes: [], metNpcs: [] };
 
       clean = clean.replace(/\[LOCATION:\s*([^\]\n]+)\]/gi, (_, loc) => {
         const v = String(loc || '').trim();
@@ -7538,9 +7653,14 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         if (!Number.isNaN(n)) meta.hpDelta += n;
         return '';
       });
-      clean = clean.replace(/\[(?:ENERGY|MP|STAMINA|CHAKRA|MANA):\s*([+-]?\s*\d+)\]/gi, (_, amt) => {
+      clean = clean.replace(/\[(?:ENERGY|MP|CHAKRA|MANA|KI|REIATUSU):\s*([+-]?\s*\d+)\]/gi, (_, amt) => {
         const n = parseInt(String(amt).replace(/\s+/g, ''), 10);
         if (!Number.isNaN(n)) meta.energyDelta += n;
+        return '';
+      });
+      clean = clean.replace(/\[STAMINA:\s*([+-]?\s*\d+)\]/gi, (_, amt) => {
+        const n = parseInt(String(amt).replace(/\s+/g, ''), 10);
+        if (!Number.isNaN(n)) meta.staminaDelta += n;
         return '';
       });
       clean = clean.replace(/\[STAT:\s*([a-z_]+)\s*([+-]?\s*\d+)\]/gi, (_, st, amt) => {
@@ -7720,6 +7840,13 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const actual = g.character.energy - before;
         if (actual !== 0) changes.push(`${actual > 0 ? '+' : ''}${actual} ${scMeta.enShort}`);
       }
+      if (meta.staminaDelta && g.character) {
+        const stInfo = ensureStaminaState(g);
+        const before = stInfo.stamina;
+        g.character.stamina = Math.max(0, Math.min(stInfo.maxStamina, before + meta.staminaDelta));
+        const actual = g.character.stamina - before;
+        if (actual !== 0) changes.push(`${actual > 0 ? '+' : ''}${actual} Stamina`);
+      }
       if (Array.isArray(meta.statDeltas) && meta.statDeltas.length && g.character) {
         const scMeta = getStatSchema(g.worldId);
         const statAlias = {
@@ -7796,6 +7923,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       if (Array.isArray(meta.relations) && meta.relations.length) {
         if (!Array.isArray(g.codex)) g.codex = [];
         for (const rel of meta.relations) {
+          if (isLineageEchoName(g, rel.npc)) continue;
           let target = g.codex.find(c =>
             c.name.toLowerCase() === rel.npc.toLowerCase() ||
             c.name.toLowerCase().includes(rel.npc.toLowerCase()) ||
@@ -7815,6 +7943,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       if (Array.isArray(meta.metNpcs) && meta.metNpcs.length) {
         if (!Array.isArray(g.codex)) g.codex = [];
         for (const mName of meta.metNpcs) {
+          if (isLineageEchoName(g, mName)) continue;
           let target = g.codex.find(c =>
             c && (!c.kind || c.kind === 'character') && (
               c.name.toLowerCase() === mName.toLowerCase() ||
@@ -7940,6 +8069,42 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       const { rawLine, cleanBody: preMetaBody, parsedChoices, parsedUtils } = parseButtonsFromAIText(aiText);
       const { cleanText: cleanBody, meta } = parseAndStripAIMetaTags(preMetaBody);
       const metaChanges = applyAIMetaTags(g, meta);
+      // Fair automatic Stamina & Energy/Mana/Chakra/Ki deduction (only if AI didn't already emit a tag)
+      let _actTxt = '';
+      for (let i = g.log.length - 1; i >= 0; i--) {
+        if (g.log[i].type === 'player' && !g.log[i].pendingRollNotice) { _actTxt = g.log[i].text || ''; break; }
+      }
+      if (_actTxt) {
+        const scCost = getStatSchema(g.worldId);
+        const est = estimateActionResourceCost(_actTxt, g, rollInfo);
+        ensureStaminaState(g);
+        if (!meta.staminaDelta) {
+          if (est.stamina > 0) {
+            const sb = g.character.stamina;
+            g.character.stamina = Math.max(0, sb - est.stamina);
+            const sd = g.character.stamina - sb;
+            if (sd !== 0) metaChanges.push(`${sd} Stamina`);
+          } else if (est.restStamina > 0 && g.character.stamina < g.character.maxStamina) {
+            const sb = g.character.stamina;
+            g.character.stamina = Math.min(g.character.maxStamina, sb + est.restStamina);
+            const sd = g.character.stamina - sb;
+            if (sd > 0) metaChanges.push(`+${sd} Stamina`);
+          }
+        }
+        if (!meta.energyDelta) {
+          if (est.energy > 0) {
+            const eb = Number(g.character.energy || 0);
+            g.character.energy = Math.max(0, eb - est.energy);
+            const ed = g.character.energy - eb;
+            if (ed !== 0) metaChanges.push(`${ed} ${scCost.enShort}`);
+          } else if (est.restEnergy > 0 && g.character.energy < g.character.maxEnergy) {
+            const eb = Number(g.character.energy || 0);
+            g.character.energy = Math.min(g.character.maxEnergy, eb + est.restEnergy);
+            const ed = g.character.energy - eb;
+            if (ed > 0) metaChanges.push(`+${ed} ${scCost.enShort}`);
+          }
+        }
+      }
       // Fallback gold delta detection ONLY when no [GOLD:] tag was sent AND the player's action indicates a new transaction
       let lastPlayerText = '';
       for (let i = g.log.length - 1; i >= 0; i--) {
@@ -8500,7 +8665,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         g.log.push({
           type: 'scene',
           location: 'GM Note (Out of Character)',
-          text: `(Stats — ${ch.name} • Level ${ch.level} • XP ${ch.xp}/${xpNeed} • HP ${ch.hp}/${ch.maxHp} • ${sc.energy} ${ch.energy}/${ch.maxEnergy} • Gold ${ch.gold} • ${sc.might.name} ${ch.attrs.might}, ${sc.cunning.name} ${ch.attrs.cunning}, ${sc.lore.name} ${ch.attrs.lore}, ${sc.charm.name} ${ch.attrs.charm} • ${ch.affinity || 'Unawakened'})`,
+          text: `(Stats — ${ch.name} • Level ${ch.level} • XP ${ch.xp}/${xpNeed} • HP ${ch.hp}/${ch.maxHp} • ${sc.energy} ${ch.energy}/${ch.maxEnergy} • Stamina ${(ensureStaminaState(g), ch.stamina)}/${ch.maxStamina} • Gold ${ch.gold} • ${sc.might.name} ${ch.attrs.might}, ${sc.cunning.name} ${ch.attrs.cunning}, ${sc.lore.name} ${ch.attrs.lore}, ${sc.charm.name} ${ch.attrs.charm} • ${ch.affinity || 'Unawakened'})`,
           changes: []
         });
         renderPlay();
@@ -9029,6 +9194,16 @@ Rules:
       adventure_time: 'Finn, Jake, Princess Bubblegum, Marceline, Ice King, BMO, Flame Princess, Lemongrab, LSP, Simon Petrikov'
     };
 
+    function isLineageEchoName(g, name) {
+      const nLow = String(name || '').trim().toLowerCase();
+      if (!nLow || !g || !g.character) return false;
+      const linRaw = String(g.character.lineage || '').trim().toLowerCase();
+      if (!linRaw || /^ordinary|civilian|unspecified/.test(linRaw)) return false;
+      const linCore = linRaw.replace(/\b(clan|family|house|bloodline|lineage|tribe|descendant|heir|royal)\b/g, '').replace(/\s+/g, ' ').trim();
+      if (!linCore) return false;
+      return nLow === linRaw || nLow === linCore || (linCore.length >= 4 && nLow === linCore + ' clan');
+    }
+
     function isKnownCanonCharacterName(worldId, term) {
       const tLow = String(term || '').trim().toLowerCase();
       if (!tLow || tLow.length < 2) return false;
@@ -9085,6 +9260,8 @@ Rules:
       if (!term || term.length < 3 || term.length > 48) return -1;
       if (!Array.isArray(g.codex)) g.codex = [];
       const tLow = term.toLowerCase();
+      // Skip player's own lineage/clan name echoed in dialogue (e.g. "Namikaze")
+      if (isLineageEchoName(g, term)) return -1;
       // Skip common non-entity bold phrases / status labels
       if (/^(?:gm note|success|failure|critical|easy|medium|hard|turn \d+|level up|note|tip|warning|important|remember|inventory|gold|hp|xp|stats|new task|moved to|name set|rank up)$/i.test(tLow)) return -1;
       // Already exact match or existing character alias/surname match?
@@ -9113,26 +9290,110 @@ Rules:
       return g.codex.length - 1;
     }
 
+    function migrateExistingSave(g) {
+      if (!g || !g.character) return false;
+      let changed = false;
+      const ch = g.character;
+
+      // 1. Initialize Stamina bar on already-started saves
+      if (typeof ch.maxStamina !== 'number' || typeof ch.stamina !== 'number' || Number.isNaN(ch.stamina)) {
+        ensureStaminaState(g);
+        changed = true;
+      }
+
+      // 2. Ensure item qty & equipped flags exist
+      if (Array.isArray(g.inventory)) {
+        if (!Array.isArray(ch.abilities)) ch.abilities = [];
+        const keepInv = [];
+        for (const it of g.inventory) {
+          if (!it || !it.name) continue;
+          const tLow = String(it.type || '').toLowerCase();
+          const nLow = String(it.name || '').toLowerCase();
+          const isPureSpell = ['spell', 'ability', 'technique', 'jutsu', 'skill'].includes(tLow) &&
+            !/\b(scroll|tome|grimoire|book|manual|ring|amulet|orb|vial|potion)\b/i.test(nLow);
+          if (isPureSpell) {
+            if (!ch.abilities.some(a => String(a || '').toLowerCase() === nLow)) {
+              ch.abilities.push(it.name);
+            }
+            changed = true;
+            continue;
+          }
+          if (typeof it.qty !== 'number' || it.qty < 1) { it.qty = 1; changed = true; }
+          if (typeof it.equipped !== 'boolean') { it.equipped = false; changed = true; }
+          keepInv.push(it);
+        }
+        if (keepInv.length !== g.inventory.length) g.inventory = keepInv;
+      }
+
+      // 3. Backfill missing quest objective descriptions from world template
+      if (Array.isArray(g.quests) && g.worldId) {
+        const tpl = (typeof getAllWorlds === 'function' ? getAllWorlds().find(w => w.id === g.worldId) : null);
+        const tplQuests = (tpl && Array.isArray(tpl.quests)) ? tpl.quests : [];
+        for (const q of g.quests) {
+          if (!q || !q.title) continue;
+          if (!q.desc || /^Started by your direction/i.test(q.desc)) {
+            const match = tplQuests.find(tq => String(tq.title || '').toLowerCase() === String(q.title || '').toLowerCase());
+            if (match && match.desc) { q.desc = match.desc; changed = true; }
+          }
+        }
+      }
+
+      // 4. Replace leftover hardcoded non-canon starter NPCs inside existing Codex entries
+      const canonSwaps = {
+        'captain renji': { name: 'Anko Mitarashi', role: 'Chunin Exam Proctor', note: 'Bold special jonin overseeing the Forest of Death.' },
+        'kiri of the mist': { name: 'Haku', role: 'Hidden Mist Shinobi', note: 'Quiet, polite, and deadly with silent mist-step and ice techniques.' },
+        'harbor master koji': { name: 'Makino', role: 'Partys Bar Owner', note: 'Kind barkeep in Foosha Village who knows every sailor and local rumor.' },
+        'auntie mei': { name: 'Iroh', role: 'Tea Master', note: 'Wise, warm-hearted Fire Nation elder who listens to travelers without judgment.' },
+        'raid leader park': { name: 'Song Chi-Yul', role: 'C-Rank Fire Mage', note: 'Veteran C-Rank hunter who leads low-rank raids calmly and fairly.' },
+        'station master barto': { name: 'Maes Hughes', role: 'Lieutenant Colonel', note: 'Cheerful, sharp-minded Amestrian officer passing through on Central business.' },
+        'fixer reyes': { name: 'Faraday', role: 'Corporate Fixer', note: 'Cold, well-connected Night City fixer who always has work for mercenaries.' }
+      };
+      if (Array.isArray(g.codex)) {
+        for (const c of g.codex) {
+          if (!c || !c.name) continue;
+          const sw = canonSwaps[String(c.name).trim().toLowerCase()];
+          if (sw) {
+            c.name = sw.name;
+            c.role = sw.role;
+            c.note = sw.note;
+            changed = true;
+          }
+        }
+      }
+
+      return changed;
+    }
+
     function backfillCodexFromLog(g) {
       if (!g || !Array.isArray(g.log)) return false;
       if (!Array.isArray(g.codex)) g.codex = [];
       const startLen = g.codex.length;
       let changed = false;
-      // Re-classify any entry currently sorted under Special Items (people, places, abilities)
+      // Purge bogus lineage/clan echo entries (e.g. "Namikaze" added as a met NPC)
+      const beforePurge = g.codex.length;
+      g.codex = g.codex.filter(c => c && c.name && !isLineageEchoName(g, c.name));
+      if (g.codex.length !== beforePurge) changed = true;
+
+      // Re-classify ANY misplaced Codex entry across People / Places / Abilities / Special Items
       const allSceneText = g.log.filter(e => e && e.type === 'scene').map(e => String(e.text || '')).join('\n');
       for (const c of g.codex) {
         if (!c || !c.name) continue;
-        if (c.kind === 'item') {
-          const betterKind = classifyCodexKind(g, c.name, c.lastLocation || '', allSceneText);
-          if (betterKind !== 'item') {
-            c.kind = betterKind;
-            c.role = betterKind === 'character' ? 'NPC' : betterKind === 'place' ? 'Place' : 'Ability';
-            c.attitude = betterKind === 'character' ? 'Neutral' : betterKind === 'place' ? 'Location' : 'Ability';
-            if (c.note && /^Notable item mentioned/i.test(c.note)) {
-              c.note = c.note.replace(/^Notable item mentioned/i, betterKind === 'character' ? 'Character encountered' : betterKind === 'place' ? 'Location seen' : 'Technique or ability encountered');
-            }
-            changed = true;
+        const curKind = c.kind || 'character';
+        const betterKind = classifyCodexKind(g, c.name, c.lastLocation || '', allSceneText);
+        // Re-sort misplaced items unconditionally, and fix obvious non-character entries wrongly saved as character
+        if (curKind === 'item' && betterKind !== 'item') {
+          c.kind = betterKind;
+          c.role = betterKind === 'character' ? 'NPC' : betterKind === 'place' ? 'Place' : 'Ability';
+          c.attitude = betterKind === 'character' ? 'Neutral' : betterKind === 'place' ? 'Location' : 'Ability';
+          if (c.note && /^Notable item mentioned/i.test(c.note)) {
+            c.note = c.note.replace(/^Notable item mentioned/i, betterKind === 'character' ? 'Character encountered' : betterKind === 'place' ? 'Location seen' : 'Technique or ability encountered');
           }
+          changed = true;
+        } else if (curKind === 'character' && (betterKind === 'place' || betterKind === 'ability' || betterKind === 'item') && !isKnownCanonCharacterName(g.worldId, c.name)) {
+          c.kind = betterKind;
+          c.role = betterKind === 'place' ? 'Place' : betterKind === 'ability' ? 'Ability' : 'Special Item';
+          c.attitude = betterKind === 'place' ? 'Location' : betterKind === 'ability' ? 'Ability' : 'Item';
+          changed = true;
         }
       }
       for (const entry of g.log) {
@@ -9161,6 +9422,7 @@ Rules:
       // Retroactively create Codex entries for any already-created highlighted places/items in saved stories
       try {
         let _dirty = false;
+        if (migrateExistingSave(g)) _dirty = true;
         if (ensureLineagePerks(g, true)) _dirty = true;
         if (ensureAffinityPerks(g, true)) _dirty = true;
         if (backfillCodexFromLog(g)) _dirty = true;
@@ -9345,10 +9607,16 @@ Rules:
                   return `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 ${badgeColor}">${badgeText}</span>`;
                 })()
               : '';
+            const costInfo = c.isCommand ? { stamina: 0, energy: 0 } : estimateActionResourceCost(c.label, g, c.attr ? c : null);
+            const _scBtn = getStatSchema(g.worldId);
+            const costPills = [
+              costInfo.stamina > 0 ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 bg-lime-950/90 text-lime-300 border border-lime-500/30">-${costInfo.stamina} Stamina</span>` : '',
+              costInfo.energy > 0 ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 bg-sky-950/90 text-sky-300 border border-sky-500/30">-${costInfo.energy} ${escapeHtml(_scBtn.enShort)}</span>` : ''
+            ].filter(Boolean).join('');
             return `
-            <button data-choice-idx="${idx}" ${state.isThinking ? 'disabled' : ''} class="text-left px-3 py-2 rounded-xl qw-choice-btn disabled:opacity-45 disabled:pointer-events-none flex items-center gap-2 group text-xs">
-              <span class="text-xs sm:text-sm text-gray-200 group-hover:text-white leading-snug">${escapeHtml(c.label)}</span>
-              ${badgeHtml}
+            <button data-choice-idx="${idx}" ${state.isThinking ? 'disabled' : ''} class="text-left px-4 py-3 min-h-[48px] rounded-xl qw-choice-btn disabled:opacity-45 disabled:pointer-events-none flex flex-wrap items-center justify-between gap-2 group text-sm">
+              <span class="text-[13px] sm:text-sm text-gray-100 group-hover:text-white leading-snug font-medium">${escapeHtml(c.label)}</span>
+              <span class="flex items-center gap-1.5 shrink-0">${costPills}${badgeHtml}</span>
             </button>`;
           }).join('');
         }
@@ -9373,6 +9641,11 @@ Rules:
       ensureProficiencyState(ch);
       document.getElementById('stat-en-text').textContent = `${ch.energy} / ${ch.maxEnergy}`;
       document.getElementById('stat-en-bar').style.width = `${(ch.energy / ch.maxEnergy) * 100}%`;
+      const _stInfo = ensureStaminaState(g);
+      const _stTxt = document.getElementById('stat-stamina-text');
+      const _stBar = document.getElementById('stat-stamina-bar');
+      if (_stTxt) _stTxt.textContent = `${_stInfo.stamina} / ${_stInfo.maxStamina}`;
+      if (_stBar) _stBar.style.width = `${Math.min(100, (_stInfo.stamina / _stInfo.maxStamina) * 100)}%`;
       const xpNeedNow = getXpNeeded(ch.level);
       const xpTextEl = document.getElementById('stat-xp-text');
       const xpBarEl = document.getElementById('stat-xp-bar');
@@ -9410,8 +9683,16 @@ Rules:
         abEl.innerHTML = abList.length
           ? abList.map(a => {
               const sm = ch.skillMastery && ch.skillMastery[a];
+              const det = getAbilityDetails(a, g);
+              const costTag = det.energyCost > 0 ? ` · ${det.energyCost} ${det.enLabel}` : (det.staminaCost > 0 ? ` · ${det.staminaCost} STA` : ' · Passive');
               const badge = sm ? ` <span class="text-[9px] opacity-80">Lv.${sm.level}</span>` : '';
-              return `<span class="px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-200 border border-purple-500/30">${escapeHtml(a)}${badge}</span>`;
+              return `<div class="w-full p-2 rounded-lg bg-purple-500/10 border border-purple-500/25">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-semibold text-purple-200">
+                  <span>${escapeHtml(a)}${badge}</span>
+                  <span class="text-[10px] text-sky-300 shrink-0">${escapeHtml(costTag.replace(/^ · /, ''))}</span>
+                </div>
+                <div class="text-[10px] text-gray-400 mt-0.5 leading-snug">${escapeHtml(det.desc)}</div>
+              </div>`;
             }).join('')
           : '<span class="text-gray-500 italic">No abilities awakened yet—level up to unlock your path.</span>';
       }
@@ -9936,6 +10217,40 @@ Rules:
       if (statsPanel) statsPanel.classList.add('hidden');
       body.classList.remove('hidden');
 
+      if (state.activeTab === 'equipped') {
+        ensureStartingClothing(g);
+        const inv = Array.isArray(g.inventory) ? g.inventory : [];
+        const eq = inv.filter(it => it && it.equipped);
+        const groups = [
+          { label: 'Weapons', items: eq.filter(it => getInventoryCategory(it) === 'weapon') },
+          { label: 'Armor & Body', items: eq.filter(it => getInventoryCategory(it) !== 'weapon' && ['body', 'offhand'].includes(getEquipSlot(it))) },
+          { label: 'Head & Hands', items: eq.filter(it => getInventoryCategory(it) !== 'weapon' && ['head', 'hands'].includes(getEquipSlot(it))) },
+          { label: 'Feet', items: eq.filter(it => getInventoryCategory(it) !== 'weapon' && getEquipSlot(it) === 'feet') },
+          { label: 'Accessories', items: eq.filter(it => getInventoryCategory(it) !== 'weapon' && getEquipSlot(it) === 'accessory') }
+        ].filter(gr => gr.items.length > 0);
+        const usedIds = new Set(groups.flatMap(gr => gr.items.map(x => x.id)));
+        const others = eq.filter(it => !usedIds.has(it.id));
+        if (others.length) groups.push({ label: 'Other Equipped', items: others });
+
+        body.innerHTML = groups.length
+          ? `<div class="space-y-3">${groups.map(gr => `
+              <div class="space-y-1.5">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-amber-300/90 px-0.5">${escapeHtml(gr.label)}</div>
+                ${gr.items.map(item => `
+                  <div class="p-2.5 rounded-xl bg-void border border-amber-400/35 flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-semibold text-white">${escapeHtml(item.name)}</div>
+                      <div class="text-[11px] text-gray-400 mt-0.5 leading-snug">${escapeHtml(item.desc || 'Equipped gear.')}</div>
+                    </div>
+                    <button type="button" data-equip-item="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-lg text-[10px] font-semibold shrink-0 bg-white/[0.08] hover:bg-white/[0.14] text-gray-200 border border-white/[0.12]">Unequip</button>
+                  </div>
+                `).join('')}
+              </div>
+            `).join('')}</div>`
+          : `<p class="text-xs text-gray-500 text-center py-6">Nothing equipped yet. Equip weapons or gear from your Inventory.</p>`;
+        return;
+      }
+
       if (state.activeTab === 'inventory') {
         ensureStartingClothing(g);
         const activeFilter = state.inventoryFilter || 'all';
@@ -9994,16 +10309,23 @@ Rules:
           </div>`;
         }).join('');
 
-        const spellsCards = showSpellsList ? abilities.map(ab => `
-          <div class="p-2.5 rounded-xl bg-void border border-purple-500/25 flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <div class="text-xs font-semibold text-white flex flex-wrap items-center gap-1.5">
-                <span class="break-words">${escapeHtml(ab)}</span>
-                <span class="px-1.5 py-0.5 rounded text-[9px] bg-purple-500/20 text-purple-200">Spell / Skill</span>
-              </div>
-              <div class="text-[11px] text-gray-400 mt-0.5">Learned ability</div>
+        const spellsCards = showSpellsList ? abilities.map(ab => {
+          const det = getAbilityDetails(ab, g);
+          const enBadge = det.energyCost > 0 ? `<span class="px-1.5 py-0.5 rounded text-[9px] bg-sky-950/90 text-sky-300 border border-sky-500/30">${det.energyCost} ${escapeHtml(det.enLabel)}</span>` : '';
+          const stBadge = det.staminaCost > 0 ? `<span class="px-1.5 py-0.5 rounded text-[9px] bg-lime-950/90 text-lime-300 border border-lime-500/30">${det.staminaCost} Stamina</span>` : '';
+          const passiveBadge = (!det.energyCost && !det.staminaCost) ? `<span class="px-1.5 py-0.5 rounded text-[9px] bg-white/[0.06] text-gray-300">Passive</span>` : '';
+          return `
+          <div class="p-2.5 rounded-xl bg-void border border-purple-500/25 space-y-1">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <span class="text-xs font-semibold text-white break-words">${escapeHtml(ab)}</span>
+              <span class="flex flex-wrap items-center gap-1 shrink-0">
+                <span class="px-1.5 py-0.5 rounded text-[9px] bg-purple-500/20 text-purple-200">${escapeHtml(det.cat)}</span>
+                ${enBadge}${stBadge}${passiveBadge}
+              </span>
             </div>
-          </div>`).join('') : '';
+            <div class="text-[11px] text-gray-400 leading-snug">${escapeHtml(det.desc)}</div>
+          </div>`;
+        }).join('') : '';
 
         const contentHtml = (invCards + spellsCards) || `<p class="text-xs text-gray-500 text-center py-6">Nothing in this category yet.</p>`;
         body.innerHTML = `<div class="space-y-2.5">${tabsBar}${equippedBar}${contentHtml}</div>`;
