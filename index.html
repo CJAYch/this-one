@@ -4212,6 +4212,7 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
     };
 
     function renderHub() {
+      if (typeof migrateAllSavedWorlds === 'function') { try { migrateAllSavedWorlds(); } catch (e) {} }
       const grid = document.getElementById('story-grid');
       const q = state.searchQuery.trim().toLowerCase();
       const filtered = getAllWorlds().filter(w => {
@@ -6889,13 +6890,56 @@ ${openingText}`;
       return { stamina: ch.stamina, maxStamina: ch.maxStamina };
     }
 
+    function isGenericAbilityDesc(rawDesc) {
+      const s = String(rawDesc || '').trim();
+      if (!s) return true;
+      return /^(?:found during the story\.?|learned ability\.?|ability\.?|spell\.?|used in combat\.?|can be used in combat\.?|notable item mentioned|technique or ability encountered)/i.test(s)
+        || /use it in combat or exploration to build mastery/i.test(s)
+        || /scales stronger as your proficiency grows/i.test(s)
+        || /^innate .+ ability that enhances your natural capabilities/i.test(s)
+        || /^active power channeling /i.test(s);
+    }
+
+    function isPhysicalSpellItemName(rawName) {
+      return /\b(scroll|tome|grimoire|book|manual|ring|amulet|pendant|orb|vial|potion|elixir|wand|staff|rod|blade|sword|dagger|katana|cloak|robe|robes|armor|armour|mask|crystal|stone|gem|relic)\b/i.test(String(rawName || ''));
+    }
+
+    function isSpellLikeName(rawName) {
+      const s = String(rawName || '').trim();
+      if (!s || s.length < 3 || isPhysicalSpellItemName(s) || isBareNatureStyle(s)) return false;
+      return /\b(spell|cantrip|incantation|ritual|mana bolt|arcane bolt|magic missile|eldritch blast|force bolt|fireball|flame bolt|frost bolt|ice shard|ice lance|frost nova|lightning bolt|chain lightning|thunderbolt|necromanc(?:y|er)?|raise dead|animate dead|reanimate|corpse explosion|bone spear|bone shield|bone armor|soul drain|life drain|drain life|death coil|death grasp|summon skeleton|summon undead|shadow extraction|spectral hand|wither|blood pact|blood magic|dark bolt|shadow bolt|shadow step|void bolt|healing light|minor heal|major heal|heal|mend|cure|revive|resurrect|purify|mana shield|arcane shield|barrier|ward|blink|teleport|portal|invisibility|levitate|telekinesis|telepathy|curse|hex|blight|jutsu|ninjutsu|genjutsu|taijutsu|senjutsu|dojutsu|rasengan|chidori|amaterasu|tsukuyomi|susanoo|clone|substitution|transformation|domain expansion|simple domain|black flash|limitless|hollow purple|bankai|shikai|kido|bakudo|hado|kamehameha|spirit bomb|ki blast|transmut(?:e|ation)|alchemy|firebend|waterbend|earthbend|airbend)\b/i.test(s)
+        || /\b(bolt|blast|beam|missile|ray|nova|barrage|flare|surge|spike|storm|tempest|inferno|drain|siphon|summon|conjure|hex|curse|aura|ward|shield|barrier|heal|regen|blink|teleport|step|dash|slash|strike|fist|palm|breathing|form|technique)\b/i.test(s);
+    }
+
+    function extractAbilityDescFromLog(rawName, g) {
+      if (!g || !Array.isArray(g.log) || !rawName) return '';
+      const esc = String(rawName).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const nameRe = new RegExp(`\\b${esc}\\b`, 'i');
+      const verbRe = /\b(fires?|launches?|hurls?|sends?|channels?|summons?|raises?|animates?|drains?|siphons?|heals?|restores?|mends?|shields?|protects?|creates?|forms?|conjures?|manifests?|blasts?|strikes?|pierces?|slashes?|freezes?|burns?|shocks?|binds?|traps?|weakens?|corrodes?|teleports?|warps?|blinks?|unleashes?|releases?|inflicts?|damages?|pulls?|pushes?|wraps?|shrouds?|engulfs?|cuts?|sears?|crushes?|paralyzes?|stuns?|blinds?|silences?|controls?|commands?|revives?|decays?|withers?|grants?|boosts?|lets? you|allows? you)\b/i;
+      for (let idx = g.log.length - 1; idx >= 0; idx--) {
+        const entry = g.log[idx];
+        if (!entry || entry.type !== 'scene') continue;
+        const txt = String(entry.text || '').replace(/\*\*/g, '').replace(/\[[^\]]+\]/g, ' ');
+        const sentences = txt.split(/(?<=[.!?])\s+|\n+/);
+        for (const rawS of sentences) {
+          const s = rawS.trim();
+          if (s.length < 28 || s.length > 220) continue;
+          if (!nameRe.test(s) || !verbRe.test(s)) continue;
+          if (/^["'“”]/.test(s) && /says?|asks?|whispers?|shouts?/i.test(s)) continue;
+          return s.endsWith('.') || s.endsWith('!') ? s : s + '.';
+        }
+      }
+      return '';
+    }
+
     function getAbilityDetails(rawName, g) {
       const name = String(rawName || '').trim();
       const low = name.toLowerCase();
       const sc = g ? getStatSchema(g.worldId) : { enShort: 'EN', energy: 'Energy' };
       const enLabel = sc.enShort || sc.energy || 'EN';
+      const enWord = (sc.energy || enLabel || 'energy').toLowerCase();
       const savedMap = g && g.character && g.character.abilityDescs;
-      if (savedMap && savedMap[name] && savedMap[name].desc) {
+      if (savedMap && savedMap[name] && savedMap[name].desc && !isGenericAbilityDesc(savedMap[name].desc)) {
         return { ...savedMap[name], enLabel };
       }
       const customDesc = (g && g.character && g.character.customAbilityDesc && String(g.character.affinity || '').toLowerCase().includes(low))
@@ -6903,6 +6947,50 @@ ${openingText}`;
         : '';
 
       const known = {
+        // Core fantasy & RPG spells
+        'mana bolt': { desc: 'Fires a fast bolt of condensed arcane mana at a single target for crisp ranged damage.', energyCost: 8, staminaCost: 0, cat: 'Spell' },
+        'arcane bolt': { desc: 'Launches a homing shard of pure arcane force that pierces light armor.', energyCost: 9, staminaCost: 0, cat: 'Spell' },
+        'magic missile': { desc: 'Releases glowing darts of unerring magical force that strike chosen targets in sight.', energyCost: 10, staminaCost: 0, cat: 'Spell' },
+        'eldritch blast': { desc: 'Projects a crackling beam of dark arcane energy that slams and knocks back a foe.', energyCost: 10, staminaCost: 0, cat: 'Spell' },
+        'force bolt': { desc: 'Sends a kinetic pulse of magic that damages and staggers enemies at mid-range.', energyCost: 8, staminaCost: 0, cat: 'Spell' },
+        'necromancy': { desc: 'Dark death magic that lets you raise and command the dead, sap life force, and weaken foes with necrotic energy.', energyCost: 16, staminaCost: 4, cat: 'Necromancy' },
+        'raise dead': { desc: 'Reanimates nearby corpses or remains as obedient undead minions that fight and scout for you.', energyCost: 18, staminaCost: 4, cat: 'Necromancy' },
+        'animate dead': { desc: 'Binds necrotic energy into bones or fallen bodies to raise skeletal or zombie servants.', energyCost: 18, staminaCost: 4, cat: 'Necromancy' },
+        'reanimate': { desc: 'Calls a fallen creature back to temporary unlife under your command.', energyCost: 18, staminaCost: 4, cat: 'Necromancy' },
+        'summon skeleton': { desc: 'Calls forth an armed skeletal warrior from shadow and bone to shield you and engage foes.', energyCost: 14, staminaCost: 2, cat: 'Necromancy' },
+        'summon undead': { desc: 'Conjures undead servants to overwhelm enemies, hold chokepoints, or absorb attacks.', energyCost: 18, staminaCost: 4, cat: 'Necromancy' },
+        'corpse explosion': { desc: 'Detonates a fallen body in a violent burst of necrotic shrapnel that damages nearby enemies.', energyCost: 16, staminaCost: 2, cat: 'Necromancy' },
+        'bone spear': { desc: 'Conjures and hurls a razor-sharp spear of hardened bone that skewers targets in a line.', energyCost: 12, staminaCost: 2, cat: 'Necromancy' },
+        'bone shield': { desc: 'Orbits hardened bone plates around your body to absorb incoming physical and magical hits.', energyCost: 10, staminaCost: 0, cat: 'Necromancy' },
+        'bone armor': { desc: 'Encases you in reinforced spectral bone to sharply reduce incoming strike damage.', energyCost: 12, staminaCost: 0, cat: 'Necromancy' },
+        'soul drain': { desc: 'Siphons vital soul energy from a target to deal necrotic damage and restore your own stamina or health.', energyCost: 14, staminaCost: 0, cat: 'Necromancy' },
+        'life drain': { desc: 'Draws life force straight out of an enemy, wounding them while mending your own injuries.', energyCost: 14, staminaCost: 0, cat: 'Necromancy' },
+        'drain life': { desc: 'Draws life force straight out of an enemy, wounding them while mending your own injuries.', energyCost: 14, staminaCost: 0, cat: 'Necromancy' },
+        'death coil': { desc: 'Hurls a twisting orb of grave energy that damages living foes or repairs undead allies.', energyCost: 12, staminaCost: 0, cat: 'Necromancy' },
+        'death grasp': { desc: 'Spectral hands erupt from the ground to grab, slow, and chill targets with necrotic force.', energyCost: 12, staminaCost: 0, cat: 'Necromancy' },
+        'spectral hand': { desc: 'Manifests a ghostly floating hand to manipulate objects, deliver touch spells, or distract enemies.', energyCost: 6, staminaCost: 0, cat: 'Necromancy' },
+        'wither': { desc: 'Drains moisture and strength from a foe, weakening their attacks and steadily wearing them down.', energyCost: 10, staminaCost: 0, cat: 'Necromancy' },
+        'grave bind': { desc: 'Summons skeletal limbs from the soil to pin a target in place.', energyCost: 12, staminaCost: 0, cat: 'Necromancy' },
+        'shadow extraction': { desc: 'Pulls the shadow of a defeated enemy into your army as a loyal shadow soldier.', energyCost: 22, staminaCost: 6, cat: 'Necromancy' },
+        'arise': { desc: 'Commands the shadows of fallen foes to rise and serve under your banner.', energyCost: 22, staminaCost: 6, cat: 'Necromancy' },
+        'fireball': { desc: 'Launches an explosive sphere of flame that detonates on impact, burning everything in the blast.', energyCost: 16, staminaCost: 2, cat: 'Fire Spell' },
+        'flame bolt': { desc: 'Hurls a fast jet of fire that scorches a single target and can ignite flammable objects.', energyCost: 8, staminaCost: 0, cat: 'Fire Spell' },
+        'lightning bolt': { desc: 'Calls a piercing streak of lightning through a line of targets, shocking and briefly staggering them.', energyCost: 14, staminaCost: 0, cat: 'Storm Spell' },
+        'chain lightning': { desc: 'Unleashes an arc of electricity that leaps between nearby enemies.', energyCost: 18, staminaCost: 2, cat: 'Storm Spell' },
+        'ice shard': { desc: 'Fires jagged shards of frozen water that pierce enemies and slow their movement.', energyCost: 9, staminaCost: 0, cat: 'Frost Spell' },
+        'frost bolt': { desc: 'Blasts a freezing bolt that chills a target, lowering their speed and dealing cold damage.', energyCost: 10, staminaCost: 0, cat: 'Frost Spell' },
+        'frost nova': { desc: 'Releases a ring of subzero ice around you to freeze and push back surrounding enemies.', energyCost: 14, staminaCost: 2, cat: 'Frost Spell' },
+        'heal': { desc: 'Channels restorative energy to close wounds and recover health for yourself or an ally.', energyCost: 12, staminaCost: 0, cat: 'Healing' },
+        'minor heal': { desc: 'Mends cuts, bruises, and light injuries with a quick surge of soothing energy.', energyCost: 8, staminaCost: 0, cat: 'Healing' },
+        'healing light': { desc: 'Bathes a target in warm restorative radiance that mends wounds and eases fatigue.', energyCost: 12, staminaCost: 0, cat: 'Healing' },
+        'mana shield': { desc: 'Surrounds you in a shimmering barrier that absorbs incoming damage by drawing on your reserves.', energyCost: 12, staminaCost: 0, cat: 'Barrier' },
+        'arcane shield': { desc: 'Projects a translucent wall of force to deflect blades, arrows, and minor spells.', energyCost: 10, staminaCost: 0, cat: 'Barrier' },
+        'shadow step': { desc: 'Slips briefly through shadow to reappear nearby behind cover or behind an enemy.', energyCost: 10, staminaCost: 4, cat: 'Mobility' },
+        'blink': { desc: 'Instantly teleports you a short distance to dodge attacks or cross gaps.', energyCost: 10, staminaCost: 2, cat: 'Mobility' },
+        'teleport': { desc: 'Warps you instantly to a visible or familiar destination.', energyCost: 18, staminaCost: 4, cat: 'Mobility' },
+        'invisibility': { desc: 'Bends light around your body so enemies struggle to see you while moving quietly.', energyCost: 14, staminaCost: 0, cat: 'Illusion' },
+        'telekinesis': { desc: 'Moves, lifts, or hurls objects and enemies using focused mental force.', energyCost: 10, staminaCost: 0, cat: 'Arcane' },
+        // Anime / world signature abilities
         'sharingan (latent)': { desc: 'Keen visual perception that tracks fast movement, anticipates attacks, and aids genjutsu.', energyCost: 8, staminaCost: 0, cat: 'Dojutsu' },
         'sharingan': { desc: 'Keen visual perception that tracks fast movement, anticipates attacks, and aids genjutsu.', energyCost: 8, staminaCost: 0, cat: 'Dojutsu' },
         'byakugan (latent)': { desc: 'Near-360° sight revealing chakra pathways and distant threats through walls or smoke.', energyCost: 8, staminaCost: 0, cat: 'Dojutsu' },
@@ -6919,6 +7007,24 @@ ${openingText}`;
         'domain expansion': { desc: 'Manifests your innate domain to trap enemies and guarantee technique hits.', energyCost: 30, staminaCost: 10, cat: 'Domain' },
         'simple domain': { desc: 'Creates a tight protective barrier around you to neutralize enemy domains.', energyCost: 14, staminaCost: 4, cat: 'Barrier' },
         'limitless': { desc: 'Manipulates space around you to slow incoming threats and launch repulsive force.', energyCost: 16, staminaCost: 0, cat: 'Innate Technique' },
+        'fire style: fireball jutsu': { desc: 'Kneads chakra into superheated flame and exhales a roaring fireball that scorches everything in front of you.', energyCost: 14, staminaCost: 4, cat: 'Fire Style' },
+        'fireball jutsu': { desc: 'Kneads chakra into superheated flame and exhales a roaring fireball that scorches everything in front of you.', energyCost: 14, staminaCost: 4, cat: 'Fire Style' },
+        'fire style: phoenix flower jutsu': { desc: 'Spits a volley of small fireballs that scatter unpredictably—often used to conceal thrown shuriken.', energyCost: 12, staminaCost: 4, cat: 'Fire Style' },
+        'fire style: dragon flame jutsu': { desc: 'Sends a high-speed stream of intense flame along a line or ninja wire to overwhelm a target.', energyCost: 16, staminaCost: 4, cat: 'Fire Style' },
+        'earth style: mud wall': { desc: 'Raises a thick, hardened wall of earth from the ground to block incoming projectiles and attacks.', energyCost: 14, staminaCost: 4, cat: 'Earth Style' },
+        'mud wall': { desc: 'Raises a thick, hardened wall of earth from the ground to block incoming projectiles and attacks.', energyCost: 14, staminaCost: 4, cat: 'Earth Style' },
+        'earth style: headhunter jutsu': { desc: 'Travels beneath the soil to grab an enemy and drag them underground up to their chin.', energyCost: 12, staminaCost: 6, cat: 'Earth Style' },
+        'earth style: mud dragon bullet': { desc: 'Sculpts a dragon head out of earth that fires high-pressure mud projectiles at enemies.', energyCost: 16, staminaCost: 4, cat: 'Earth Style' },
+        'water style: water dragon jutsu': { desc: 'Shapes a towering surge of water into a crashing dragon that sweeps foes away with crushing force.', energyCost: 18, staminaCost: 6, cat: 'Water Style' },
+        'water style: water bullet jutsu': { desc: 'Expels a pressurized blast of water from the mouth to strike targets or knock them back.', energyCost: 12, staminaCost: 2, cat: 'Water Style' },
+        'water style: hidden mist jutsu': { desc: 'Blankets the battlefield in dense, chakra-infused mist to blind sightlines and enable ambushes.', energyCost: 10, staminaCost: 0, cat: 'Water Style' },
+        'hidden mist jutsu': { desc: 'Blankets the battlefield in dense, chakra-infused mist to blind sightlines and enable ambushes.', energyCost: 10, staminaCost: 0, cat: 'Water Style' },
+        'wind style: great breakthrough': { desc: 'Releases a fierce gust of compressed wind that blows away enemies, smoke, and light cover.', energyCost: 12, staminaCost: 4, cat: 'Wind Style' },
+        'wind style: gale palm': { desc: 'Slams compressed wind from the palm to knock foes back or accelerate thrown weapons and allies.', energyCost: 10, staminaCost: 4, cat: 'Wind Style' },
+        'wind style: rasenshuriken': { desc: 'Hurls a spinning wind-infused Rasengan that expands into microscopic blades on impact.', energyCost: 28, staminaCost: 12, cat: 'Wind Style' },
+        'lightning style: false darkness': { desc: 'Fires sharp branching bolts of lightning from the mouth to pierce multiple targets.', energyCost: 16, staminaCost: 4, cat: 'Lightning Style' },
+        'body flicker jutsu': { desc: 'Uses a quick burst of chakra to cross short distances at blinding speed for evasion or surprise.', energyCost: 8, staminaCost: 6, cat: 'Ninjutsu' },
+        'body flicker': { desc: 'Uses a quick burst of chakra to cross short distances at blinding speed for evasion or surprise.', energyCost: 8, staminaCost: 6, cat: 'Ninjutsu' },
         'zenkai drive': { desc: 'Recovering from tough battles gradually tempers your body and raises combat potential.', energyCost: 0, staminaCost: 0, cat: 'Passive Trait' }
       };
 
@@ -6926,29 +7032,188 @@ ${openingText}`;
         const k = known[low];
         return { desc: customDesc || k.desc, energyCost: k.energyCost, staminaCost: k.staminaCost, cat: k.cat, enLabel };
       }
-      // Smart fallback by keywords so every spell/ability always has a clear description and fair cost
+
+      // Check scene log for a real in-story description before keyword fallbacks
+      const logDesc = extractAbilityDescFromLog(name, g);
+
+      // Rich archetype fallbacks so every spell/ability always explains what it actually does
+      if (/necromanc|undead|skeleton|zombie|corpse|bone|grave|lich|wraith|reanimat|raise dead|soul|death|spirit/i.test(low)) {
+        const d = /shield|armor|ward|wall/i.test(low)
+          ? `Encases you in spectral bone and death energy from ${name} to absorb incoming attacks.`
+          : /spear|bolt|lance|spike|arrow|coil|blade|slash/i.test(low)
+            ? `Fires a piercing necrotic attack with ${name}, chilling flesh and sapping enemy vitality.`
+            : /drain|siphon|leech|consume|harvest/i.test(low)
+              ? `Draws vital energy from your target using ${name}, weakening them while restoring your strength.`
+              : `Channels death magic through ${name} to raise or command undead, weaken living foes, and bend spectral energy.`;
+        return { desc: customDesc || logDesc || d, energyCost: 14, staminaCost: 2, cat: 'Necromancy', enLabel };
+      }
       if (/passive|latent|eyes|lineage|vitality|drive|aura/i.test(low)) {
-        return { desc: customDesc || `Innate ${name} ability that enhances your natural capabilities when awakened or focused.`, energyCost: 6, staminaCost: 0, cat: 'Trait / Passive', enLabel };
+        return { desc: customDesc || logDesc || `Passive ${name} trait that sharpens your senses, control, and physical potential whenever active.`, energyCost: 0, staminaCost: 0, cat: 'Trait / Passive', enLabel };
       }
-      if (/domain|bankai|gear (?:fourth|fifth|4|5)|ultimate|rasenshuriken|hollow purple|super saiyan/i.test(low)) {
-        return { desc: customDesc || `High-output technique channeling ${name} for major battlefield impact.`, energyCost: 26, staminaCost: 12, cat: 'Ultimate', enLabel };
+      if (/domain|bankai|gear (?:fourth|fifth|4|5)|ultimate|rasenshuriken|hollow purple|super saiyan|meteor/i.test(low)) {
+        return { desc: customDesc || logDesc || `High-output ultimate technique unleashing ${name} to overwhelm powerful enemies and alter the battlefield.`, energyCost: 26, staminaCost: 12, cat: 'Ultimate', enLabel };
       }
-      if (/fire|flame|magma|lightning|thunder|ice|frost|wind|water|earth|shadow|dark|void|light|gravity|quake|blast|beam|smash|slash|strike|breathing/i.test(low)) {
-        return { desc: customDesc || `Offensive ability harnessing ${name} to overpower targets or reshape terrain.`, energyCost: 14, staminaCost: 6, cat: 'Combat Ability', enLabel };
+      if (/summon|conjure|familiar|golem|construct|call/i.test(low)) {
+        return { desc: customDesc || logDesc || `Conjures an allied entity via ${name} to fight, scout, defend, or draw enemy attention.`, energyCost: 16, staminaCost: 2, cat: 'Summoning', enLabel };
       }
-      if (/heal|regen|phoenix|restore|medical|vital|shield|barrier|guard|armor|ward/i.test(low)) {
-        return { desc: customDesc || `Supportive ability using ${name} to recover, protect, or reinforce yourself and allies.`, energyCost: 12, staminaCost: 0, cat: 'Support', enLabel };
+      if (/drain|siphon|lifesteal|leech|vampir/i.test(low)) {
+        return { desc: customDesc || logDesc || `Siphons energy or vitality from a target with ${name}, damaging them while replenishing yourself.`, energyCost: 12, staminaCost: 0, cat: 'Drain Spell', enLabel };
       }
-      if (/teleport|blink|flash|step|speed|dash|flight|fly|warp|stealth|invis|room|op-op/i.test(low)) {
-        return { desc: customDesc || `Mobility technique utilizing ${name} for rapid repositioning, evasion, or flanking.`, energyCost: 12, staminaCost: 8, cat: 'Mobility', enLabel };
+      if (/curse|hex|blight|wither|decay|plague|poison|venom|acid|corrode/i.test(low)) {
+        return { desc: customDesc || logDesc || `Afflicts a target with ${name}, eroding their strength, defenses, or health over time.`, energyCost: 12, staminaCost: 0, cat: 'Curse', enLabel };
       }
-      if (/genjutsu|illusion|mind|psychic|telekin|charm|song|voice|conqueror|observation|haki|nen/i.test(low)) {
-        return { desc: customDesc || `Focused mental or energy discipline using ${name} to read, disrupt, or overwhelm opponents.`, energyCost: 10, staminaCost: 0, cat: 'Mental / Energy', enLabel };
+      if (/fire|flame|magma|inferno|ember|burn|pyro|scorch|ash/i.test(low)) {
+        return { desc: customDesc || logDesc || `Conjures intense heat and flame with ${name} to burn targets, ignite hazards, or push foes back.`, energyCost: 12, staminaCost: 2, cat: 'Fire Spell', enLabel };
       }
-      if (/fruit|quirk|magic|spell|jutsu|technique|curse|grimoire|alchemy/i.test(low)) {
-        return { desc: customDesc || `Active power channeling ${name}—scales stronger as your proficiency grows.`, energyCost: 14, staminaCost: 4, cat: 'Spell / Ability', enLabel };
+      if (/lightning|thunder|shock|volt|spark|electro|storm/i.test(low)) {
+        return { desc: customDesc || logDesc || `Strikes with high-voltage energy through ${name} to deal sharp damage and briefly jolt or stun foes.`, energyCost: 14, staminaCost: 2, cat: 'Storm Spell', enLabel };
       }
-      return { desc: customDesc || `Learned ability (${name}). Use it in combat or exploration to build mastery.`, energyCost: 10, staminaCost: 4, cat: 'Ability', enLabel };
+      if (/ice|frost|cryo|freez|glacier|blizzard|snow/i.test(low)) {
+        return { desc: customDesc || logDesc || `Shapes freezing cold through ${name} to chill enemies, slow movement, and lock surfaces in ice.`, energyCost: 12, staminaCost: 2, cat: 'Frost Spell', enLabel };
+      }
+      if (/water|aqua|hydro|tide|mist|wave/i.test(low)) {
+        return { desc: customDesc || logDesc || `Manipulates pressurized water or mist with ${name} to sweep foes back, obscure vision, or extinguish fire.`, energyCost: 12, staminaCost: 2, cat: 'Water Spell', enLabel };
+      }
+      if (/wind|gale|gust|aero|cyclone|tornado|air/i.test(low)) {
+        return { desc: customDesc || logDesc || `Sends slicing or forceful currents of air via ${name} to cut targets, deflect projectiles, or knock enemies off balance.`, energyCost: 10, staminaCost: 2, cat: 'Wind Spell', enLabel };
+      }
+      if (/earth|stone|rock|quake|geo|sand|crystal|mud/i.test(low)) {
+        return { desc: customDesc || logDesc || `Shapes solid earth or stone with ${name} to raise cover, trap feet, or crush targets with heavy impact.`, energyCost: 12, staminaCost: 4, cat: 'Earth Spell', enLabel };
+      }
+      if (/shadow|dark|void|abyss|umbra|eclipse|night/i.test(low)) {
+        return { desc: customDesc || logDesc || `Weaves shadow and dark energy through ${name} to conceal movement, bind targets, or strike from unexpected angles.`, energyCost: 12, staminaCost: 2, cat: 'Shadow Magic', enLabel };
+      }
+      if (/light|holy|divine|radiant|solar|celestial|smite/i.test(low)) {
+        return { desc: customDesc || logDesc || `Channels searing radiance through ${name} to illuminate darkness, break curses, and strike corrupt or undead foes.`, energyCost: 12, staminaCost: 0, cat: 'Radiant Spell', enLabel };
+      }
+      if (/heal|regen|phoenix|restore|medical|vital|mend|cure|purify|bless|rejuvenat/i.test(low)) {
+        return { desc: customDesc || logDesc || `Restores health, eases fatigue, or cleanses ailments using ${name} on yourself or an ally.`, energyCost: 12, staminaCost: 0, cat: 'Healing', enLabel };
+      }
+      if (/shield|barrier|guard|armor|ward|aegis|deflect|protect/i.test(low)) {
+        return { desc: customDesc || logDesc || `Forms a protective ward with ${name} that softens or blocks incoming physical and magical blows.`, energyCost: 10, staminaCost: 0, cat: 'Barrier', enLabel };
+      }
+      if (/teleport|blink|flash|step|speed|dash|flight|fly|warp|stealth|invis|room|op-op|levitat/i.test(low)) {
+        return { desc: customDesc || logDesc || `Uses ${name} for rapid movement, short-range teleportation, or stealth to evade danger and flank enemies.`, energyCost: 10, staminaCost: 4, cat: 'Mobility', enLabel };
+      }
+      if (/genjutsu|illusion|mind|psychic|telekin|charm|song|voice|conqueror|observation|haki|nen|sleep|fear|stun|bind|snare/i.test(low)) {
+        return { desc: customDesc || logDesc || `Projects focused mental or sensory force through ${name} to disrupt, restrain, deceive, or read an opponent.`, energyCost: 10, staminaCost: 0, cat: 'Control / Mind', enLabel };
+      }
+      if (/bolt|missile|arrow|ray|lance|spear|shard|blast|beam|orb|nova|barrage|slash|strike|smash|breathing/i.test(low)) {
+        return { desc: customDesc || logDesc || `Launches a focused offensive strike with ${name}, consuming ${enWord} to deal direct impact damage at range or close quarters.`, energyCost: 10, staminaCost: 4, cat: 'Attack Spell', enLabel };
+      }
+      return {
+        desc: customDesc || logDesc || `Channels your ${enWord} through ${name} to trigger its signature effect on targets or the surrounding environment.`,
+        energyCost: 10,
+        staminaCost: 2,
+        cat: /jutsu|technique|fruit|quirk|spell|magic|arcane|curse/i.test(low) ? 'Spell' : 'Ability',
+        enLabel
+      };
+    }
+
+    function isBareNatureStyle(rawName) {
+      const s = String(rawName || '').trim();
+      return /^(?:fire|water|earth|wind|lightning|ice|wood|lava|magma|storm|boil|dust|particle|vapor|scorched?)\s+(?:style|release)$/i.test(s)
+        || /^(?:fire|water|earth|wind|air|lightning|thunder|ice|frost|dark|shadow|light|holy|arcane|blood|death|spirit|nature|chaos)\s+(?:magic|element|breathing|style)$/i.test(s)
+        || /^(?:ninjutsu|genjutsu|taijutsu|senjutsu|dojutsu|blood demon art|cursed technique|innate technique|devil fruit|haki|nen|quirk|bankai|shikai|kido|bakudo|hado|magic|spells?|abilities|skills?)$/i.test(s);
+    }
+
+    function detectUsedOrLearnedAbilitiesFromText(text, g) {
+      if (!text || !g) return [];
+      const found = [];
+      const seen = new Set();
+      const addIfValid = (raw) => {
+        const clean = String(raw || '').replace(/\*+/g, '').replace(/\s+/g, ' ').replace(/[.,!?;:]+$/, '').trim();
+        if (!clean || clean.length < 4 || clean.length > 48) return;
+        if (isBareNatureStyle(clean) || isPhysicalSpellItemName(clean)) return;
+        const low = clean.toLowerCase();
+        if (seen.has(low)) return;
+        seen.add(low);
+        found.push(clean);
+      };
+
+      // 1) Explicit "Style: Jutsu Name" patterns (e.g., Fire Style: Fireball Jutsu, Earth Style: Mud Wall)
+      const styleRe = /\b((?:Fire|Water|Earth|Wind|Lightning|Ice|Wood|Lava|Storm|Dust)\s+Style:\s*[A-Z][A-Za-z'’\-]+(?:\s+[A-Z][A-Za-z'’\-]+){0,3})/g;
+      for (const m of text.matchAll(styleRe)) addIfValid(m[1]);
+
+      // 2) Known canonical jutsu & spells mentioned in actions/scenes
+      const canonPatterns = [
+        ['Shadow Clone Jutsu', /\bshadow\s+clone(?:\s+jutsu)?\b/i],
+        ['Clone Jutsu', /(?<!shadow\s)\bclone\s+jutsu\b/i],
+        ['Substitution Jutsu', /\bsubstitution(?:\s+jutsu)?\b/i],
+        ['Transformation Jutsu', /\btransformation(?:\s+jutsu)?\b/i],
+        ['Body Flicker Jutsu', /\bbody\s+flicker(?:\s+jutsu)?\b/i],
+        ['Rasengan', /\brasengan\b/i],
+        ['Chidori', /\bchidori\b/i],
+        ['Fire Style: Fireball Jutsu', /\bfireball\s+jutsu\b/i],
+        ['Fire Style: Phoenix Flower Jutsu', /\bphoenix\s+flower(?:\s+jutsu)?\b/i],
+        ['Fire Style: Dragon Flame Jutsu', /\bdragon\s+flame(?:\s+jutsu)?\b/i],
+        ['Earth Style: Mud Wall', /\bmud\s+wall(?:\s+jutsu)?\b/i],
+        ['Earth Style: Headhunter Jutsu', /\bheadhunter\s+jutsu\b/i],
+        ['Water Style: Water Dragon Jutsu', /\bwater\s+dragon(?:\s+jutsu)?\b/i],
+        ['Water Style: Hidden Mist Jutsu', /\bhidden\s+mist(?:\s+jutsu)?\b/i],
+        ['Wind Style: Great Breakthrough', /\bgreat\s+breakthrough\b/i],
+        ['Wind Style: Gale Palm', /\bgale\s+palm\b/i],
+        ['Wind Style: Rasenshuriken', /\brasenshuriken\b/i],
+        ['Sharingan', /\bsharingan\b/i],
+        ['Byakugan', /\bbyakugan\b/i],
+        ['Domain Expansion', /\bdomain\s+expansion\b/i],
+        ['Simple Domain', /\bsimple\s+domain\b/i],
+        ['Black Flash', /\bblack\s+flash\b/i],
+        ['Mana Bolt', /\bmana\s+bolt\b/i],
+        ['Arcane Bolt', /\barcane\s+bolt\b/i],
+        ['Fireball', /\bfireball\b(?!\s+jutsu)/i],
+        ['Shadow Step', /\bshadow\s+step\b/i],
+        ['Soul Drain', /\bsoul\s+drain\b/i],
+        ['Raise Dead', /\braise\s+dead\b/i]
+      ];
+      // Only match when it's used/cast/performed/learned/practiced/activated (avoids adding random NPC lore mentions)
+      const useOrLearnCtx = /\b(use|used|using|cast|casts|casting|perform|performs|performed|form(?:s|ed)?\s+hand\s+seals|weave(?:s|d)?|learn(?:s|ed|ing)?|unlock(?:s|ed)?|master(?:s|ed)?|practice(?:s|d|ing)?|try|tried|attempt(?:s|ed)?|activate(?:s|d)?|channel(?:s|ed)?|unleash(?:es|ed)?|summon(?:s|ed)?|execute(?:s|d)?|conjure(?:s|d)?|manifest(?:s|ed)?)\b/i;
+      if (useOrLearnCtx.test(text)) {
+        for (const [label, re] of canonPatterns) {
+          if (re.test(text)) {
+            // Skip Sharingan/Byakugan for non-Naruto worlds or bare "fireball" when Fireball Jutsu already matched
+            if (label === 'Fireball' && seen.has('fire style: fireball jutsu')) continue;
+            if ((label === 'Sharingan' || label === 'Byakugan') && g.worldId !== 'shinobi_exams') continue;
+            if (label === 'Fireball' && g.worldId === 'shinobi_exams') {
+              addIfValid('Fire Style: Fireball Jutsu');
+            } else {
+              addIfValid(label);
+            }
+          }
+        }
+      }
+      return found;
+    }
+
+    function registerPlayerAbility(g, rawName, customDesc = '', energyCost = null, staminaCost = null, catOverride = '') {
+      if (!g || !g.character || !rawName) return false;
+      const cleanName = String(rawName || '').trim();
+      if (!cleanName || isBareNatureStyle(cleanName) || isPhysicalSpellItemName(cleanName)) return false;
+      const ch = g.character;
+      if (!Array.isArray(ch.abilities)) ch.abilities = [];
+      if (!ch.abilityDescs || typeof ch.abilityDescs !== 'object') ch.abilityDescs = {};
+      const low = cleanName.toLowerCase();
+      let isNew = false;
+      let canonicalName = ch.abilities.find(a => String(a || '').trim().toLowerCase() === low);
+      if (!canonicalName) {
+        canonicalName = cleanName;
+        ch.abilities.push(canonicalName);
+        isNew = true;
+      }
+      const det = getAbilityDetails(canonicalName, g);
+      const cur = ch.abilityDescs[canonicalName];
+      const bestDesc = (customDesc && !isGenericAbilityDesc(customDesc))
+        ? customDesc.trim()
+        : (cur && cur.desc && !isGenericAbilityDesc(cur.desc) ? cur.desc : det.desc);
+      const nextEn = (typeof energyCost === 'number' && !Number.isNaN(energyCost)) ? Math.max(0, energyCost) : (cur && typeof cur.energyCost === 'number' ? cur.energyCost : det.energyCost);
+      const nextSt = (typeof staminaCost === 'number' && !Number.isNaN(staminaCost)) ? Math.max(0, staminaCost) : (cur && typeof cur.staminaCost === 'number' ? cur.staminaCost : det.staminaCost);
+      const nextCat = catOverride || (cur && cur.cat) || det.cat;
+      ch.abilityDescs[canonicalName] = { desc: bestDesc, energyCost: nextEn, staminaCost: nextSt, cat: nextCat };
+      // Ensure it is NOT sitting in Codex
+      if (Array.isArray(g.codex)) {
+        g.codex = g.codex.filter(c => !(c && String(c.name || '').trim().toLowerCase() === low));
+      }
+      return isNew;
     }
 
     function estimateActionResourceCost(rawLabel, g, explicitCheck = null) {
@@ -7562,6 +7827,8 @@ PACING, END-OF-SEQUENCE CLARITY & GENTLE DIRECTION:
 - At the END of any test, exam, duel, or sequence, have an NPC or narrator clearly state the outcome (e.g., whether you passed/graduated or failed).
 - If the player is waiting, following an NPC's lead, or relying on you for direction, gently advance the scene forward instead of stalling.
 - EARNED MASTERY: Unlearned techniques fail or feel clumsy until taught or practiced in-story.
+- SKILLS, SPELLS & JUTSU TRACKING: Whenever the player learns, unlocks, OR uses a specific spell, skill, jutsu, breathing form, or technique, emit [ABILITY: Exact Name | concise 1-sentence description of what it does | energyCost | staminaCost] so it appears in their Inventory → Spells menu with a real description and cost. ALWAYS use the real, specific canonical technique/spell name — NEVER bare category labels (like "Fire Style", "Water Breathing", "Fire Magic", "Cursed Technique", "Blood Demon Art", or "Kido").${g.worldId === 'shinobi_exams' ? `
+- NARUTO JUTSU NAMING (CRITICAL): Terms like "Fire Style", "Water Style", "Earth Style", "Wind Style", and "Lightning Style" are general nature-release CATEGORIES, NOT standalone jutsu names. ALWAYS use real canonical jutsu names in "Style: Jutsu Name" format (e.g., "Fire Style: Fireball Jutsu", "Fire Style: Phoenix Flower Jutsu", "Earth Style: Mud Wall", "Water Style: Water Dragon Jutsu", "Water Style: Hidden Mist Jutsu", "Wind Style: Great Breakthrough", "Lightning Style: Chidori", plus Academy jutsu "Clone Jutsu", "Transformation Jutsu", "Substitution Jutsu", "Shadow Clone Jutsu").` : ''}
 HIGHLIGHTING: Wrap at most 2–3 genuinely STORY-IMPORTANT **locations**, **named people**, **key items**, or **abilities** in **double asterisks**. Do NOT highlight casual dialogue words, clan names referenced in passing, or minor background details.
 OUT-OF-CHARACTER GM: If the player writes in (parentheses), reply out-of-character in parentheses and STOP without advancing the story.
 CURRENT STATE:
@@ -7576,7 +7843,7 @@ CURRENT STATE:
 - Flexible Story Plot Guide: ${storyArcText}
 - Director Reminders: ${notesText}${memText ? `\nSTORY MEMORY: ${memText}` : ''}${customPromptText ? `\nSTORY OVERRIDE: ${customPromptText}` : ''}${cardsBlock ? `\nACTIVE AI CARDS:\n${cardsBlock}` : ''}
 TRAILING METADATA TAGS (only when applicable, each on its own line before [BUTTONS]):
-[LOCATION: New Location] | [QUEST: Title | Objective] | [COMPLETE_QUEST: Title | Easy/Medium/Hard/Deadly/Mythic] | [HP: +N or -N] | [ENERGY: +N or -N] | [GOLD: +N or -N] | [STAT: stat +N or -N] | [ITEM: Name | type | desc] | [REMOVE_ITEM: Name] | [CODEX: Name | place/item/ability | short lore] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
+[LOCATION: New Location] | [QUEST: Title | Objective] | [COMPLETE_QUEST: Title | Easy/Medium/Hard/Deadly/Mythic] | [HP: +N or -N] | [ENERGY: +N or -N] | [GOLD: +N or -N] | [STAT: stat +N or -N] | [ABILITY: Name | desc | energyCost | staminaCost] | [ITEM: Name | type | desc] | [REMOVE_ITEM: Name] | [CODEX: Name | place/item/ability | short lore] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
 REQUIRED END FORMAT:
 End normal responses on ONE single line with 3 concise, concrete actions (2–8 words) that PUSH THE SCENE FORWARD:
 [BUTTONS: Action 1 | Action 2 | Action 3]
@@ -7615,7 +7882,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
 
     function parseAndStripAIMetaTags(text) {
       let clean = String(text || '');
-      const meta = { location: '', quest: '', questDesc: '', completeQuests: [], playerName: '', rankUp: '', hpDelta: 0, energyDelta: 0, staminaDelta: 0, goldDelta: 0, statDeltas: [], items: [], removeItems: [], relations: [], npcLocs: [], nicknames: [], codexNotes: [], metNpcs: [] };
+      const meta = { location: '', quest: '', questDesc: '', completeQuests: [], playerName: '', rankUp: '', hpDelta: 0, energyDelta: 0, staminaDelta: 0, goldDelta: 0, statDeltas: [], items: [], removeItems: [], abilities: [], relations: [], npcLocs: [], nicknames: [], codexNotes: [], metNpcs: [] };
 
       clean = clean.replace(/\[LOCATION:\s*([^\]\n]+)\]/gi, (_, loc) => {
         const v = String(loc || '').trim();
@@ -7674,6 +7941,20 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       clean = clean.replace(/\[GOLD:\s*([+-]?\s*\d+)\]/gi, (_, amt) => {
         const n = parseInt(String(amt).replace(/\s+/g, ''), 10);
         if (!Number.isNaN(n)) meta.goldDelta += n;
+        return '';
+      });
+      clean = clean.replace(/\[(?:ABILITY|SPELL|SKILL|LEARN|JUTSU):\s*([^\]\n]+)\]/gi, (_, raw) => {
+        const parts = String(raw || '').split('|').map(s => s.trim()).filter(Boolean);
+        if (parts[0]) {
+          const en = parts[2] !== undefined ? parseInt(parts[2], 10) : NaN;
+          const st = parts[3] !== undefined ? parseInt(parts[3], 10) : NaN;
+          meta.abilities.push({
+            name: parts[0],
+            desc: parts[1] || '',
+            energyCost: Number.isNaN(en) ? null : en,
+            staminaCost: Number.isNaN(st) ? null : st
+          });
+        }
         return '';
       });
       clean = clean.replace(/\[ITEM:\s*([^\]\n]+)\]/gi, (_, raw) => {
@@ -7888,9 +8169,23 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           g._lastGoldTx = { delta: meta.goldDelta, turn: g.turn || 0 };
         }
       }
+      if (Array.isArray(meta.abilities) && meta.abilities.length) {
+        for (const ab of meta.abilities) {
+          if (registerPlayerAbility(g, ab.name, ab.desc, ab.energyCost, ab.staminaCost)) {
+            changes.push(`Learned: ${ab.name}`);
+          }
+        }
+      }
       if (Array.isArray(meta.items) && meta.items.length) {
         if (!Array.isArray(g.inventory)) g.inventory = [];
         for (const it of meta.items) {
+          const _tLow = String(it.type || '').toLowerCase();
+          if (['spell', 'ability', 'technique', 'jutsu', 'skill'].includes(_tLow) && !isPhysicalSpellItemName(it.name)) {
+            if (registerPlayerAbility(g, it.name, it.desc)) {
+              changes.push(`Learned: ${it.name}`);
+            }
+            continue;
+          }
           const existingItem = g.inventory.find(x => String(x.name || '').toLowerCase() === it.name.toLowerCase());
           if (existingItem) {
             if (/consumable|potion|food|drink|scroll|pill|elixir|item|ammo|coin|token/i.test(existingItem.type || it.type || 'item')) {
@@ -7968,6 +8263,12 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       if (Array.isArray(meta.codexNotes) && meta.codexNotes.length) {
         for (const cn of meta.codexNotes) {
           const verifiedKind = cn.kind === 'item' ? classifyCodexKind(g, cn.name, g.location || '') : cn.kind;
+          if (verifiedKind === 'ability' && !isPhysicalSpellItemName(cn.name)) {
+            if (registerPlayerAbility(g, cn.name, cn.note)) {
+              changes.push(`Learned: ${cn.name}`);
+            }
+            continue;
+          }
           const vRole = verifiedKind === 'character' ? 'NPC' : verifiedKind === 'place' ? 'Place' : verifiedKind === 'ability' ? 'Ability' : 'Special Item';
           ensureCodexEntry(cn.name, verifiedKind, vRole, cn.note);
         }
@@ -8077,6 +8378,17 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       for (let i = g.log.length - 1; i >= 0; i--) {
         if (g.log[i].type === 'player' && !g.log[i].pendingRollNotice) { _actTxt = g.log[i].text || ''; break; }
       }
+      try {
+        const _autoAbs = new Set([
+          ...detectUsedOrLearnedAbilitiesFromText(_actTxt || '', g),
+          ...detectUsedOrLearnedAbilitiesFromText(cleanBody || '', g)
+        ]);
+        for (const _abName of _autoAbs) {
+          if (registerPlayerAbility(g, _abName)) {
+            metaChanges.push(`Learned: ${_abName}`);
+          }
+        }
+      } catch (e) {}
       if (_actTxt) {
         const scCost = getStatSchema(g.worldId);
         const est = estimateActionResourceCost(_actTxt, g, rollInfo);
@@ -9274,6 +9586,10 @@ Rules:
       existingIdx = g.codex.findIndex(c => c && (!c.kind || c.kind === 'character') && String(c.name || '').toLowerCase().split(/[\s()\-]+/).some(w => w.length >= 3 && w === tLow));
       if (existingIdx >= 0) return existingIdx;
       const kind = classifyCodexKind(g, term, loc || g.location, contextText);
+      const abList = (g.character && Array.isArray(g.character.abilities)) ? g.character.abilities : [];
+      if (kind === 'ability' && (abList.some(a => String(a || '').toLowerCase() === tLow) || isSpellLikeName(term))) {
+        return -1;
+      }
       const invObj = kind === 'item'
         ? (g.inventory || []).find(i => { const n = String(i.name || '').toLowerCase(); return n === tLow || (tLow.length >= 4 && n.includes(tLow)); })
         : null;
@@ -9365,38 +9681,110 @@ Rules:
         }
       }
 
-      // 5. Backfill descriptions & costs for already-generated spells/abilities in ongoing stories
+      // 5. Move spells/abilities out of Codex into character.abilities (Inventory -> Spells)
+      if (!Array.isArray(ch.abilities)) ch.abilities = [];
+      if (Array.isArray(g.codex) && g.codex.length) {
+        const keepCodex = [];
+        for (const c of g.codex) {
+          if (!c || !c.name) continue;
+          const cnLow = String(c.name).trim().toLowerCase();
+          const isPhysical = isPhysicalSpellItemName(c.name);
+          const isCanonChar = isKnownCanonCharacterName(g.worldId, c.name);
+          const alreadyKnownAb = ch.abilities.some(a => String(a || '').trim().toLowerCase() === cnLow);
+          const shouldMoveToSpells = !isPhysical && !isCanonChar && (
+            alreadyKnownAb ||
+            c.kind === 'ability' ||
+            isSpellLikeName(c.name)
+          );
+          if (shouldMoveToSpells && c.kind !== 'place') {
+            if (!alreadyKnownAb) ch.abilities.push(c.name.trim());
+            changed = true;
+            continue;
+          }
+          keepCodex.push(c);
+        }
+        if (keepCodex.length !== g.codex.length) {
+          g.codex = keepCodex;
+          changed = true;
+        }
+      }
+
+      // 5b. Auto-detect skills/spells/jutsu used or learned in story history (e.g. Clone Jutsu) and drop bare style labels
+      if (Array.isArray(g.log) && g.log.length) {
+        for (const entry of g.log) {
+          if (!entry || !entry.text) continue;
+          const detected = detectUsedOrLearnedAbilitiesFromText(String(entry.text), g);
+          for (const dName of detected) {
+            if (registerPlayerAbility(g, dName)) changed = true;
+          }
+        }
+      }
+      if (Array.isArray(ch.abilities) && ch.abilities.length) {
+        const filteredAb = ch.abilities.filter(a => a && !isBareNatureStyle(a));
+        if (filteredAb.length !== ch.abilities.length) {
+          ch.abilities = filteredAb;
+          changed = true;
+        }
+      }
+
+      // 6. Upgrade & persist real descriptions + costs for ALL spells/abilities (replacing generic placeholders)
       if (Array.isArray(ch.abilities) && ch.abilities.length) {
         if (!ch.abilityDescs || typeof ch.abilityDescs !== 'object') ch.abilityDescs = {};
         for (const ab of ch.abilities) {
-          if (!ab || (ch.abilityDescs[ab] && ch.abilityDescs[ab].desc)) continue;
-          const det = getAbilityDetails(ab, g);
-          ch.abilityDescs[ab] = { desc: det.desc, energyCost: det.energyCost, staminaCost: det.staminaCost, cat: det.cat };
-          changed = true;
+          if (!ab) continue;
+          const cur = ch.abilityDescs[ab];
+          if (!cur || !cur.desc || isGenericAbilityDesc(cur.desc)) {
+            const det = getAbilityDetails(ab, g);
+            ch.abilityDescs[ab] = { desc: det.desc, energyCost: det.energyCost, staminaCost: det.staminaCost, cat: det.cat };
+            changed = true;
+          }
         }
       }
       if (Array.isArray(g.inventory)) {
         for (const it of g.inventory) {
           if (!it || !it.name || getInventoryCategory(it) !== 'spell') continue;
-          if (!it.desc || /^Found during the story\.?$|^Learned ability\.?$/i.test(String(it.desc).trim())) {
+          if (!it.desc || isGenericAbilityDesc(it.desc)) {
             it.desc = getAbilityDetails(it.name, g).desc;
-            changed = true;
-          }
-        }
-      }
-      if (Array.isArray(g.codex)) {
-        for (const c of g.codex) {
-          if (!c || !c.name || c.kind !== 'ability') continue;
-          if (!c.note || /^Technique or ability encountered/i.test(String(c.note).trim())) {
-            const det = getAbilityDetails(c.name, g);
-            const costStr = det.energyCost > 0 ? ` (${det.energyCost} ${det.enLabel})` : (det.staminaCost > 0 ? ` (${det.staminaCost} Stamina)` : ' (Passive)');
-            c.note = det.desc + costStr;
             changed = true;
           }
         }
       }
 
       return changed;
+    }
+
+    function migrateAllSavedWorlds() {
+      try {
+        const map = loadAllWorldSaves();
+        const keys = Object.keys(map || {});
+        if (!keys.length) return false;
+        let anyChanged = false;
+        for (const k of keys) {
+          const s = map[k];
+          if (!s || !s.character) continue;
+          let dirty = false;
+          try {
+            if (ensureLineagePerks(s, true)) dirty = true;
+            if (ensureAffinityPerks(s, true)) dirty = true;
+            if (backfillCodexFromLog(s)) dirty = true;
+            if (migrateExistingSave(s)) dirty = true;
+          } catch (e) {}
+          if (dirty) {
+            map[k] = s;
+            anyChanged = true;
+          }
+        }
+        if (anyChanged) {
+          localStorage.setItem(SAVES_MAP_KEY, JSON.stringify(map));
+          if (state.game && state.game.worldId && map[state.game.worldId]) {
+            state.game = map[state.game.worldId];
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.game));
+          }
+        }
+        return anyChanged;
+      } catch (e) {
+        return false;
+      }
     }
 
     function backfillCodexFromLog(g) {
@@ -9445,7 +9833,9 @@ Rules:
         // Scan all **highlighted** terms already in past story responses
         const matches = [...txt.matchAll(/\*\*([^*\n]{3,42})\*\*/g)];
         for (const m of matches) {
-          registerHighlightedTermInCodex(g, m[1].trim(), loc, txt);
+          const term = m[1].trim();
+          if (isSpellLikeName(term)) continue;
+          registerHighlightedTermInCodex(g, term, loc, txt);
         }
       }
       return changed || g.codex.length > startLen;
@@ -9457,10 +9847,10 @@ Rules:
       // Retroactively create Codex entries for any already-created highlighted places/items in saved stories
       try {
         let _dirty = false;
-        if (migrateExistingSave(g)) _dirty = true;
         if (ensureLineagePerks(g, true)) _dirty = true;
         if (ensureAffinityPerks(g, true)) _dirty = true;
         if (backfillCodexFromLog(g)) _dirty = true;
+        if (migrateExistingSave(g)) _dirty = true;
         if (_dirty) saveSession();
       } catch (e) {}
       if (g.character && !g.character.attrs) g.character.attrs = { might: 6, cunning: 6, lore: 6, charm: 6 };
@@ -10316,7 +10706,7 @@ Rules:
             (spDet.staminaCost > 0 ? `<span class="px-1.5 py-0.5 rounded text-[9px] bg-lime-950/90 text-lime-300 border border-lime-500/30">${spDet.staminaCost} Stamina</span>` : '') +
             ((!spDet.energyCost && !spDet.staminaCost) ? '<span class="px-1.5 py-0.5 rounded text-[9px] bg-white/[0.06] text-gray-300">Passive</span>' : '')
           ) : '';
-          const displayDesc = (item.desc && !/^Found during the story\.?$|^Learned ability\.?$/i.test(item.desc.trim()))
+          const displayDesc = (item.desc && !(spDet && isGenericAbilityDesc(item.desc)))
             ? item.desc
             : (spDet ? spDet.desc : (item.desc || ''));
           return `
@@ -11419,6 +11809,7 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
       if (splash) splash.addEventListener('click', hideSplash, { once: true });
       const splashTimer = setTimeout(hideSplash, 3100);
       try {
+      migrateAllSavedWorlds();
       renderHub();
       updateResumeButton();
 
