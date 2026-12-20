@@ -7499,21 +7499,6 @@ ${openingText}`;
         }
       }
 
-      // 3) Check explicit technique / jutsu / style / spell mentions in the player's action
-      const techPatterns = [
-        /(?:use|using|cast|casts|perform|performs|activate|activates|channel|channels|unleash|unleashes|practice|practices|train|trains|try|trying|attempt|attempting)\s+(?:my|the|a|an)?\s*([a-z][a-z'’ -]{2,28}?(?:jutsu|technique|style|breathing|form|spell|art|kick|slash|strike|palm|rasengan|chidori|clone|release|barrier|seal|step|burst|wave|blade|arrow|beam|cannon|punch))/i,
-        /([a-z][a-z'’ -]{2,24}\s+(?:jutsu|technique|style|breathing|release|seal|kata))/i,
-        /\b(rasengan|chidori|shadow clone(?: jutsu)?|fireball(?: jutsu)?|sharingan|byakugan|sage mode|kamehameha|bankai|domain expansion|gear (?:second|third|fourth|fifth)|black flash|hollow purple|rasenshuriken|amaterasu|susanoo|substitution(?: jutsu)?|transformation(?: jutsu)?|water dragon|lightning blade|tree climbing|water walking)\b/i
-      ];
-      for (const re of techPatterns) {
-        const m = text.match(re);
-        if (m && m[1]) {
-          const cleaned = m[1].trim().replace(/^(?:my|the|a|an|some|new|basic|own)\s+/i, '').replace(/[.,!?;:]+$/, '').trim();
-          if (cleaned.length >= 3 && cleaned.length <= 32 && !/^(this|that|it|them|something|anything|attack|move|action)$/i.test(cleaned)) {
-            return cleaned.split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
-          }
-        }
-      }
       return null;
     }
 
@@ -7523,7 +7508,7 @@ ${openingText}`;
       const lower = String(actionText || '').toLowerCase();
       const enLow = enName.toLowerCase();
       const hitsEnergy = (enLow && enLow.length >= 2 && lower.includes(enLow)) ||
-        /\b(chakra|jutsu|ninjutsu|genjutsu|senjutsu|taijutsu|hand sign|mana|spell|magic|arcane|incantation|nen|aura|ki|chi|spirit energy|cursed energy|haki|quirk|alchemy|transmut|bending|breath(?:ing)?|reishi|reiatsu|grimoire|stamina control|energy control|focus energy|channel)\b/.test(lower);
+        /\b(chakra|jutsu|ninjutsu|genjutsu|senjutsu|taijutsu|hand seal|hand seals|hand sign|hand signs|weave seal|form.{0,8}seal|mold.{0,8}chakra|mana|spell|magic|arcane|incantation|nen|aura|ki|chi|spirit energy|cursed energy|haki|quirk|alchemy|transmut|bending|breath(?:ing)?|reishi|reiatsu|grimoire|stamina control|energy control|focus energy|focus chakra|channel)\b/.test(lower);
       return hitsEnergy ? enName : null;
     }
 
@@ -8664,12 +8649,11 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       grantActionXPAndProficiency(g, metaChanges, { actionText: lastPlayerText, aiText: cleanBody, rollInfo });
       if (parsedChoices.length) g.aiChoices = parsedChoices;
       if (parsedUtils.length) g.aiUtilityButtons = parsedUtils;
-      const statusFooter = buildStatusFooterText(g);
       g.log.push({
         type: 'scene',
         location: g.location,
         roll: rollInfo,
-        text: `${cleanBody}\n\n[${statusFooter}]`,
+        text: cleanBody,
         changes: metaChanges,
         buttonsLine: rawLine
       });
@@ -9572,7 +9556,7 @@ Rules:
           type: 'scene',
           location: g.location,
           roll: rollInfo,
-          text: `${beatLead + narrative}\n\n[${buildStatusFooterText(g)}]`,
+          text: beatLead + narrative,
           changes
         });
 
@@ -10145,6 +10129,31 @@ Rules:
           if (!it || !it.name || getInventoryCategory(it) !== 'spell') continue;
           if (!it.desc || isGenericAbilityDesc(it.desc)) {
             it.desc = getAbilityDetails(it.name, g).desc;
+            changed = true;
+          }
+        }
+      }
+
+      // 6b. Strip cluttered [Name: ... | Gender: ... | Key Relationships: ...] footers from saved story scenes
+      if (Array.isArray(g.log) && g.log.length) {
+        const footerRe = /\s*\[Name:\s*[^\]]*(?:Gender:|Hero Rank:|Key Relationships:)[^\]]*\]\s*$/i;
+        for (const entry of g.log) {
+          if (!entry || entry.type !== 'scene' || !entry.text) continue;
+          const cleaned = String(entry.text).replace(footerRe, '').trim();
+          if (cleaned !== entry.text) {
+            entry.text = cleaned;
+            changed = true;
+          }
+        }
+      }
+      // 6c. Remove junk freeform skillMastery entries (e.g. "Form The Hand Seal") — keep only real owned abilities & affinity
+      if (ch.skillMastery && typeof ch.skillMastery === 'object') {
+        const allowed = new Set((Array.isArray(ch.abilities) ? ch.abilities : []).map(a => String(a || '').trim().toLowerCase()));
+        if (ch.affinity && !/unawakened/i.test(ch.affinity)) allowed.add(String(ch.affinity).trim().toLowerCase());
+        for (const k of Object.keys(ch.skillMastery)) {
+          const kl = String(k || '').trim().toLowerCase();
+          if (!allowed.has(kl) || /\b(hand\s+seal|hand\s+sign|form\s+the|weave\s+the|make\s+a)\b/i.test(kl)) {
+            delete ch.skillMastery[k];
             changed = true;
           }
         }
