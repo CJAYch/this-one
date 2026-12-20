@@ -1791,33 +1791,42 @@
             <div class="grid grid-cols-2 gap-2.5">
               <div class="p-3 rounded-xl bg-void/70 border border-white/[0.06] flex items-center justify-between gap-2">
                 <div class="flex flex-col gap-0.5 min-w-0">
-                  <span id="attr-label-might" class="text-[11px] text-gray-400 uppercase truncate">Might</span>
+                  <span id="attr-label-might" class="text-[11px] text-gray-400 uppercase truncate">Strength</span>
                   <strong id="attr-might" class="text-lg text-orange-300">10</strong>
                 </div>
                 <button type="button" data-spend-stat="might" class="hidden w-7 h-7 rounded-lg border text-sm font-black leading-none flex items-center justify-center shrink-0 transition-transform active:scale-95" style="background:var(--accent-soft);color:var(--accent);border-color:var(--accent-border);" title="Allocate +1 Attribute Point">+</button>
               </div>
               <div class="p-3 rounded-xl bg-void/70 border border-white/[0.06] flex items-center justify-between gap-2">
                 <div class="flex flex-col gap-0.5 min-w-0">
-                  <span id="attr-label-cunning" class="text-[11px] text-gray-400 uppercase truncate">Cunning</span>
+                  <span id="attr-label-cunning" class="text-[11px] text-gray-400 uppercase truncate">Intelligence</span>
                   <strong id="attr-cunning" class="text-lg text-emerald-300">10</strong>
                 </div>
                 <button type="button" data-spend-stat="cunning" class="hidden w-7 h-7 rounded-lg border text-sm font-black leading-none flex items-center justify-center shrink-0 transition-transform active:scale-95" style="background:var(--accent-soft);color:var(--accent);border-color:var(--accent-border);" title="Allocate +1 Attribute Point">+</button>
               </div>
               <div class="p-3 rounded-xl bg-void/70 border border-white/[0.06] flex items-center justify-between gap-2">
                 <div class="flex flex-col gap-0.5 min-w-0">
-                  <span id="attr-label-lore" class="text-[11px] text-gray-400 uppercase truncate">Wisdom</span>
+                  <span id="attr-label-lore" class="text-[11px] text-gray-400 uppercase truncate">Agility</span>
                   <strong id="attr-lore" class="text-lg text-violet-300">10</strong>
                 </div>
                 <button type="button" data-spend-stat="lore" class="hidden w-7 h-7 rounded-lg border text-sm font-black leading-none flex items-center justify-center shrink-0 transition-transform active:scale-95" style="background:var(--accent-soft);color:var(--accent);border-color:var(--accent-border);" title="Allocate +1 Attribute Point">+</button>
               </div>
               <div class="p-3 rounded-xl bg-void/70 border border-white/[0.06] flex items-center justify-between gap-2">
                 <div class="flex flex-col gap-0.5 min-w-0">
-                  <span id="attr-label-charm" class="text-[11px] text-gray-400 uppercase truncate">Willpower</span>
+                  <span id="attr-label-charm" class="text-[11px] text-gray-400 uppercase truncate">Charisma</span>
                   <strong id="attr-charm" class="text-lg text-pink-300">10</strong>
                 </div>
                 <button type="button" data-spend-stat="charm" class="hidden w-7 h-7 rounded-lg border text-sm font-black leading-none flex items-center justify-center shrink-0 transition-transform active:scale-95" style="background:var(--accent-soft);color:var(--accent);border-color:var(--accent-border);" title="Allocate +1 Attribute Point">+</button>
               </div>
             </div>
+          </div>
+
+          <!-- World / Power System Extra Stats -->
+          <div id="stat-extra-stats-card" class="p-3 rounded-2xl bg-void/70 border border-white/[0.08] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-300">World Stats</span>
+              <span id="stat-extra-stats-sub" class="text-[10px] text-gray-400"></span>
+            </div>
+            <div id="stat-extra-stats-list" class="grid grid-cols-2 gap-2 text-[11px]"></div>
           </div>
 
           <!-- Abilities & Awakening Progression -->
@@ -1838,6 +1847,7 @@
               <span id="stat-energy-ctrl-badge" class="text-[10px] font-semibold text-gray-300"></span>
             </div>
             <div id="stat-proficiency-list" class="space-y-1.5 text-[11px]"></div>
+            <div id="stat-milestones-box" class="pt-2 mt-2 border-t border-white/[0.06] space-y-1 text-[10px]"></div>
           </div>
           <div class="pt-1 flex gap-2">
             <button id="btn-export" type="button" class="flex-1 py-2 px-3 rounded-xl bg-surface/80 hover:bg-edge text-amber-300 border border-amber-500/30 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
@@ -4997,7 +5007,52 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
     };
 
     function getStatSchema(worldId) {
-      return WORLD_STAT_SCHEMAS[worldId] || WORLD_STAT_SCHEMAS.default;
+      const base = WORLD_STAT_SCHEMAS[worldId] || WORLD_STAT_SCHEMAS.default;
+      return {
+        ...base,
+        might:   { ...(base.might || {}),   name: 'Strength',     desc: 'Physical power, heavy strikes, lifting, and grappling.' },
+        cunning: { ...(base.cunning || {}), name: 'Intelligence', desc: 'Tactics, perception, stealth, crafting, and energy/spell control.' },
+        lore:    { ...(base.lore || {}),    name: 'Agility',      desc: 'Acrobatics, dodging, footwork, flips, and fast physical attacks.' },
+        charm:   { ...(base.charm || {}),   name: 'Charisma',     desc: 'Persuasion, bluffing, leadership, and social presence.' }
+      };
+    }
+
+    function getWorldExtraStatNames(worldId, powerSystem = '') {
+      const ps = String(powerSystem || '').toLowerCase();
+      if (ps === 'chakra' || (!ps && worldId === 'shinobi_exams')) return ['Chakra', 'Ninjutsu', 'Genjutsu', 'Taijutsu'];
+      if (ps === 'cursed_energy' || (!ps && worldId === 'cursed_tokyo')) return ['Cursed Energy', 'Barrier', 'Domain Control'];
+      if (ps === 'haki' || (!ps && /one_piece|grand_line|pirate|foosha/.test(String(worldId || '')))) return ['Armament Haki', 'Observation Haki', "Conqueror's Haki"];
+      if (ps === 'breathing' || (!ps && /crimson_train|demon_slayer|wisteria/.test(String(worldId || '')))) return ['Breathing', 'Total Concentration', 'Swordsmanship'];
+      if (ps === 'bending' || (!ps && /avatar|four_nations|ba_sing_se|tea_shop/.test(String(worldId || '')))) return ['Element Bending', 'Chi Control', 'Spirit Sense'];
+      if (ps === 'ki' || (!ps && /dragon|saiyan|tournament/.test(String(worldId || '')))) return ['Ki', 'Ki Control', 'Transformation'];
+      if (ps === 'nen' || (!ps && /hunter|nen|yorknew/.test(String(worldId || '')))) return ['Nen', 'Ten', 'Ren', 'Hatsu'];
+      if (ps === 'reiatsu' || (!ps && /bleach|soul_society|seireitei|karakura/.test(String(worldId || '')))) return ['Reiatsu', 'Zanjutsu', 'Kido', 'Hoho'];
+      if (ps === 'mana' || (!ps && /solo_level|hunter_gate|dungeone|clover|grimoire|arcane|mage|ember|elden|shadow_monarch|gate_raid/.test(String(worldId || '')))) return ['Mana', 'Spellcraft', 'Arcane Control'];
+      if (ps === 'quirk' || (!ps && /hero|ua_|quirk/.test(String(worldId || '')))) return ['Quirk Control', 'Output', 'Stamina Control'];
+      if (ps === 'alchemy' || (!ps && /fma|alchem|amestris|fullmetal/.test(String(worldId || '')))) return ['Alchemy', 'Transmutation', 'Alkahestry'];
+      if (ps === 'cyber' || (!ps && /cyber|edgerunner|night_city|neo_/.test(String(worldId || '')))) return ['Cyberware', 'Netrunning', 'Reflex OS'];
+      if (ps === 'stand' || (!ps && /jojo|stand/.test(String(worldId || '')))) return ['Stand Power', 'Stand Precision', 'Resolve'];
+      if (ps === 'titan' || (!ps && /walled_scouts|titan|paradise/.test(String(worldId || '')))) return ['ODM Gear', 'Blade Mastery', 'Battle Sense'];
+      if (ps === 'witcher' || (!ps && /witcher|monster_hunt/.test(String(worldId || '')))) return ['Signs', 'Alchemy', 'Swordsmanship'];
+      if (ps === 'force' || (!ps && /jedi|star_wars|galactic/.test(String(worldId || '')))) return ['Force Power', 'Lightsaber Form', 'Mind Trick'];
+      const sc = getStatSchema(worldId);
+      const en = sc.energy && sc.energy !== 'Energy' ? sc.energy : 'Energy';
+      return [en, `${en} Control`];
+    }
+
+    function ensureExtraStats(g) {
+      if (!g || !g.character) return {};
+      const ch = g.character;
+      if (!ch.extraStats || typeof ch.extraStats !== 'object') ch.extraStats = {};
+      const names = getWorldExtraStatNames(g.worldId, ch.powerSystem);
+      let changed = false;
+      for (const n of names) {
+        if (typeof ch.extraStats[n] !== 'number' || Number.isNaN(ch.extraStats[n])) {
+          ch.extraStats[n] = 5;
+          changed = true;
+        }
+      }
+      return { map: ch.extraStats, names, changed };
     }
 
     function getStatLabel(worldId, attrKey, fallbackTag) {
@@ -7263,6 +7318,11 @@ ${openingText}`;
       if (hasEnergyVerb) {
         energy = isExtreme ? 26 : isHard ? 20 : isEasy ? 8 : 14;
       }
+      if (g && g.character && (stamina > 0 || energy > 0)) {
+        const _mb = getMilestoneBonuses(g);
+        if (stamina > 0 && _mb.staminaTier > 0) stamina = Math.max(1, Math.round(stamina * _mb.staminaCostMult));
+        if (energy > 0 && _mb.energyTier > 0) energy = Math.max(1, Math.round(energy * _mb.energyCostMult));
+      }
       return { stamina, energy, restStamina: 0, restEnergy: 0 };
     }
 
@@ -7299,6 +7359,23 @@ ${openingText}`;
           c.stamina = c.maxStamina;
           c.statPoints = (c.statPoints || 0) + 3;
           c.skillPoints = (c.skillPoints || 0) + 1;
+          if (c.level % 5 === 0) {
+            c.maxHp += 20;
+            c.hp = c.maxHp;
+            c.maxEnergy = (c.maxEnergy || 100) + 10;
+            c.energy = c.maxEnergy;
+            c.maxStamina = (c.maxStamina || 100) + 10;
+            c.stamina = c.maxStamina;
+            if (!c.attrs) c.attrs = { might: 6, cunning: 6, lore: 6, charm: 6 };
+            c.attrs.might = (c.attrs.might || 6) + 1;
+            c.attrs.cunning = (c.attrs.cunning || 6) + 1;
+            c.attrs.lore = (c.attrs.lore || 6) + 1;
+            c.attrs.charm = (c.attrs.charm || 6) + 1;
+            if (!c._appliedMilestones) c._appliedMilestones = { char: 0, energy: 0, stamina: 0 };
+            c._appliedMilestones.char = Math.max(c._appliedMilestones.char || 0, Math.floor(c.level / 5));
+            changes.push(`MILESTONE Lv.${c.level}! (+1 All Stats, +20 Max HP, +10 Max EN, +10 Max Stamina)`);
+            showToast(`Milestone Lv.${c.level}! +1 all stats, +20 HP, +10 EN & +10 Stamina!`, 'success');
+          }
           leveled = true;
         }
         if (leveled) {
@@ -7311,6 +7388,25 @@ ${openingText}`;
 
     function getXpNeeded(level) {
       return Math.round(100 * Math.pow(1.6, Math.max(1, level || 1) - 1) / 10) * 10;
+    }
+
+    function getMilestoneBonuses(g) {
+      const ch = g && g.character ? g.character : {};
+      const charLv = ch.level || 1;
+      const ecLv = (ch.energyControl && ch.energyControl.level) || 1;
+      const stLv = (ch.staminaControl && ch.staminaControl.level) || 1;
+      const charTier = Math.floor(charLv / 5);
+      const energyTier = Math.floor(ecLv / 5);
+      const staminaTier = Math.floor(stLv / 5);
+      return {
+        charLv, ecLv, stLv,
+        charTier, energyTier, staminaTier,
+        energyCostMult: Math.max(0.5, 1 - energyTier * 0.10),
+        staminaCostMult: Math.max(0.5, 1 - staminaTier * 0.10),
+        energyDurationBonus: energyTier,
+        dexMightTierDrop: staminaTier,
+        loreTierDrop: energyTier
+      };
     }
 
     function getSkillRankLabel(level) {
@@ -7335,6 +7431,9 @@ ${openingText}`;
       if (typeof ch.statPoints !== 'number' || ch.statPoints < 0) ch.statPoints = 0;
       if (!ch.energyControl || typeof ch.energyControl !== 'object') {
         ch.energyControl = { xp: 0, level: 1 };
+      }
+      if (!ch.staminaControl || typeof ch.staminaControl !== 'object') {
+        ch.staminaControl = { xp: 0, level: 1 };
       }
     }
 
@@ -7428,7 +7527,7 @@ ${openingText}`;
         const activeCards = Array.isArray(g.activeCards) ? g.activeCards : [];
         let xpGain = 10; // learning from a failed roll
         if (rollInfo.passed) {
-          xpGain = rollInfo.tier === 'Hard' ? 40 : rollInfo.tier === 'Medium' ? 30 : 20;
+          xpGain = rollInfo.tier === 'Very Hard' ? 50 : rollInfo.tier === 'Hard' ? 40 : rollInfo.tier === 'Medium' ? 25 : 15;
           if (activeCards.includes('XP_SYSTEM_WINDOW')) xpGain = Math.round(xpGain * 1.15);
         }
         applyRewardsAndXP(changes, { xp: xpGain });
@@ -7446,10 +7545,49 @@ ${openingText}`;
           ch.energyControl.level = (ch.energyControl.level || 1) + 1;
           ch.maxEnergy = (ch.maxEnergy || 100) + 10;
           ch.energy = Math.min(ch.maxEnergy, (ch.energy || 0) + 10);
-          changes.push(`${ecLabel} Lv.${ch.energyControl.level}! (+10 Max ${energyName})`);
-          showToast(`${ecLabel} increased to Level ${ch.energyControl.level}!`, 'success');
+          if (ch.energyControl.level % 5 === 0) {
+            const _mTier = Math.floor(ch.energyControl.level / 5);
+            ch.maxEnergy = (ch.maxEnergy || 100) + 15;
+            ch.energy = Math.min(ch.maxEnergy, (ch.energy || 0) + 15);
+            if (!ch._appliedMilestones) ch._appliedMilestones = { char: 0, energy: 0, stamina: 0 };
+            ch._appliedMilestones.energy = Math.max(ch._appliedMilestones.energy || 0, _mTier);
+            changes.push(`MILESTONE ${ecLabel} Lv.${ch.energyControl.level}! (+25 Max ${energyName}, +${_mTier} turn duration, -${Math.min(50, _mTier * 10)}% cost)`);
+            showToast(`${ecLabel} Milestone Lv.${ch.energyControl.level}! +25 Max ${energyName} & extended duration!`, 'success');
+          } else {
+            changes.push(`${ecLabel} Lv.${ch.energyControl.level}! (+10 Max ${energyName})`);
+            showToast(`${ecLabel} increased to Level ${ch.energyControl.level}!`, 'success');
+          }
         } else {
           changes.push(`+${ecGain} ${ecLabel} (${ch.energyControl.xp}/100)`);
+        }
+      }
+
+      // 2b) Stamina Conditioning (every 5 levels eases Dex/Might roll difficulty & cuts stamina cost!)
+      const stCostEst = estimateActionResourceCost(actionText, g, rollInfo);
+      if (stCostEst && stCostEst.stamina > 0) {
+        const scMult = (Array.isArray(g.activeCards) && g.activeCards.includes('TRAINING_ARC_GRIND')) ? 1.25 : 1;
+        const scGain = Math.round((rollInfo ? (rollInfo.passed ? 24 : 10) : 10) * scMult);
+        ch.staminaControl.xp = (ch.staminaControl.xp || 0) + scGain;
+        if (ch.staminaControl.xp >= 100) {
+          ch.staminaControl.xp -= 100;
+          ch.staminaControl.level = (ch.staminaControl.level || 1) + 1;
+          ensureStaminaState(g);
+          ch.maxStamina = (ch.maxStamina || 100) + 10;
+          ch.stamina = Math.min(ch.maxStamina, (ch.stamina || 0) + 10);
+          if (ch.staminaControl.level % 5 === 0) {
+            const _sTier = Math.floor(ch.staminaControl.level / 5);
+            ch.maxStamina = (ch.maxStamina || 100) + 15;
+            ch.stamina = Math.min(ch.maxStamina, (ch.stamina || 0) + 15);
+            if (!ch._appliedMilestones) ch._appliedMilestones = { char: 0, energy: 0, stamina: 0 };
+            ch._appliedMilestones.stamina = Math.max(ch._appliedMilestones.stamina || 0, _sTier);
+            changes.push(`MILESTONE Stamina Lv.${ch.staminaControl.level}! (+25 Max Stamina, Agility/Strength rolls -${_sTier} tier easier, -${Math.min(50, _sTier * 10)}% cost)`);
+            showToast(`Stamina Milestone Lv.${ch.staminaControl.level}! +25 Max Stamina & easier Agility/Strength rolls!`, 'success');
+          } else {
+            changes.push(`Stamina Conditioning Lv.${ch.staminaControl.level}! (+10 Max Stamina)`);
+            showToast(`Stamina Conditioning increased to Level ${ch.staminaControl.level}!`, 'success');
+          }
+        } else {
+          changes.push(`+${scGain} Stamina (${ch.staminaControl.xp}/100)`);
         }
       }
 
@@ -7481,22 +7619,36 @@ ${openingText}`;
           sm.xp -= 100;
           sm.level = (sm.level || 1) + 1;
           const rank = getSkillRankLabel(sm.level);
-          changes.push(`${k} ↑ Lv.${sm.level} (${rank})`);
-          showToast(`${k} reached Lv.${sm.level} ${rank}!`, 'success');
+          if (sm.level % 5 === 0) {
+            changes.push(`MILESTONE ${k} Lv.${sm.level} (${rank})! (Stronger & longer-lasting)`);
+            showToast(`${k} Milestone Lv.${sm.level}! Enhanced effect & efficiency!`, 'success');
+          } else {
+            changes.push(`${k} ↑ Lv.${sm.level} (${rank})`);
+            showToast(`${k} reached Lv.${sm.level} ${rank}!`, 'success');
+          }
         } else {
           changes.push(`+${mGain} ${k} Proficiency (${sm.xp}/100)`);
         }
       }
     }
 
-        function computeCheckTier(char, attrKey, baseChallenge = 11) {
-      const stat = (char.attrs && char.attrs[attrKey]) || 10;
+    function computeCheckTier(char, attrKey, baseChallenge = 9) {
+      const stat = (char.attrs && char.attrs[attrKey]) || 6;
       const levelBonus = ((char.level || 1) - 1) * 2;
       const skillScore = stat + levelBonus;
       const diff = skillScore - baseChallenge;
-      if (diff >= 2) return { tier: 'Easy', minRoll: 20 };
-      if (diff >= -1) return { tier: 'Medium', minRoll: 50 };
-      return { tier: 'Hard', minRoll: 80 };
+      const tiers = [
+        { tier: 'Easy', minRoll: 20 },
+        { tier: 'Medium', minRoll: 40 },
+        { tier: 'Hard', minRoll: 60 },
+        { tier: 'Very Hard', minRoll: 80 }
+      ];
+      let idx = diff >= -1 ? 0 : (diff >= -3 ? 1 : (diff >= -5 ? 2 : 3));
+      const stTier = Math.floor(((char && char.staminaControl && char.staminaControl.level) || 1) / 5);
+      const ecTier = Math.floor(((char && char.energyControl && char.energyControl.level) || 1) / 5);
+      if ((attrKey === 'lore' || attrKey === 'might') && stTier > 0) idx = Math.max(0, idx - stTier);
+      if (attrKey === 'cunning' && ecTier > 0) idx = Math.max(0, idx - ecTier);
+      return tiers[idx];
     }
 
     function inferChoiceCheck(label) {
@@ -7522,26 +7674,25 @@ ${openingText}`;
       const isEasyMove = /\b(quick|simple|basic|small|light|gently|carefully|quietly step)\b/.test(lbl) && !isHardMove;
       const dcBump = isExtremeStunt ? 4 : (isHardMove ? 2 : (isEasyMove ? -2 : 0));
 
-      // 1. Luck / Chance
+      // 1. Luck / Tactics / Chance -> Intelligence
       if (/(gamble|bet|wager|coin flip|flip a coin|roll dice|dice|poker|blackjack|roulette|raffle|lottery)/.test(lbl)) {
-        return { attr: 'cunning', tag: 'Chance', dc: Math.max(9, 11 + dcBump) };
+        return { attr: 'cunning', tag: 'Intelligence', dc: Math.max(6, 8 + dcBump) };
       }
-      // 2. Social / Persuasion / Bluff / Intimidation -> Charm
+      // 2. Social / Persuasion / Bluff / Intimidation -> Charisma
       if (/\b(persuade|convince|bluff|lie to|deceive|intimidat|threaten|bargain|negotiate|bribe|seduce|rally|inspire|interrogate|talk them out|charm)\b/.test(lbl)) {
-        return { attr: 'charm', tag: 'Charm', dc: Math.max(9, 11 + dcBump) };
+        return { attr: 'charm', tag: 'Charisma', dc: Math.max(6, 8 + dcBump) };
       }
-      // 3. Agility / Precision / Footwork / Leg Sweep / Stealth / Thrown Weapons -> Cunning (Dex)
-      // Explicitly checked BEFORE magic/genjutsu/might so "sweep someone's leg" or "throw a dagger" uses Dex!
-      if (/\b(sweep(?:ing)?\b.{0,20}\bleg|leg sweep|low sweep|trip\b|ankle|sweep\b.{0,12}\bfeet|sneak|hide|steal|pickpocket|pick lock|slip|dodge|evade|sidestep|duck|stealth|dex|dexterity|agility|acrobatic|backflip|flip|somersault|leap|vault|escape|climb|balance|dash|disarm|throw (?:a |my |your |the )?(?:dagger|knife|kunai|shuriken|stone|coin|spear|weapon)|aim|shoot|snipe|feint)\b/.test(lbl)) {
-        return { attr: 'cunning', tag: 'Dex', dc: Math.max(9, 11 + dcBump) };
+      // 3. Agility / Acrobatics / Dodging / Footwork / Thrown Weapons / Fast Physical Attacks -> Agility ('lore')
+      if (/\b(sweep(?:ing)?\b.{0,20}\bleg|leg sweep|low sweep|trip\b|ankle|sweep\b.{0,12}\bfeet|sneak|hide|steal|pickpocket|slip|dodge|evade|sidestep|duck|stealth|dex|dexterity|agility|acrobatic|backflip|flip|somersault|leap|vault|escape|climb|balance|dash|sprint|disarm|throw (?:a |my |your |the )?(?:dagger|knife|kunai|shuriken|stone|coin|spear|weapon)|aim|shoot|snipe|feint|kick|slash|stab|parry|taijutsu|quick strike)\b/.test(lbl)) {
+        return { attr: 'lore', tag: 'Agility', dc: Math.max(6, 8 + dcBump) };
       }
-      // 4. Magic / Energy / Jutsu / Spells / Mental Techniques -> Lore (Technique)
-      if (/\b(jutsu|ninjutsu|genjutsu|clone|rasengan|chidori|chakra|spell|magic|arcane|fireball|lightning bolt|ice spike|incantation|grimoire|breathing|water form|flame form|thunder form|quirk|nen|haki|cursed technique|domain|shikigami|bankai|zanpakuto|ki blast|kamehameha|firebend|waterbend|earthbend|airbend|bend |hextech|omnitrix|transform|summon|enchant|ritual|cast )\b/.test(lbl)) {
-        return { attr: 'lore', tag: 'Technique', dc: Math.max(9, 12 + dcBump) };
+      // 4. Magic / Energy / Jutsu / Spells / Mental Techniques / Pick Lock -> Intelligence ('cunning')
+      if (/\b(jutsu|ninjutsu|genjutsu|clone|rasengan|chidori|chakra|spell|magic|arcane|fireball|lightning bolt|ice spike|incantation|grimoire|breathing|water form|flame form|thunder form|quirk|nen|haki|cursed technique|domain|shikigami|bankai|zanpakuto|ki blast|kamehameha|firebend|waterbend|earthbend|airbend|bend |hextech|omnitrix|transform|summon|enchant|ritual|cast |pick lock|hack|decode|analyze|investigate|craft)\b/.test(lbl)) {
+        return { attr: 'cunning', tag: 'Intelligence', dc: Math.max(7, 9 + dcBump) };
       }
-      // 5. Pure Physical Strength / Close Melee Power -> Might
-      if (/\b(attack|strike|fight|slash|punch|hit|kill|charge|break|smash|taijutsu|sword|blade|katana|kick|stab|crush|duel|defeat|parry|block|counter|tackle|grapple|wrestle|slam|shove|lift|overpower|cleave)\b/.test(lbl)) {
-        return { attr: 'might', tag: 'Might', dc: Math.max(9, 12 + dcBump) };
+      // 5. Pure Physical Strength / Heavy Melee Power -> Strength ('might')
+      if (/\b(attack|strike|fight|punch|hit|kill|charge|break|smash|sword|blade|katana|crush|duel|defeat|block|counter|tackle|grapple|wrestle|slam|shove|lift|overpower|cleave)\b/.test(lbl)) {
+        return { attr: 'might', tag: 'Strength', dc: Math.max(7, 9 + dcBump) };
       }
       return null;
     }
@@ -7849,8 +8000,9 @@ HIGHLIGHTING: Wrap at most 2–3 genuinely STORY-IMPORTANT **locations**, **name
 OUT-OF-CHARACTER GM: If the player writes in (parentheses), reply out-of-character in parentheses and STOP without advancing the story.
 CURRENT STATE:
 - Protagonist: ${ch.name}${ch.nickname ? ` (prefers "${ch.nickname}")` : ''} | Lv.${ch.level} | Earned Rank: ${rankTitle} | Class/Role: ${ch.role} | Lineage/Bloodline: ${ch.lineage || 'Ordinary / Unspecified'} | Affinity: ${ch.affinity || 'Unawakened'}${getLineageTrait(ch.lineage) ? `\n- Hereditary Lineage Trait: ${getLineageTrait(ch.lineage).desc}` : ''}${customPS ? `\n- CHOSEN POWER SYSTEM (USE IN THIS WORLD): ${customPS.name} (from ${customPS.source}) — ${customPS.desc} Let the player learn, train, and use this power system naturally here; locals treat it as rare or unfamiliar. Keep all other world lore, NPCs, and places 100% native to this story.` : ''}${ch.customAbilityDesc ? `\n- CUSTOM ABILITY DETAILS: ${ch.affinity} — ${ch.customAbilityDesc}` : ''}
-- HP: ${ch.hp}/${ch.maxHp} | ${sc.energy}: ${ch.energy}/${ch.maxEnergy} | Stamina: ${(ensureStaminaState(g), ch.stamina)}/${ch.maxStamina} | Gold/Money: ${ch.gold}
-- Stats: ${sc.might.name} ${ch.attrs.might}, ${sc.cunning.name} ${ch.attrs.cunning}, ${sc.lore.name} ${ch.attrs.lore}, ${sc.charm.name} ${ch.attrs.charm}
+- HP: ${ch.hp}/${ch.maxHp} | ${sc.energy}: ${ch.energy}/${ch.maxEnergy} | Stamina: ${(ensureStaminaState(g), ch.stamina)}/${ch.maxStamina} | Gold/Money: ${ch.gold}${(() => { const _m = getMilestoneBonuses(g); const parts = []; if (_m.energyTier > 0) parts.push(`${sc.energy} Control Lv.${_m.ecLv} (+${_m.energyDurationBonus} turn duration, -${Math.min(50, _m.energyTier * 10)}% cost)`); if (_m.staminaTier > 0) parts.push(`Stamina Lv.${_m.stLv} (Dex/Might rolls easier, -${Math.min(50, _m.staminaTier * 10)}% cost)`); if (_m.charTier > 0) parts.push(`Character Milestone Tier ${_m.charTier} (Lv.${_m.charLv})`); return parts.length ? `
+- Active Level Milestones: ${parts.join(' | ')}` : ''; })()}
+- Stats: ${sc.might.name} ${ch.attrs.might}, ${sc.cunning.name} ${ch.attrs.cunning}, ${sc.lore.name} ${ch.attrs.lore}, ${sc.charm.name} ${ch.attrs.charm}${(() => { const _ex = ensureExtraStats(g); return _ex.names && _ex.names.length ? `\n- World Stats: ${_ex.names.map(n => `${n} ${_ex.map[n]}`).join(', ')}` : ''; })()}
 - Location: ${g.location}
 - NPC Positions: ${npcPosText}
 - Active Task(s): ${activeTasksText}
@@ -9149,7 +9301,7 @@ Rules:
       if (!skipRollConfirm) {
         const inferred = inferChoiceCheck(text);
         if (inferred) {
-          const tierInfo = computeCheckTier(g.character, inferred.attr, inferred.dc || 11);
+          const tierInfo = computeCheckTier(g.character, inferred.attr, inferred.dc || 9);
           const statName = getStatLabel(g.worldId, inferred.attr, inferred.tag);
           g.log.push({ type: 'player', text, pendingRollNotice: true });
           g.log.push({
@@ -9634,6 +9786,46 @@ Rules:
       const ch = g.character;
 
       // 1. Initialize Stamina bar on already-started saves
+      ensureProficiencyState(ch);
+      const _exMig = ensureExtraStats(g);
+      if (_exMig && _exMig.changed) changed = true;
+      // Retroactively apply missed every-5-levels max-stat milestones (idempotent, never double-stacks)
+      if (!ch._appliedMilestones || typeof ch._appliedMilestones !== 'object') {
+        ch._appliedMilestones = { char: 0, energy: 0, stamina: 0 };
+      }
+      const _mbNow = getMilestoneBonuses(g);
+      if (_mbNow.charTier > (ch._appliedMilestones.char || 0)) {
+        const diff = _mbNow.charTier - (ch._appliedMilestones.char || 0);
+        ch.maxHp = (ch.maxHp || 100) + diff * 20;
+        ch.hp = Math.min(ch.maxHp, (ch.hp || 100) + diff * 20);
+        ch.maxEnergy = (ch.maxEnergy || 100) + diff * 10;
+        ch.energy = Math.min(ch.maxEnergy, (ch.energy || 100) + diff * 10);
+        ensureStaminaState(g);
+        ch.maxStamina = (ch.maxStamina || 100) + diff * 10;
+        ch.stamina = Math.min(ch.maxStamina, (ch.stamina || 100) + diff * 10);
+        if (!ch.attrs) ch.attrs = { might: 6, cunning: 6, lore: 6, charm: 6 };
+        ch.attrs.might = (ch.attrs.might || 6) + diff;
+        ch.attrs.cunning = (ch.attrs.cunning || 6) + diff;
+        ch.attrs.lore = (ch.attrs.lore || 6) + diff;
+        ch.attrs.charm = (ch.attrs.charm || 6) + diff;
+        ch._appliedMilestones.char = _mbNow.charTier;
+        changed = true;
+      }
+      if (_mbNow.energyTier > (ch._appliedMilestones.energy || 0)) {
+        const diff = _mbNow.energyTier - (ch._appliedMilestones.energy || 0);
+        ch.maxEnergy = (ch.maxEnergy || 100) + diff * 15;
+        ch.energy = Math.min(ch.maxEnergy, (ch.energy || 100) + diff * 15);
+        ch._appliedMilestones.energy = _mbNow.energyTier;
+        changed = true;
+      }
+      if (_mbNow.staminaTier > (ch._appliedMilestones.stamina || 0)) {
+        const diff = _mbNow.staminaTier - (ch._appliedMilestones.stamina || 0);
+        ensureStaminaState(g);
+        ch.maxStamina = (ch.maxStamina || 100) + diff * 15;
+        ch.stamina = Math.min(ch.maxStamina, (ch.stamina || 100) + diff * 15);
+        ch._appliedMilestones.stamina = _mbNow.staminaTier;
+        changed = true;
+      }
       if (typeof ch.maxStamina !== 'number' || typeof ch.stamina !== 'number' || Number.isNaN(ch.stamina)) {
         ensureStaminaState(g);
         changed = true;
@@ -10046,6 +10238,8 @@ Rules:
             ? 'bg-sky-950/90 text-sky-200 border-sky-400/50'
             : tInfo.tier === 'Medium'
             ? 'bg-violet-950/90 text-violet-200 border-violet-400/50'
+            : tInfo.tier === 'Hard'
+            ? 'bg-amber-950/90 text-amber-200 border-amber-400/50'
             : 'bg-rose-950/90 text-rose-200 border-rose-400/50';
           choicesEl.innerHTML = `
             <button type="button" data-confirm-roll="1" ${state.isThinking ? 'disabled' : ''} class="w-full text-left px-4 py-3 rounded-xl bg-surface/95 hover:bg-surface border text-gray-100 shadow-lg transition-colors flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold" style="border-color:var(--accent-border);box-shadow:0 0 0 1px var(--accent-soft);">
@@ -10057,7 +10251,7 @@ Rules:
           const choices = [...narrativeChoices, ...getUtilityButtons()];
           choicesEl.innerHTML = choices.map((c, idx) => {
             const isCheck = choiceRequiresD100(c);
-            const tierInfo = isCheck ? computeCheckTier(g.character, c.attr, c.dc || 11) : null;
+            const tierInfo = isCheck ? computeCheckTier(g.character, c.attr, c.dc || 9) : null;
             const badgeHtml = isCheck
               ? (() => {
                   const badgeText = `${getStatLabel(g.worldId, c.attr, c.tag)} • ${tierInfo.tier} (${tierInfo.minRoll}+)`;
@@ -10065,6 +10259,8 @@ Rules:
                     ? 'bg-sky-500/15 text-sky-300'
                     : tierInfo.tier === 'Medium'
                     ? 'bg-violet-500/15 text-violet-300'
+                    : tierInfo.tier === 'Hard'
+                    ? 'bg-amber-500/15 text-amber-300'
                     : 'bg-rose-500/15 text-rose-300';
                   return `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 ${badgeColor}">${badgeText}</span>`;
                 })()
@@ -10158,10 +10354,44 @@ Rules:
             }).join('')
           : '<span class="text-gray-500 italic">No abilities awakened yet—level up to unlock your path.</span>';
       }
+      const extraListEl = document.getElementById('stat-extra-stats-list');
+      if (extraListEl) {
+        const { map: exMap, names: exNames } = ensureExtraStats(g);
+        const subEl = document.getElementById('stat-extra-stats-sub');
+        if (subEl) subEl.textContent = (ch.powerSystem ? ch.powerSystem.replace(/_/g, ' ') : (g.title || 'World'));
+        extraListEl.innerHTML = exNames.map(n => `
+          <div class="p-2 rounded-xl bg-surface/60 border border-white/[0.06] flex items-center justify-between gap-2">
+            <span class="text-gray-300 truncate">${escapeHtml(n)}</span>
+            <strong class="text-sky-300 text-xs shrink-0">${exMap[n] ?? 5}</strong>
+          </div>
+        `).join('');
+      }
       const ecBadgeEl = document.getElementById('stat-energy-ctrl-badge');
       if (ecBadgeEl) {
         const ec = ch.energyControl || { xp: 0, level: 1 };
         ecBadgeEl.textContent = `${schema.energy} Control Lv.${ec.level} (${ec.xp}/100)`;
+      }
+      const msBoxEl = document.getElementById('stat-milestones-box');
+      if (msBoxEl) {
+        const _m = getMilestoneBonuses(g);
+        const ecNext = Math.ceil((_m.ecLv + 0.01) / 5) * 5;
+        const stNext = Math.ceil((_m.stLv + 0.01) / 5) * 5;
+        const chNext = Math.ceil((_m.charLv + 0.01) / 5) * 5;
+        const st = ch.staminaControl || { xp: 0, level: 1 };
+        msBoxEl.innerHTML = `
+          <div class="text-[9px] font-semibold uppercase tracking-wider text-amber-300/90 mb-1">Milestones (Every 5 Levels)</div>
+          <div class="flex justify-between gap-2 text-gray-300">
+            <span>${escapeHtml(schema.energy)} Control Lv.${_m.ecLv}</span>
+            <span class="${_m.energyTier > 0 ? 'text-emerald-300 font-medium' : 'text-gray-500'}">${_m.energyTier > 0 ? `+${_m.energyDurationBonus} turn, +${_m.energyTier * 15} Max` : `Next: Lv.${ecNext} (+15 Max)`}</span>
+          </div>
+          <div class="flex justify-between gap-2 text-gray-300">
+            <span>Stamina Lv.${_m.stLv} (${st.xp}/100)</span>
+            <span class="${_m.staminaTier > 0 ? 'text-emerald-300 font-medium' : 'text-gray-500'}">${_m.staminaTier > 0 ? `Agility/Strength -${_m.staminaTier} tier, +${_m.staminaTier * 15} Max` : `Next: Lv.${stNext} (+15 Max)`}</span>
+          </div>
+          <div class="flex justify-between gap-2 text-gray-300">
+            <span>Character Lv.${_m.charLv}</span>
+            <span class="${_m.charTier > 0 ? 'text-emerald-300 font-medium' : 'text-gray-500'}">${_m.charTier > 0 ? `+${_m.charTier} Stats, +${_m.charTier * 20} HP, +${_m.charTier * 10} EN/ST` : `Next: Lv.${chNext} (+20 HP, +10 EN/ST)`}</span>
+          </div>`;
       }
       const profListEl = document.getElementById('stat-proficiency-list');
       if (profListEl) {
@@ -10730,7 +10960,7 @@ Rules:
           body.innerHTML = `<div class="space-y-2.5">${tabsBar}${eqHtml}</div>`;
           return;
         }
-        const filteredInv = inv.filter(it => activeFilter === 'all' || getInventoryCategory(it) === activeFilter);
+        const filteredInv = inv.filter(it => activeFilter === 'all' ? !it.equipped : getInventoryCategory(it) === activeFilter);
         const showSpellsList = (activeFilter === 'all' || activeFilter === 'spell') && abilities.length > 0;
 
         const invCards = filteredInv.map(item => {
