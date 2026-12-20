@@ -743,11 +743,33 @@
       scroll-padding-top: calc(5.2rem + env(safe-area-inset-top, 0px));
     }
     html, body {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
       touch-action: manipulation;
       -webkit-text-size-adjust: 100%;
       overscroll-behavior: none;
       overscroll-behavior-y: none;
+    }
+    #qw-app-shell {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: var(--qw-bottom-reserve);
+      overflow-y: auto;
+      overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      overscroll-behavior-y: contain;
+      display: flex;
+      flex-direction: column;
+      z-index: 1;
     }
     .safe-header {
       padding-top: env(safe-area-inset-top, 0px);
@@ -1023,7 +1045,7 @@
     html[data-theme] .shadow-\[0_0_8px_rgba\(245\,158\,11\,0\.8\)\] { box-shadow: 0 0 8px var(--accent) !important; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-void text-white antialiased selection:bg-purple-500/35 selection:text-amber-200 safe-bottom">
+<body class="bg-void text-white antialiased selection:bg-purple-500/35 selection:text-amber-200">
 
   <!-- MINIMALIST PULSING LOGO INTRO (2.0s) -->
   <div id="splash-intro" class="fixed inset-0 z-[100] flex items-center justify-center p-6 transition-opacity duration-500 cursor-pointer" style="background-color:var(--bg-void);">
@@ -1148,6 +1170,7 @@
     </div>
   </div>
 
+  <div id="qw-app-shell">
   <!-- Top Navigation -->
   <header class="sticky top-0 z-30 border-b border-white/[0.08] bg-void/90 backdrop-blur-xl safe-header">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-[68px] sm:h-[74px] flex items-center justify-between gap-3">
@@ -1442,6 +1465,7 @@
     </div>
       <div id="qw-netlify-spacer" aria-hidden="true"></div>
   </div>
+  </div><!-- /#qw-app-shell -->
 
   <!-- LEFT SLIDE-IN DRAWER: HOME & YOUR STORIES -->
   <div id="left-drawer-panel" class="hidden fixed inset-0 z-[55] bg-black/70 backdrop-blur-sm">
@@ -8910,6 +8934,7 @@ Rules:
       playEl.classList.toggle('hidden', view !== 'play');
       playEl.classList.toggle('flex', view === 'play');
       studioEl.classList.toggle('hidden', view !== 'studio');
+      const _sh = document.getElementById('qw-app-shell'); if (_sh) _sh.scrollTop = 0;
       window.scrollTo(0, 0);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0;
@@ -9246,7 +9271,8 @@ Rules:
           targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       } else {
-        window.scrollTo(0, 0);
+        const _sh = document.getElementById('qw-app-shell'); if (_sh) _sh.scrollTop = 0;
+      window.scrollTo(0, 0);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0;
       }
