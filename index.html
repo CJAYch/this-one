@@ -1829,6 +1829,16 @@
             <div id="stat-extra-stats-list" class="grid grid-cols-2 gap-2 text-[11px]"></div>
           </div>
 
+          <!-- Lineage / Bloodline Card -->
+          <div id="stat-lineage-card" class="p-3.5 rounded-2xl bg-void/70 border border-amber-500/25 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-300">Lineage / Bloodline</span>
+              <span id="stat-lineage-name" class="text-[11px] font-bold text-white truncate">Unspecified</span>
+            </div>
+            <div id="stat-lineage-bonuses" class="flex flex-wrap gap-1 text-[10px]"></div>
+            <div id="stat-lineage-desc" class="text-[10px] text-gray-400 leading-snug"></div>
+          </div>
+
           <!-- Abilities & Awakening Progression -->
           <div class="p-3.5 rounded-2xl bg-void/70 border border-purple-500/25 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
@@ -7323,6 +7333,14 @@ ${openingText}`;
       return isNew;
     }
 
+    function isPassiveSearchOrSocialAction(rawLabel) {
+      const low = String(rawLabel || '').toLowerCase().trim();
+      if (!low) return false;
+      const isSearchOrSocial = /\b(search|look for|browse|read|study|skim|inspect|examine|investigate|check|flip through|peruse|ask|talk|speak|tell|say|whisper|greet|thank|listen|observe|watch|notice|buy|sell|shop|trade|walk|follow|open|close|sit|wait)\b/.test(low);
+      const hasActiveCastOrStunt = /\b(cast|perform|unleash|launch|fire|hurl|activate|channel|mold|form.{0,10}seal|weave.{0,10}seal|attack|strike|fight|slash|punch|kick|stab|jump|leap|vault|climb|sprint|dash|dodge|evade|flip|backflip|smash|break|lift|grapple|tackle|throw|parry|block|counter)\b/.test(low);
+      return isSearchOrSocial && !hasActiveCastOrStunt;
+    }
+
     function estimateActionResourceCost(rawLabel, g, explicitCheck = null) {
       const label = String(rawLabel || '').trim();
       const low = label.toLowerCase();
@@ -7332,6 +7350,10 @@ ${openingText}`;
       if (/\b(rest|sleep|nap|catch (?:my|your) breath|recover|meditate|sit down|take a break|eat|drink|relax|wait quietly)\b/.test(low) &&
           !/\b(attack|strike|jump|sprint|cast|dodge|fight|block|parry)\b/.test(low)) {
         return { stamina: 0, energy: 0, restStamina: 20, restEnergy: 15 };
+      }
+      // Pure search/read/observe/social actions (e.g. "search the library for scrolls") cost 0 Stamina & 0 Energy!
+      if (isPassiveSearchOrSocialAction(low)) {
+        return { stamina: 0, energy: 0, restStamina: 0, restEnergy: 0 };
       }
       // Pure social/observation/shopping/checking actions cost 0
       const hasPhysicalVerb = /\b(jump|leap|vault|climb|sprint|run|dash|dodge|evade|roll|flip|backflip|swim|lift|push|pull|smash|break|kick|punch|strike|slash|swing|lunge|charge|tackle|grapple|slam|block|parry|throw|sweep|trip|heavy|big attack|full power|all out|rush|burst|escape|scale)\b/.test(low);
@@ -7506,6 +7528,7 @@ ${openingText}`;
       const schema = getStatSchema(g?.worldId);
       const enName = String(schema?.energy || 'Energy').trim();
       const lower = String(actionText || '').toLowerCase();
+      if (isPassiveSearchOrSocialAction(lower)) return null;
       const enLow = enName.toLowerCase();
       const hitsEnergy = (enLow && enLow.length >= 2 && lower.includes(enLow)) ||
         /\b(chakra|jutsu|ninjutsu|genjutsu|senjutsu|taijutsu|hand seal|hand seals|hand sign|hand signs|weave seal|form.{0,8}seal|mold.{0,8}chakra|mana|spell|magic|arcane|incantation|nen|aura|ki|chi|spirit energy|cursed energy|haki|quirk|alchemy|transmut|bending|breath(?:ing)?|reishi|reiatsu|grimoire|stamina control|energy control|focus energy|focus chakra|channel)\b/.test(lower);
@@ -7653,7 +7676,7 @@ ${openingText}`;
       }
     }
 
-    function computeCheckTier(char, attrKey, baseChallenge = 9) {
+    function computeCheckTier(char, attrKey, baseChallenge = 9, contextLabel = '') {
       const stat = (char.attrs && char.attrs[attrKey]) || 6;
       const levelBonus = ((char.level || 1) - 1) * 2;
       const skillScore = stat + levelBonus;
@@ -7669,6 +7692,18 @@ ${openingText}`;
       const ecTier = Math.floor(((char && char.energyControl && char.energyControl.level) || 1) / 5);
       if ((attrKey === 'lore' || attrKey === 'might') && stTier > 0) idx = Math.max(0, idx - stTier);
       if (attrKey === 'cunning' && ecTier > 0) idx = Math.max(0, idx - ecTier);
+      // First-time / unmastered jutsu, spell, or technique should be at least Medium (40+) — or Hard (60+) for tougher ones!
+      const ctxLow = String(contextLabel || '').toLowerCase();
+      if (ctxLow && /\b(jutsu|ninjutsu|genjutsu|clone|rasengan|chidori|spell|magic|fireball|lightning|technique|domain|bankai|breathing|bending|ki blast|kamehameha|alchemy|summon|necromanc|curse|hex)\b/.test(ctxLow)) {
+        const smMap = (char && char.skillMastery) || {};
+        const abMatch = (char && Array.isArray(char.abilities) ? char.abilities : []).find(a => a && ctxLow.includes(String(a).toLowerCase()));
+        const sm = abMatch ? smMap[abMatch] : null;
+        const isFirstTime = !abMatch || !sm || ((sm.level || 1) <= 1 && (sm.xp || 0) === 0);
+        if (isFirstTime) {
+          const minIdx = baseChallenge >= 10 ? 2 : 1; // Medium (40+) for basic, Hard (60+) for harder jutsu
+          if (idx < minIdx) idx = minIdx;
+        }
+      }
       return tiers[idx];
     }
 
@@ -7676,8 +7711,9 @@ ${openingText}`;
       const lbl = String(label || '').toLowerCase().trim();
       if (!lbl || lbl.startsWith('[')) return null;
 
-      // Trivial solo practice / drills / motions -> NO roll
-      if (/\b(practice|practicing|rehearse|rehearsing|drill|drilling|warm up|shadowbox|stretch|dry fire|test the grip|test the balance)\b/.test(lbl) && !/\b(against|sparring|spar with|duel|dodge|enemy|opponent|mid-?air|backflip)\b/.test(lbl)) {
+      // Trivial solo warmups / stretches -> NO roll (EXCEPT jutsu/spells/techniques, which DO require a roll!)
+      const mentionsSkillOrJutsu = /\b(jutsu|ninjutsu|genjutsu|clone|rasengan|chidori|spell|magic|fireball|lightning|technique|seal|domain|bankai|breathing|form|bending|ki blast|kamehameha|alchemy|transmut|summon|necromanc|curse|hex)\b/.test(lbl);
+      if (!mentionsSkillOrJutsu && /\b(warm up|shadowbox|stretch|dry fire|test the grip|test the balance)\b/.test(lbl) && !/\b(against|sparring|spar with|duel|dodge|enemy|opponent|mid-?air|backflip)\b/.test(lbl)) {
         return null;
       }
 
@@ -7707,6 +7743,10 @@ ${openingText}`;
       if (/\b(sweep(?:ing)?\b.{0,20}\bleg|leg sweep|low sweep|trip\b|ankle|sweep\b.{0,12}\bfeet|sneak|hide|steal|pickpocket|slip|dodge|evade|sidestep|duck|stealth|dex|dexterity|agility|acrobatic|backflip|flip|somersault|leap|vault|escape|climb|balance|dash|sprint|disarm|throw (?:a |my |your |the )?(?:dagger|knife|kunai|shuriken|stone|coin|spear|weapon)|aim|shoot|snipe|feint|kick|slash|stab|parry|taijutsu|quick strike)\b/.test(lbl)) {
         return { attr: 'lore', tag: 'Agility', dc: Math.max(6, 8 + dcBump) };
       }
+      // 3b. Search / Read / Investigate / Browse -> Intelligence ('cunning'), 0 Energy/Stamina cost
+      if (/\b(search|look for|browse|inspect|examine|investigate|study|read|decipher|find clues|track|spot)\b/.test(lbl) && !mentionsSkillOrJutsu) {
+        return { attr: 'cunning', tag: 'Intelligence', dc: Math.max(6, 8 + dcBump) };
+      }
       // 4. Magic / Energy / Jutsu / Spells / Mental Techniques / Pick Lock -> Intelligence ('cunning')
       if (/\b(jutsu|ninjutsu|genjutsu|clone|rasengan|chidori|chakra|spell|magic|arcane|fireball|lightning bolt|ice spike|incantation|grimoire|breathing|water form|flame form|thunder form|quirk|nen|haki|cursed technique|domain|shikigami|bankai|zanpakuto|ki blast|kamehameha|firebend|waterbend|earthbend|airbend|bend |hextech|omnitrix|transform|summon|enchant|ritual|cast |pick lock|hack|decode|analyze|investigate|craft)\b/.test(lbl)) {
         return { attr: 'cunning', tag: 'Intelligence', dc: Math.max(7, 9 + dcBump) };
@@ -7720,8 +7760,8 @@ ${openingText}`;
 
     function choiceRequiresD100(choice) {
       if (!choice || choice.isCommand || choice.tag === 'Safe') return false;
-      if (choice.attr && (choice.attr === 'might' || choice.attr === 'cunning' || choice.attr === 'lore')) {
-        if (choice.tag === 'Technique' || choice.attr === 'might' || choice.attr === 'cunning') return true;
+      if (choice.attr && (choice.attr === 'might' || choice.attr === 'cunning' || choice.attr === 'lore' || choice.attr === 'charm')) {
+        return true;
       }
       const inferred = inferChoiceCheck(choice.label);
       if (inferred) {
@@ -7738,7 +7778,7 @@ ${openingText}`;
     }
 
     function rollD100Check(char, attrKey, label, baseChallenge = 11) {
-      const { tier, minRoll } = computeCheckTier(char, attrKey, baseChallenge);
+      const { tier, minRoll } = computeCheckTier(char, attrKey, baseChallenge, label);
       let roll = Math.floor(Math.random() * 100) + 1;
       // Karmic Dice (Questner-style): prevent back-to-back harsh low rolls
       const karmicOn = localStorage.getItem('questweaver_karmic_v1') !== '0';
@@ -8306,7 +8346,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const actual = g.character.hp - before;
         if (actual !== 0) changes.push(`${actual > 0 ? '+' : ''}${actual} HP`);
       }
-      if (meta.energyDelta && g.character) {
+      if (meta.energyDelta && g.character && !(meta.energyDelta < 0 && isPassiveSearchOrSocialAction(g._lastPlayerActionText || ''))) {
         const scMeta = getStatSchema(g.worldId);
         const before = Number(g.character.energy || 0);
         const maxEn = Number(g.character.maxEnergy || 100);
@@ -8314,7 +8354,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const actual = g.character.energy - before;
         if (actual !== 0) changes.push(`${actual > 0 ? '+' : ''}${actual} ${scMeta.enShort}`);
       }
-      if (meta.staminaDelta && g.character) {
+      if (meta.staminaDelta && g.character && !(meta.staminaDelta < 0 && isPassiveSearchOrSocialAction(g._lastPlayerActionText || ''))) {
         const stInfo = ensureStaminaState(g);
         const before = stInfo.stamina;
         g.character.stamina = Math.max(0, Math.min(stInfo.maxStamina, before + meta.staminaDelta));
@@ -8562,6 +8602,10 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       }
       const { rawLine, cleanBody: preMetaBody, parsedChoices, parsedUtils } = parseButtonsFromAIText(aiText);
       const { cleanText: cleanBody, meta } = parseAndStripAIMetaTags(preMetaBody);
+      g._lastPlayerActionText = '';
+      for (let _li = g.log.length - 1; _li >= 0; _li--) {
+        if (g.log[_li] && g.log[_li].type === 'player' && !g.log[_li].pendingRollNotice) { g._lastPlayerActionText = g.log[_li].text || ''; break; }
+      }
       const metaChanges = applyAIMetaTags(g, meta);
       // Fair automatic Stamina & Energy/Mana/Chakra/Ki deduction (only if AI didn't already emit a tag)
       let _actTxt = '';
@@ -9322,7 +9366,7 @@ Rules:
       if (!skipRollConfirm) {
         const inferred = inferChoiceCheck(text);
         if (inferred) {
-          const tierInfo = computeCheckTier(g.character, inferred.attr, inferred.dc || 9);
+          const tierInfo = computeCheckTier(g.character, inferred.attr, inferred.dc || 9, text);
           const statName = getStatLabel(g.worldId, inferred.attr, inferred.tag);
           g.log.push({ type: 'player', text, pendingRollNotice: true });
           g.log.push({
@@ -10445,7 +10489,7 @@ Rules:
           const choices = [...narrativeChoices, ...getUtilityButtons()];
           choicesEl.innerHTML = choices.map((c, idx) => {
             const isCheck = choiceRequiresD100(c);
-            const tierInfo = isCheck ? computeCheckTier(g.character, c.attr, c.dc || 9) : null;
+            const tierInfo = isCheck ? computeCheckTier(g.character, c.attr, c.dc || 9, c.label) : null;
             const badgeHtml = isCheck
               ? (() => {
                   const badgeText = `${getStatLabel(g.worldId, c.attr, c.tag)} • ${tierInfo.tier} (${tierInfo.minRoll}+)`;
@@ -10529,6 +10573,26 @@ Rules:
       const sp = ch.skillPoints || 0;
       const spEl = document.getElementById('stat-skill-points');
       if (spEl) spEl.textContent = `${sp} Pt${sp === 1 ? '' : 's'}`;
+      const linCard = document.getElementById('stat-lineage-card');
+      if (linCard) {
+        const linName = String(ch.lineage || '').trim();
+        const linTrait = linName ? getLineageTrait(linName) : null;
+        const linNameEl = document.getElementById('stat-lineage-name');
+        const linBonusEl = document.getElementById('stat-lineage-bonuses');
+        const linDescEl = document.getElementById('stat-lineage-desc');
+        if (linNameEl) linNameEl.textContent = linName || 'Unspecified';
+        if (linBonusEl) {
+          const bTxt = linTrait ? formatTraitBonusText(linTrait, schema) : '';
+          linBonusEl.innerHTML = bTxt
+            ? bTxt.split(',').map(p => `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-500/30 font-semibold">${escapeHtml(p.trim())}</span>`).join('')
+            : '<span class="text-gray-500 italic">No stat bonus recorded.</span>';
+        }
+        if (linDescEl) {
+          linDescEl.textContent = (linTrait && linTrait.desc)
+            ? linTrait.desc
+            : (linName ? `Your ${linName} heritage shapes how NPCs react to you and the techniques you excel at.` : 'Choose or develop a lineage during character creation.');
+        }
+      }
       const abEl = document.getElementById('stat-abilities-list');
       if (abEl) {
         const abList = ch.abilities && ch.abilities.length ? ch.abilities : [];
@@ -11288,7 +11352,29 @@ Rules:
         const sections = [];
         if (chars.length) sections.push(`<div class="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-1.5">People (${chars.length})</div><div class="space-y-2.5">${chars.map(x => renderCodexCard(x.c, x.idx)).join('')}</div>`);
         if (places.length) sections.push(`<div class="text-[10px] font-semibold uppercase tracking-wider text-sky-300/90 mt-4 mb-1.5">Places (${places.length})</div><div class="space-y-2.5">${places.map(x => renderCodexCard(x.c, x.idx)).join('')}</div>`);
-        if (abilities.length) sections.push(`<div class="text-[10px] font-semibold uppercase tracking-wider text-violet-300/90 mt-4 mb-1.5">Abilities (${abilities.length})</div><div class="space-y-2.5">${abilities.map(x => renderCodexCard(x.c, x.idx)).join('')}</div>`);
+        // Sync player's real owned abilities (e.g. Clone Jutsu) into Codex -> Abilities so they always show up
+        const deletedSet = new Set(Array.isArray(g._deletedCodexNames) ? g._deletedCodexNames.map(s => String(s).toLowerCase()) : []);
+        const existingAbSet = new Set(abilities.map(x => String(x.c.name || '').toLowerCase()));
+        const syncedAbCards = ((g.character && Array.isArray(g.character.abilities)) ? g.character.abilities : [])
+          .filter(a => a && !isNonEntityRollOrMetaTerm(a) && !isBareNatureStyle(a) && !existingAbSet.has(String(a).toLowerCase()) && !deletedSet.has(String(a).toLowerCase()))
+          .map(abName => {
+            const det = getAbilityDetails(abName, g);
+            const costBadge = det.energyCost > 0
+              ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-sky-950/90 text-sky-300 border border-sky-500/30">${det.energyCost} ${escapeHtml(det.enLabel)}</span>`
+              : (det.staminaCost > 0 ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-lime-950/90 text-lime-300 border border-lime-500/30">${det.staminaCost} STA</span>` : `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-white/[0.06] text-gray-300">Passive</span>`);
+            return `<div class="p-3 rounded-xl bg-void border border-violet-500/25 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-white min-w-0 truncate">${escapeHtml(abName)}</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${costBadge}
+                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-full border text-violet-300 bg-violet-500/15 border-violet-500/30">Ability</span>
+                </div>
+              </div>
+              <p class="text-[11px] text-gray-300 leading-relaxed">${escapeHtml(det.desc)}</p>
+            </div>`;
+          });
+        const totalAbCount = abilities.length + syncedAbCards.length;
+        if (totalAbCount > 0) sections.push(`<div class="text-[10px] font-semibold uppercase tracking-wider text-violet-300/90 mt-4 mb-1.5">Abilities (${totalAbCount})</div><div class="space-y-2.5">${abilities.map(x => renderCodexCard(x.c, x.idx)).join('')}${syncedAbCards.join('')}</div>`);
         if (items.length) sections.push(`<div class="text-[10px] font-semibold uppercase tracking-wider text-amber-300/90 mt-4 mb-1.5">Special Items (${items.length})</div><div class="space-y-2.5">${items.map(x => renderCodexCard(x.c, x.idx)).join('')}</div>`);
         body.innerHTML = sections.join('') || '<p class="text-xs text-gray-500">No Codex entries yet.</p>';
       }
