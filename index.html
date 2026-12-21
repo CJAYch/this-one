@@ -7389,6 +7389,46 @@ ${openingText}`;
       return false;
     }
 
+    function extractChoiceGoldPrice(rawLabel, g = null) {
+      const label = String(rawLabel || '').trim();
+      const low = label.toLowerCase();
+      if (!label) return { price: 0, displayLabel: label };
+      // Skip selling/earning/asking choices
+      if (/\b(sell|sold|trade away|pawn|ask (?:about )?(?:the )?(?:price|cost|how much)|decline|refuse|leave|walk away)\b/i.test(low)) {
+        return { price: 0, displayLabel: label };
+      }
+      // 1. Explicit price directly inside the button label (e.g. "Order Miso Soup (-8 Gold)", "Miso soup 8g")
+      const inlineMatch = label.match(/\s*\(\s*-?\s*(\d{1,4})\s*(?:gold|g|coins?|ryo)\s*\)/i) ||
+                          label.match(/\s*[-–—]?\s*-(\d{1,4})\s*(?:gold|g|coins?|ryo)\b/i) ||
+                          label.match(/\bfor\s+(\d{1,4})\s*(?:gold|g|coins?|ryo)\b/i);
+      if (inlineMatch) {
+        const p = Math.max(0, parseInt(inlineMatch[1], 10));
+        if (p > 0) {
+          const cleaned = label.replace(inlineMatch[0], '').replace(/\s{2,}/g, ' ').replace(/\s+[,.;:-]+$/, '').trim();
+          return { price: p, displayLabel: cleaned || label };
+        }
+      }
+      // 2. No inline price — look up matching item price in the most recent AI scene narration if this looks like buying/ordering
+      const looksLikePurchase = /\b(buy|order|purchase|pay(?: for| off)?|rent|hire|get a|grab a|have a|miso|ramen|soup|noodles?|bento|dango|tea|sake|beer|meal|snack|kunai|shuriken|scroll|potion|room|inn)\b/i.test(low);
+      if (looksLikePurchase && g && Array.isArray(g.log)) {
+        const lastScene = [...g.log].reverse().find(x => x && x.type === 'scene' && x.location !== 'GM Note (Out of Character)');
+        const sceneText = lastScene ? String(lastScene.text || '') : '';
+        if (sceneText) {
+          const stop = new Set(['buy','order','purchase','pay','for','off','the','a','an','some','get','grab','have','bowl','cup','of','my','to','at','with','and']);
+          const words = low.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !stop.has(w));
+          for (const w of words) {
+            const re = new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b[^.\n]{0,36}?(\\d{1,4})\\s*(?:gold|g|coins?|ryo)\\b`, 'i');
+            const m = sceneText.match(re);
+            if (m) {
+              const p = Math.max(0, parseInt(m[1], 10));
+              if (p > 0) return { price: p, displayLabel: label };
+            }
+          }
+        }
+      }
+      return { price: 0, displayLabel: label };
+    }
+
     function estimateActionResourceCost(rawLabel, g, explicitCheck = null) {
       const label = String(rawLabel || '').trim();
       const low = label.toLowerCase();
@@ -8324,6 +8364,7 @@ REQUIRED END FORMAT:
 End normal responses on ONE single line with 3 concise, concrete actions (2–8 words) that PUSH THE SCENE FORWARD:
 [BUTTONS: Action 1 | Action 2 | Action 3]
 - FORBIDDEN: Passive filler like "Wait for her to make the next move", "Watch and see what happens", or "Wait quietly". Always offer active, forward-moving choices or direct spoken dialogue.
+- PRICES ON BUYING CHOICES: Whenever a [BUTTONS:] choice buys, orders, rents, or pays for food/items/services, include the exact price right in that choice (e.g., "Order Miso Soup (-8 Gold)", "Buy Kunai Set (-15 Gold)", "Rent an Inn Room (-15 Gold)").
 - NO REPEATED OR STALLED CHOICES (CRITICAL): NEVER repeat, rephrase, or echo any action/promise the player already made in the last 3 turns (e.g. if they already said they will pay someone back, DO NOT suggest "Promise to pay him back soon"). Every button must push the scene FORWARD to a new step, topic, or location.
 - Recent Player Actions (DO NOT repeat or rephrase these in [BUTTONS]): ${(g.log || []).filter(e => e && e.type === 'player' && !e.pendingRollNotice).slice(-4).map(e => `"${String(e.text || '').replace(/\s+/g, ' ').trim().slice(0, 60)}"`).join(' | ') || 'None yet'}`;
     }
@@ -8663,6 +8704,13 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         let _rawGold = meta.goldDelta;
         if (_rawGold > 0 && _justCompletedQuest && typeof scaleQuestPayoutForDifficulty === 'function') {
           _rawGold = scaleQuestPayoutForDifficulty(_rawGold, meta.completeQuests[0]?.difficulty || 'Medium');
+        }
+        // If the tapped choice button itself carried an explicit price like "(-8 Gold)", keep the confirmation screen locked to it
+        if (_rawGold < 0 && typeof extractChoiceGoldPrice === 'function') {
+          const _btnP = extractChoiceGoldPrice(lastActionRaw, null);
+          if (_btnP && _btnP.price > 0 && /\(\s*-?\s*\d+\s*(?:gold|g|coins?|ryo)\s*\)/i.test(lastActionRaw)) {
+            _rawGold = -_btnP.price;
+          }
         }
         const adjDelta = sanitizeGoldDeltaForContext(_rawGold, lastActionStr, clean);
         const isBuyCtx = adjDelta < 0 && /\b(buy|purchase|pay|paid|settle|repay|tab|debt|spend|order|rent|hire|bribe|ticket|meal|ramen|drink|food|room|shop|merchant|vendor|store|cost|charge)\b/.test(`${lastActionStr} ${clean.toLowerCase()}`);
@@ -9046,19 +9094,25 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const isLodging = /\b(inn|room|bed|night’s stay|night's stay|lodging|motel|hostel)\b/.test(combined);
         const isCommonGear = /\b(kunai|shuriken|senbon|wire|pouch|cloak|sandals?|boots?|vest|gloves?|wooden sword|basic dagger|iron knife|canteen|backpack)\b/.test(combined);
         const isMultiOrder = /\b(dozen|pack of|bulk|for everyone|for all|rounds?)\b/.test(combined);
+        // If the vendor or choice explicitly quoted this exact reasonable price, keep it EXACTLY in sync!
+        const _explicitQuoteRe = new RegExp(`\\b${abs}\\s*(?:gold|g|coins?|ryo)\\b`, 'i');
+        const _isExplicitlyQuoted = _explicitQuoteRe.test(combined);
         if (isFoodOrDrink && !isHighValueGear) {
-          const cap = isLuxuryFood ? 65 : isHeartyFood ? 22 : isSnackOrDrink ? 4 : 10;
-          const floor = isLuxuryFood ? 25 : isHeartyFood ? 10 : isSnackOrDrink ? 1 : 4;
-          if (abs > cap) delta = -Math.max(floor, Math.min(cap, Math.round(abs * 0.25) || floor));
+          const softCap = isLuxuryFood ? 65 : isHeartyFood ? 25 : isSnackOrDrink ? 10 : 12;
+          const quoteMax = isLuxuryFood ? 100 : isHeartyFood ? 40 : 25;
+          if (abs > (_isExplicitlyQuoted ? quoteMax : softCap)) delta = -softCap;
         } else if (isSmallSupply && !isHighValueGear) {
-          const cap = isMultiOrder ? 20 : 10;
-          if (abs > cap) delta = -Math.max(3, Math.min(cap, Math.round(abs * 0.25) || 5));
+          const softCap = isMultiOrder ? 25 : 12;
+          const quoteMax = isMultiOrder ? 45 : 30;
+          if (abs > (_isExplicitlyQuoted ? quoteMax : softCap)) delta = -softCap;
         } else if (isLodging && !isHighValueGear) {
-          const cap = 25;
-          if (abs > cap) delta = -Math.max(10, Math.min(cap, Math.round(abs * 0.45) || 15));
+          const softCap = 25;
+          const quoteMax = 45;
+          if (abs > (_isExplicitlyQuoted ? quoteMax : softCap)) delta = -softCap;
         } else if (isCommonGear && !isHighValueGear) {
-          const cap = isMultiOrder ? 55 : 35;
-          if (abs > cap) delta = -Math.max(12, Math.min(cap, Math.round(abs * 0.5) || 20));
+          const softCap = isMultiOrder ? 55 : 35;
+          const quoteMax = isMultiOrder ? 90 : 60;
+          if (abs > (_isExplicitlyQuoted ? quoteMax : softCap)) delta = -softCap;
         }
       }
       return delta;
@@ -11660,6 +11714,82 @@ ${charListText}`;
       btn.classList.toggle('translate-y-0', show);
     }
 
+    (function initKeyboardViewportSync() {
+      const bind = () => {
+        const shell = document.getElementById('qw-app-shell');
+        if (!shell || shell._kbBound) return;
+        shell._kbBound = true;
+        const scrollBtn = document.getElementById('btn-scroll-bottom');
+        const spacer = document.getElementById('qw-netlify-spacer');
+        let lastKbOpen = false;
+
+        const isEditable = (el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT');
+
+        const revealFocusedInput = () => {
+          const active = document.activeElement;
+          if (!isEditable(active) || !shell.contains(active)) return;
+          if (active.id === 'custom-action-input') {
+            shell.scrollTop = shell.scrollHeight;
+          } else {
+            try { active.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (_) {}
+          }
+        };
+
+        const syncViewport = () => {
+          const vv = window.visualViewport;
+          if (!vv) return;
+          const kbHeight = Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
+          const kbOpen = kbHeight > 80 || (isEditable(document.activeElement) && vv.height < window.innerHeight * 0.85);
+          if (kbOpen) {
+            shell.style.top = `${Math.max(0, Math.round(vv.offsetTop))}px`;
+            shell.style.height = `${Math.round(vv.height)}px`;
+            shell.style.bottom = 'auto';
+            if (spacer) spacer.style.display = 'none';
+            if (scrollBtn) scrollBtn.style.bottom = `${Math.max(84, kbHeight + 84)}px`;
+            if (!lastKbOpen) {
+              requestAnimationFrame(() => {
+                revealFocusedInput();
+                setTimeout(revealFocusedInput, 120);
+                setTimeout(revealFocusedInput, 280);
+              });
+            } else {
+              revealFocusedInput();
+            }
+          } else {
+            shell.style.top = '';
+            shell.style.height = '';
+            shell.style.bottom = '';
+            if (spacer) spacer.style.display = '';
+            if (scrollBtn) scrollBtn.style.bottom = 'calc(5.25rem + env(safe-area-inset-bottom, 0px))';
+          }
+          lastKbOpen = kbOpen;
+          if (typeof updateScrollBottomBtn === 'function') requestAnimationFrame(updateScrollBottomBtn);
+        };
+
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', syncViewport);
+          window.visualViewport.addEventListener('scroll', syncViewport);
+        }
+        window.addEventListener('resize', syncViewport);
+        document.addEventListener('focusin', (e) => {
+          if (!isEditable(e.target)) return;
+          setTimeout(syncViewport, 80);
+          setTimeout(revealFocusedInput, 260);
+        });
+        document.addEventListener('focusout', () => {
+          setTimeout(syncViewport, 120);
+        });
+        const actionTa = document.getElementById('custom-action-input');
+        if (actionTa) {
+          actionTa.addEventListener('input', () => {
+            if (lastKbOpen) shell.scrollTop = shell.scrollHeight;
+          });
+        }
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+      else bind();
+    })();
+
     (function initScrollBottomBtn() {
       const bind = () => {
         const btn = document.getElementById('btn-scroll-bottom');
@@ -11904,13 +12034,15 @@ ${charListText}`;
               : /^haki$/i.test(_enKey) ? 'HAKI'
               : /^breath/i.test(_enKey) ? 'BR'
               : _enKey.slice(0, 3).toUpperCase();
+            const _gpInfo = c.isCommand ? { price: 0, displayLabel: c.label } : (typeof extractChoiceGoldPrice === 'function' ? extractChoiceGoldPrice(c.label, g) : { price: 0, displayLabel: c.label });
             const costPills = [
+              _gpInfo.price > 0 ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 bg-amber-950/90 text-amber-300 border border-amber-500/30">-${_gpInfo.price} Gold</span>` : '',
               costInfo.stamina > 0 ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 bg-lime-950/90 text-lime-300 border border-lime-500/30">-${costInfo.stamina} STA</span>` : '',
               costInfo.energy > 0 ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 bg-sky-950/90 text-sky-300 border border-sky-500/30">-${costInfo.energy} ${escapeHtml(_enAbbr)}</span>` : ''
             ].filter(Boolean).join('');
             return `
             <button data-choice-idx="${idx}" ${state.isThinking ? 'disabled' : ''} class="text-left px-4 py-3 min-h-[48px] rounded-xl qw-choice-btn disabled:opacity-45 disabled:pointer-events-none flex flex-wrap items-center justify-between gap-2 group text-sm">
-              <span class="text-[13px] sm:text-sm text-gray-100 group-hover:text-white leading-snug font-medium">${escapeHtml(c.label)}</span>
+              <span class="text-[13px] sm:text-sm text-gray-100 group-hover:text-white leading-snug font-medium">${escapeHtml(_gpInfo.displayLabel || c.label)}</span>
               <span class="flex items-center gap-1.5 shrink-0">${costPills}${badgeHtml}</span>
             </button>`;
           }).join('');
