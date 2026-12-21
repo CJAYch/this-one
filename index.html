@@ -7386,7 +7386,7 @@ ${openingText}`;
       if (!low || low.length < 2) return { stamina: 0, energy: 0, restStamina: 0, restEnergy: 0 };
 
       // Rest / ask to take a break / catch breath / eat / meditate recovers resources instead of costing them
-      if (/\b(rest|sleep|nap|catch (?:my|your) breath|recover|meditate|sit down|take a break|ask.{0,12}break|request.{0,12}break|for a break|quick break|short break|eat|drink|relax|wait quietly|cool down)\b/.test(low) &&
+      if (/\b(rest(?:ing|s)?|sleep(?:ing)?|nap(?:ping)?|catch(?:ing)? (?:my|your) breath|breather|recover(?:ing)?|meditat(?:e|ing)|sit(?:ting)? down|lie down|lay down|(?:take|taking|have|having|grab|grabbing|need|needs|ask.{0,12}|request.{0,12})\s+(?:a\s+)?(?:(?:quick|short|little|small|brief|long|lunch|water|tea|coffee|rest)\s+)?break|for a break|(?:quick|short|little|brief|lunch|water|tea|coffee|rest) break|on a break|eat(?:ing)?|drink(?:ing)?|relax(?:ing)?|wait quietly|cool down|unwind)\b/.test(low) &&
           !/\b(attack|strike|jump|sprint|cast|dodge|fight|block|parry)\b/.test(low)) {
         return { stamina: 0, energy: 0, restStamina: 20, restEnergy: 15 };
       }
@@ -7782,6 +7782,8 @@ ${openingText}`;
         /\bkill(?:ing|ed)? it\b|\bdead (?:serious|tired|wrong|end|silent)\b|\bdrop dead\b|\bdying to\b/g,
         /\bhit (?:the hay|the road|the sack|the books|it off|me up)\b/g,
         /\bbreak (?:a leg|the ice|it down|even|news|silence)\b/g,
+        /\b(?:take|taking|took|have|having|had|get|getting|need|needs|needed|want|wanted|grab|grabbing|ask(?:ed|ing)?\s+for|request(?:ed|ing)?\s+for?)\s+(?:a\s+)?(?:(?:quick|short|little|small|brief|long|lunch|water|tea|coffee|rest|well-earned)\s+)?break\b/g,
+        /\b(?:quick|short|little|brief|lunch|water|tea|coffee|rest)\s+break\b|\bon a break\b/g,
         /\bstrike (?:up a conversation|a deal|a pose|a balance)\b/g,
         /\bfire away\b|\bunder fire\b/g,
         /\bthrow (?:a party|up|shade|in the towel)\b/g,
@@ -7816,6 +7818,12 @@ ${openingText}`;
       const hasExplicitSkill = /\b(jutsu|ninjutsu|genjutsu|clone|rasengan|chidori|spell|magic|fireball|lightning|technique|domain|bankai|breathing|bending|ki blast|kamehameha|alchemy|summon|necromanc|curse|hex)\b/.test(lbl);
       const hasExplicitRisk = /\b(persuade|convince|bluff|lie to|deceive|intimidat|threaten|bribe|seduce|bargain|negotiate|gamble|bet|wager|sneak|steal|pickpocket|pick lock|attack|strike|fight|slash|stab|punch|kick|dodge|parry|block|throw|shoot at|shoot to|shoot him|shoot her|shoot them|shoot the|shoot an?|fire at|fire an?)\b/.test(lbl);
       if ((rawLbl.endsWith('?') || /^(?:shoot|damn|dang|crap|whoa|wow|oh|aw|hey|yo|wait|ugh|huh|nah|yeah|yup|nope)[,!?\s]/i.test(rawLbl)) && !hasExplicitSkill && !hasExplicitRisk) {
+        return null;
+      }
+
+      // Taking a break / resting / catching breath / relaxing / eating -> NO roll (restores Stamina & Energy!)
+      if (/\b(rest(?:ing|s)?|sleep(?:ing)?|nap(?:ping)?|catch(?:ing)? (?:my|your) breath|breather|meditat(?:e|ing)|relax(?:ing)?|cool down|unwind|lie down|lay down|(?:take|taking|have|having|grab|grabbing|need|ask.{0,12}|request.{0,12})\s+(?:a\s+)?(?:(?:quick|short|little|small|brief|long|lunch|water|tea|coffee|rest)\s+)?break|for a break|(?:quick|short|little|brief|lunch|water|tea|coffee|rest) break|on a break)\b/.test(rawLbl) &&
+          !/\b(attack|strike|cast|jutsu|spell|sneak|steal|pickpocket|persuade|convince|bluff|intimidat|dodge|fight|smash)\b/.test(lbl)) {
         return null;
       }
 
@@ -8542,9 +8550,10 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       return cleaned;
     }
 
-    function applyAIMetaTags(g, meta) {
+    function applyAIMetaTags(g, meta, aiText = '') {
       const changes = [];
       if (!g || !meta) return changes;
+      const clean = String(aiText || '');
 
       if (meta.playerName && isCharacterUnnamed(g)) {
         const updated = applyDetectedPlayerName(g, meta.playerName, true);
@@ -9189,7 +9198,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       for (let _li = g.log.length - 1; _li >= 0; _li--) {
         if (g.log[_li] && g.log[_li].type === 'player' && !g.log[_li].pendingRollNotice) { g._lastPlayerActionText = g.log[_li].text || ''; break; }
       }
-      const metaChanges = applyAIMetaTags(g, meta);
+      const metaChanges = applyAIMetaTags(g, meta, cleanBody);
       // Fair automatic Stamina & Energy/Mana/Chakra/Ki deduction (only if AI didn't already emit a tag)
       let _actTxt = '';
       for (let i = g.log.length - 1; i >= 0; i--) {
@@ -9943,7 +9952,7 @@ Rules:
               if (!aiText) throw new Error('Empty AI reply');
               const { rawLine, cleanBody: preMetaBody, parsedChoices, parsedUtils } = parseButtonsFromAIText(aiText);
               const { cleanText: cleanBody, meta } = parseAndStripAIMetaTags(preMetaBody);
-              const metaChanges = applyAIMetaTags(g, meta);
+              const metaChanges = applyAIMetaTags(g, meta, cleanBody);
               if (parsedChoices.length) g.aiChoices = filterRepeatedChoices(parsedChoices, g);
               if (parsedUtils.length) g.aiUtilityButtons = parsedUtils;
               oldEntry.text = cleanBody;
