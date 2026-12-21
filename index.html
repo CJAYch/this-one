@@ -8045,12 +8045,13 @@ CONTINUITY, MEMORY & NPC POSITIONS (CRITICAL):
 - NEVER teleport NPCs or confuse locations/characters. If an NPC sent the player to deliver something to another location, that NPC stays where they sent you from unless they actually traveled in-story.
 - Whenever an NPC moves to a new place or is met somewhere specific, add [NPC_LOC: NPC Name = Location Name] on a trailing line.
 - Whenever a relationship/attitude shifts, add [RELATION: NPC Name = Attitude | Short reason] (Attitude: Hostile/Wary/Neutral/Friendly/Ally/Rival/Trusted/Crush/Romantic Interest/Dating/Partner/Soulmate).
+- NEW CHARACTER BIOS (CRITICAL — CANON & CUSTOM): Whenever ANY new character is introduced, named, generated, or met—including original NPCs created in custom stories—ALWAYS emit [CODEX: Exact Name | person | Concise 1-sentence bio covering who they are, their role/job, personality, and where they are from] on that exact same turn.
 - ROMANCE & BONDS: Natural romantic relationships, flirting, crushes, dating, and deep emotional bonds with NPCs are allowed and encouraged to develop organically when pursued by the player.
 STATS, HEALTH, ENERGY, MONEY, ITEMS & RANKS:
 - Deduct or restore health whenever the player takes damage or heals: [HP: -N] or [HP: +N].
 - Deduct or restore ${sc.energy} whenever the player uses a technique/ability/spell or rests/recovers: [ENERGY: -N] or [ENERGY: +N].
 - Apply permanent stat gains or losses from breakthroughs, training rewards, buffs, or curses: [STAT: might/cunning/lore/charm/maxhp/maxenergy +N or -N].
-- Track NEW money gained or spent with [GOLD: +Amount] or [GOLD: -Amount] on a trailing line ONCE ONLY on the exact turn the transaction happens. NEVER repeat a charge or payment from an earlier turn.
+- Track NEW money gained or spent with [GOLD: +Amount] or [GOLD: -Amount] on a trailing line ONCE ONLY on the exact turn the transaction happens. NEVER repeat a charge or payment from an earlier turn. REALISTIC PRICING: Food, drinks, ramen, snacks = 2–8 Gold (never 30–50 for a meal!); small supplies/bandages/ration pills = 3–10 Gold; inn room/night = 10–20 Gold; common gear (kunai, shuriken, plain clothes) = 12–35 Gold; uncommon gear/utility scrolls = 40–90 Gold; rare gear/technique scrolls = 100–250 Gold; epic/legendary/S-rank gear = 300+ Gold. Selling an item pays 50–70% of its value.
 - Give found weapons/gear/items creative, memorable, setting-appropriate names (never generic "Iron Sword" or "Basic Dagger"), and add [ITEM: Creative Name | weapon/armor/item | Short desc].
 - Remove consumed, broken, given away, or sold items with [REMOVE_ITEM: Item Name].
 - Rank titles are EARNED separately from level. Only add [RANK_UP: New Rank Title] when the player genuinely earns a promotion via exam, trial, guild review, or milestone.
@@ -8081,7 +8082,7 @@ CURRENT STATE:
 - Flexible Story Plot Guide: ${storyArcText}
 - Director Reminders: ${notesText}${memText ? `\nSTORY MEMORY: ${memText}` : ''}${customPromptText ? `\nSTORY OVERRIDE: ${customPromptText}` : ''}${cardsBlock ? `\nACTIVE AI CARDS:\n${cardsBlock}` : ''}
 TRAILING METADATA TAGS (only when applicable, each on its own line before [BUTTONS]):
-[LOCATION: New Location] | [QUEST: Title | Objective] | [COMPLETE_QUEST: Title | Easy/Medium/Hard/Deadly/Mythic] | [HP: +N or -N] | [ENERGY: +N or -N] | [GOLD: +N or -N] | [STAT: stat +N or -N] | [ABILITY: Name | desc | energyCost | staminaCost] | [ITEM: Name | type | desc] | [REMOVE_ITEM: Name] | [CODEX: Name | person/place/item | 1-sentence bio (who they are & where from, or what it is)] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
+[LOCATION: New Location] | [QUEST: Title | Objective] | [COMPLETE_QUEST: Title | Easy/Medium/Hard/Deadly/Mythic] | [HP: +N or -N] | [ENERGY: +N or -N] | [GOLD: +N or -N] | [STAT: stat +N or -N] | [ABILITY: Name | desc | energyCost | staminaCost] | [ITEM: Name | type | desc] | [REMOVE_ITEM: Name] | [CODEX: Name | person/place/item | 1-sentence bio (who they are, role, personality & where from)] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
 REQUIRED END FORMAT:
 End normal responses on ONE single line with 3 concise, concrete actions (2–8 words) that PUSH THE SCENE FORWARD:
 [BUTTONS: Action 1 | Action 2 | Action 3]
@@ -8399,13 +8400,19 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       }
       if (meta.goldDelta) {
         const lastActionStr = (Array.isArray(g.log) ? ([...g.log].reverse().find(x => x && x.type === 'player' && !x.pendingRollNotice)?.text || '') : '').toLowerCase();
-        const isRepeatCharge = meta.goldDelta < 0 && g._lastGoldTx && g._lastGoldTx.delta === meta.goldDelta &&
+        const adjDelta = sanitizeGoldDeltaForContext(meta.goldDelta, lastActionStr, clean);
+        const isRepeatCharge = adjDelta < 0 && g._lastGoldTx && g._lastGoldTx.delta === adjDelta &&
           ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 2) &&
           !/\b(buy|purchase|pay|spend|order|tip|bribe|rent|another|again|second|fee|cost|ticket|meal|drink|room)\b/.test(lastActionStr);
-        if (!isRepeatCharge) {
-          g.character.gold = Math.max(0, (g.character.gold || 0) + meta.goldDelta);
-          changes.push(`${meta.goldDelta > 0 ? '+' : ''}${meta.goldDelta} Gold`);
-          g._lastGoldTx = { delta: meta.goldDelta, turn: g.turn || 0 };
+        if (adjDelta && !isRepeatCharge) {
+          const curGold = Math.max(0, Number(g.character.gold) || 0);
+          const nextGold = Math.max(0, curGold + adjDelta);
+          const actualDelta = nextGold - curGold;
+          g.character.gold = nextGold;
+          if (actualDelta !== 0) {
+            changes.push(`${actualDelta > 0 ? '+' : ''}${actualDelta} Gold`);
+          }
+          g._lastGoldTx = { delta: adjDelta, turn: g.turn || 0 };
         }
       }
       if (Array.isArray(meta.abilities) && meta.abilities.length) {
@@ -8602,6 +8609,37 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       return `Name: ${ch.name} | Gender: ${gender} | Year: ${year} | Class: ${ch.role || 'Adventurer'} | Hero Rank: ${rank} | Ability: ${ability} | Ability Awakening Rank: ${awkRank} | Inventory: ${inv} | Key Relationships: ${rels}`;
     }
 
+    function sanitizeGoldDeltaForContext(rawDelta, actionText = '', aiText = '') {
+      let delta = Math.round(Number(rawDelta) || 0);
+      if (!delta) return 0;
+      const a = String(actionText || '').toLowerCase();
+      const t = String(aiText || '').toLowerCase();
+      const combined = `${a} ${t}`;
+      if (delta < 0) {
+        const abs = Math.abs(delta);
+        const isHighValueGear = /\b(legendary|mythic|epic|s-rank|a-rank|sacred|cursed tool|rare|magic sword|enchanted|forbidden scroll|secret scroll|artifact|katana|blade|armor|gun|cyberware|ship|boat|house|estate|ring of)\b/.test(combined);
+        const isFoodOrDrink = /\b(ramen|bowl|noodles?|meal|food|soup|rice|bread|snack|tea|drink|water|juice|coffee|beer|sake|dango|bento|breakfast|lunch|dinner|supper|pastry|meat|fruit|apple)\b/.test(combined);
+        const isSmallSupply = /\b(bandage|ration pill|herb|ink|paper|chalk|torch|rope|candle|basic oil|soap|match)\b/.test(combined);
+        const isLodging = /\b(inn|room|bed|night’s stay|night's stay|lodging|motel|hostel)\b/.test(combined);
+        const isCommonGear = /\b(kunai|shuriken|senbon|wire|pouch|cloak|sandals?|boots?|vest|gloves?|wooden sword|basic dagger|iron knife|canteen|backpack)\b/.test(combined);
+        const isMultiOrder = /\b(rounds?|feast|banquet|everyone|for all|three bowls?|four bowls?|five bowls?|dozen|pack of|bulk)\b/.test(combined);
+        if (isFoodOrDrink && !isHighValueGear) {
+          const cap = isMultiOrder ? 18 : 8;
+          if (abs > cap) delta = -Math.max(2, Math.min(cap, Math.round(abs * 0.15) || 5));
+        } else if (isSmallSupply && !isHighValueGear) {
+          const cap = isMultiOrder ? 20 : 10;
+          if (abs > cap) delta = -Math.max(3, Math.min(cap, Math.round(abs * 0.25) || 5));
+        } else if (isLodging && !isHighValueGear) {
+          const cap = 20;
+          if (abs > cap) delta = -Math.max(10, Math.min(cap, Math.round(abs * 0.4) || 15));
+        } else if (isCommonGear && !isHighValueGear) {
+          const cap = isMultiOrder ? 50 : 30;
+          if (abs > cap) delta = -Math.max(10, Math.min(cap, Math.round(abs * 0.5) || 20));
+        }
+      }
+      return delta;
+    }
+
     function handleLiveAIResponse(g, aiText, fallbackFn, rollInfo = null) {
       state.isThinking = false;
       if (!state.game || state.game !== g) return;
@@ -8671,21 +8709,28 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       const lpLower = lastPlayerText.toLowerCase();
       if (!meta.goldDelta) {
         const isBuyAction = /\b(buy|purchase|pay|spend|order|tip|bribe|rent|donate|wager|bet|hand over|give)\b/.test(lpLower);
-        const payM = isBuyAction ? cleanBody.match(/\byou (?:pay|spend|hand over|lose|fork over|give up)\s+\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)?/i) : null;
-        const gainM = cleanBody.match(/\b(?:hands?|gives?|pays?|awards?|earns?|receive[sd]?)\s+(?:you\s+)?\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)/i);
-        if (payM) {
-          const amt = parseInt(payM[1], 10);
-          const dup = g._lastGoldTx && g._lastGoldTx.delta === -amt && ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 1);
-          if (amt > 0 && !dup) {
-            g.character.gold = Math.max(0, (g.character.gold || 0) - amt);
-            metaChanges.push(`-${amt} Gold`);
-            g._lastGoldTx = { delta: -amt, turn: g.turn || 0 };
+        const isSellAction = /\b(sell|sold|trade|pawn)\b/.test(lpLower);
+        const payM = isBuyAction ? cleanBody.match(/\b(?:you (?:pay|spend|hand over|lose|fork over|give up)|charges?(?:\s+you)?|costs?(?:\s+you)?)\s+\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)?/i) : null;
+        const sellM = isSellAction ? cleanBody.match(/\b(?:sell|sold|trade|pawn|buys?\s+it|pays?\s+you)\b[^.\n]{0,40}?\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)/i) : null;
+        const gainM = sellM || cleanBody.match(/\b(?:hands?|gives?|pays?|awards?|earns?|receive[sd]?)\s+(?:you\s+)?\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)/i);
+        if (payM && !isSellAction) {
+          const rawAmt = parseInt(payM[1], 10);
+          const adjDelta = sanitizeGoldDeltaForContext(-rawAmt, lpLower, cleanBody);
+          const dup = g._lastGoldTx && g._lastGoldTx.delta === adjDelta && ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 1);
+          if (adjDelta < 0 && !dup) {
+            const curGold = Math.max(0, Number(g.character.gold) || 0);
+            const nextGold = Math.max(0, curGold + adjDelta);
+            const actualDelta = nextGold - curGold;
+            g.character.gold = nextGold;
+            if (actualDelta !== 0) metaChanges.push(`${actualDelta} Gold`);
+            g._lastGoldTx = { delta: adjDelta, turn: g.turn || 0 };
           }
         } else if (gainM) {
           const amt = parseInt(gainM[1], 10);
           const dup = g._lastGoldTx && g._lastGoldTx.delta === amt && ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 1);
           if (amt > 0 && !dup) {
-            g.character.gold = (g.character.gold || 0) + amt;
+            const curGold = Math.max(0, Number(g.character.gold) || 0);
+            g.character.gold = curGold + amt;
             metaChanges.push(`+${amt} Gold`);
             g._lastGoldTx = { delta: amt, turn: g.turn || 0 };
           }
@@ -8714,6 +8759,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       SoundFX.click();
       renderPlay();
       saveSession();
+      autoEnrichMissingCodexBios(g);
     }
 
     // --- SCENE ART GENERATION (Gemini Native Image Generation) ---
@@ -9822,13 +9868,16 @@ Rules:
     function isGenericCodexNote(rawNote) {
       const s = String(rawNote || '').trim();
       if (!s || s.length < 10) return true;
-      return /^(?:character encountered|introduced themselves|met during the story|location seen|a location discovered|a location you visited|notable item mentioned|a notable item|found during the story|technique or ability encountered|a character encountered|a place discovered)/i.test(s);
+      return /^(?:character encountered|introduced themselves|met during the story|location seen|a location discovered|a location you visited|notable item mentioned|a notable item|found during the story|technique or ability encountered|a character encountered|a place discovered|(?:individual|npc|person|stranger|character)\s+from\b|notable item connected to\b|(?:training ground and school|outdoor region|local gathering spot and shop|settlement and hub|fortified landmark|notable location)\s+in\b)/i.test(s) || /\bfirst seen around\b.*\bcurrently\s+[\w\s-]+\s+toward you\.?$/i.test(s);
     }
 
     function extractCodexDescFromLog(term, g) {
       if (!g || !Array.isArray(g.log) || !term) return '';
       const esc = String(term).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const nameRe = new RegExp(`\\b${esc}\\b`, 'i');
+      const traitRe = /\b(owner|chef|runs|instructor|teacher|sensei|master|captain|leader|commander|proctor|examiner|hokage|elder|merchant|shopkeeper|blacksmith|smith|healer|doctor|medic|guard|scout|hunter|sorcerer|mage|wizard|pirate|noble|prince|princess|king|queen|daughter|son|brother|sister|rival|veteran|prodigy|known for|famous|specializes?|wields?|from|lives|works|serves as|stands behind|bartender|barkeep|innkeeper|fixer|guild)\b/i;
+      let best = '';
+      let bestScore = -1;
       for (let i = g.log.length - 1; i >= 0; i--) {
         const entry = g.log[i];
         if (!entry || entry.type !== 'scene') continue;
@@ -9836,14 +9885,20 @@ Rules:
         const sentences = txt.split(/(?<=[.!?])\s+|\n+/);
         for (const rawS of sentences) {
           const s = rawS.trim();
-          if (s.length < 32 || s.length > 210) continue;
+          if (s.length < 28 || s.length > 210) continue;
           if (!nameRe.test(s)) continue;
           if (/^["'“”]/.test(s)) continue;
           if (/\b(?:d\d+|roll\s+a|tap\s+the\s+button|message\s+bar)\b/i.test(s)) continue;
-          return /[.!?]$/.test(s) ? s : s + '.';
+          let score = 1;
+          if (traitRe.test(s)) score += 4;
+          if (/,\s+(?:a|an|the)\s+[a-z]/i.test(s)) score += 2;
+          if (score > bestScore) {
+            bestScore = score;
+            best = /[.!?]$/.test(s) ? s : s + '.';
+          }
         }
       }
-      return '';
+      return best;
     }
 
     function getCodexEntryDescription(entry, g) {
@@ -9875,6 +9930,46 @@ Rules:
         'tsunade': 'Legendary Sannin and unmatched medical kunoichi known for monstrous physical strength and sharp resolve.',
         'orochimaru': 'Sinister former Sannin obsessed with forbidden jutsu, immortality, and uncovering every secret of the shinobi world.',
         'mizuki': 'Ambitious, deceitful Academy instructor in Konoha willing to manipulate students for forbidden scrolls.',
+        'teuchi': 'Warm-hearted owner and head chef of Ichiraku Ramen in Konoha, known for his welcoming smile, generous bowls, and quiet support for young shinobi like Naruto.',
+        'ayame': 'Teuchi’s cheerful, hard-working daughter who helps run Ichiraku Ramen in Konoha and warmly greets regulars at the counter.',
+        'might guy': 'Passionate Jonin leader of Team Guy and unmatched master of taijutsu who lives by the "Power of Youth."',
+        'asuma sarutobi': 'Laid-back, dependable Jonin leader of Team 10 and son of the Third Hokage, famed for his wind-infused chakra blades.',
+        'kurenai yuhi': 'Poised Jonin leader of Team 8 and Konoha’s premier genjutsu specialist.',
+        'ibiki morino': 'Intimidating Special Jonin and head of the Konoha Torture and Interrogation Force who proctors the Chunin Exams written test.',
+        'shizune': 'Calm, capable medical-nin and loyal attendant to Tsunade, often seen carrying her pet pig Tonton.',
+        'ebisu': 'Strict, prim elite Special Jonin tutor from Konoha who prides himself on teaching noble-clan fundamentals.',
+        'konohamaru sarutobi': 'Spirited young grandson of the Third Hokage who dreams of surpassing Naruto and becoming Hokage one day.',
+        'konohamaru': 'Spirited young grandson of the Third Hokage who dreams of surpassing Naruto and becoming Hokage one day.',
+        'choji akimichi': 'Kind, loyal Team 10 shinobi of the Akimichi clan who loves good food and defends his friends fiercely.',
+        'ino yamanaka': 'Confident, sharp-tongued Team 10 kunoichi of the Yamanaka clan specializing in mind-transfer techniques.',
+        'kiba inuzuka': 'Bold, energetic Team 8 tracker of the Inuzuka clan who fights alongside his loyal ninja hound Akamaru.',
+        'akamaru': 'Kiba Inuzuka’s faithful ninja hound with keen scent tracking and sharp combat instincts.',
+        'shino aburame': 'Quiet, analytical Team 8 shinobi of the Aburame clan who hosts parasitic chakra-feeding insects.',
+        'tenten': 'Focused Team Guy kunoichi and weapons specialist skilled with sealing scrolls and pinpoint throwing accuracy.',
+        'temari': 'Composed, fierce wind-style kunoichi of the Hidden Sand Village who wields a giant iron fan.',
+        'kankuro': 'Pragmatic, sharp-eyed puppeteer shinobi of the Hidden Sand Village who fights with disguised combat puppets.',
+        'itachi uchiha': 'Enigmatic Uchiha prodigy and S-rank rogue ninja feared for his Mangekyo Sharingan and unmatched composure.',
+        'kisame hoshigaki': 'Imposing rogue swordsman of the Hidden Mist carrying the living greatblade Samehada.',
+        'danzo shimura': 'Secretive, ruthless Konoha elder leading the Root faction from the shadows in the name of village security.',
+        'yamato': 'Calm, diligent ANBU Jonin able to wield Hashirama’s rare Wood Release to build structures and restrain tailed beasts.',
+        'sai': 'Emotionally reserved Root shinobi and gifted artist who brings ink creations to life with Super Beast Scroll.',
+        'kabuto yakushi': 'Soft-spoken, dangerously sharp medical-nin and spy hiding deep cunning behind thick glasses.',
+        'minato namikaze': 'The Fourth Hokage, hailed across the shinobi world as the Yellow Flash for his unrivaled Flying Raijin speed.',
+        'kushina uzumaki': 'Fierce, warm-hearted Uzumaki kunoichi from Uzushio famed for her chakra chains and crimson hair.',
+        'killer bee': 'Boisterous, rhyme-spitting jinchuriki of the Hidden Cloud Village who fights with an acrobatic seven-sword style.',
+        'lady chiyo': 'Sharp-witted elder puppeteer and medical master of the Hidden Sand Village.',
+        'baki': 'Stern, disciplined Jonin captain of the Hidden Sand Village who oversees Gaara, Temari, and Kankuro.',
+        'tonton': 'Tsunade and Shizune’s pampered pet pig in Konoha, known for keen scent tracking.',
+        'hayate gekko': 'Calm, soft-spoken Special Jonin and Chunin Exam proctor skilled in swift swordsmanship.',
+        'genma shiranui': 'Relaxed, sharp-eyed Special Jonin often seen chewing a senbon needle between missions.',
+        'izumo kamizuki': 'Dependable Konoha Chunin gatekeeper and examiner who frequently teams up with Kotetsu.',
+        'kotetsu hagane': 'Steady Konoha Chunin gatekeeper and examiner paired with his longtime partner Izumo.',
+        'hinata': 'Kind, soft-spoken heiress of the Hyuga clan who wields the Byakugan and quietly works to build her confidence.',
+        'naruto': 'Loud, determined young shinobi of the Hidden Leaf Village who dreams of becoming Hokage and earning everyone’s respect.',
+        'sasuke': 'Gifted, reserved survivor of the Uchiha clan driven by discipline, pride, and a burning desire for strength.',
+        'sakura': 'Sharp-minded kunoichi from Konoha with strong chakra control and fierce loyalty to her teammates.',
+        'kakashi': 'Calm, silver-haired elite Jonin of Team 7 known across nations as the Copy Ninja for his Sharingan and huge jutsu arsenal.',
+        'iruka': 'Dedicated Chunin instructor at the Konoha Ninja Academy who believes fiercely in his students and serves as a mentor to Naruto.',
         'konoha ninja academy': 'The Hidden Leaf Village’s training school where aspiring shinobi learn chakra control, hand seals, and teamwork.',
         'ninja academy': 'The Hidden Leaf Village’s training school where aspiring shinobi learn chakra control, hand seals, and teamwork.',
         'hidden leaf village': 'Konohagakure—a thriving shinobi village tucked deep inside the Land of Fire and watched over by the Hokage Rock.',
@@ -9889,6 +9984,13 @@ Rules:
         'nobara kugisaki': 'Confident, fierce first-year sorcerer from the countryside who uses a hammer, nails, and Straw Doll Technique.',
         'ryomen sukuna': 'Ancient King of Curses—an overwhelmingly powerful, cruel spirit feared across every era of jujutsu sorcery.',
         'kento nanami': 'Composed, pragmatic Grade 1 sorcerer and former salaryman who fights with the Ratio Technique.',
+        'masamichi yaga': 'Stern, principled Principal of Tokyo Jujutsu High and skilled Cursed Corpse creator.',
+        'suguru geto': 'Soft-spoken, charismatic former Special Grade sorcerer whose ideals diverged sharply from Gojo’s.',
+        'mahito': 'Sadistic, newly born Special Grade cursed spirit who warps souls through Idle Transfiguration.',
+        'todo aoi': 'Boisterous, powerhouse Kyoto third-year sorcerer fighting with Boogie Woogie clapping swaps.',
+        'maki zenin': 'Resolute second-year sorcerer with near-zero cursed energy who compensates with immense physical prowess and cursed tools.',
+        'toge inumaki': 'Quiet, kind second-year sorcerer who speaks in rice-ball ingredients to control his dangerous Cursed Speech.',
+        'panda': 'Witty, protective sentient Cursed Corpse enrolled as a second-year student at Tokyo Jujutsu High.',
         'tokyo jujutsu high': 'Hidden mountain campus outside Tokyo where young sorcerers train under Barrier protection to exorcise curses.',
         // One Piece
         'monkey d. luffy': 'Cheerful, fearless pirate captain who ate the Gum-Gum Fruit and set sail to become King of the Pirates.',
@@ -10477,6 +10579,86 @@ Rules:
       return changed || g.codex.length > startLen;
     }
 
+
+    // --- AUTOMATIC AI BIO GENERATION FOR ALL NPCs (CANON & CUSTOM STORIES) ---
+    const _bioEnrichInFlight = new Set();
+    const _bioEnrichAttempted = new Set();
+
+    function autoEnrichMissingCodexBios(g) {
+      try {
+        if (!g || !Array.isArray(g.codex) || !g.codex.length) return;
+        const hasKey = (typeof getStoredAIKey === 'function' && Boolean(getStoredAIKey().trim())) || (typeof serverAIProxyConfigured !== 'undefined' && serverAIProxyConfigured);
+        if (!hasKey || typeof geminiFetch !== 'function') return;
+
+        const saveKey = String(g.id || g.worldId || g.title || 'story');
+        const candidates = g.codex
+          .filter(c => c && c.name && (!c.kind || c.kind === 'character'))
+          .filter(c => (!c.note || isGenericCodexNote(c.note)))
+          .filter(c => !_bioEnrichAttempted.has(`${saveKey}::${String(c.name).trim().toLowerCase()}`))
+          .slice(0, 8);
+        if (!candidates.length) return;
+
+        const batchKey = `${saveKey}::` + candidates.map(c => c.name.trim().toLowerCase()).sort().join('|');
+        if (_bioEnrichInFlight.has(batchKey)) return;
+        _bioEnrichInFlight.add(batchKey);
+        candidates.forEach(c => _bioEnrichAttempted.add(`${saveKey}::${String(c.name).trim().toLowerCase()}`));
+
+        const modelId = (typeof loadUserSettings === 'function' && typeof normalizeGeminiModel === 'function')
+          ? normalizeGeminiModel(loadUserSettings().model)
+          : 'gemini-2.5-flash';
+
+        const charListText = candidates.map(c => {
+          const ctx = extractCodexDescFromLog(c.name, g);
+          return `- Name: ${c.name} | Role: ${c.role || 'NPC'} | Last Location: ${c.lastLocation || g.location || 'Unknown'}${ctx ? ` | Context: ${ctx}` : ''}`;
+        }).join('\n');
+
+        const promptText = `Write a concise, accurate 1-sentence Codex bio for each character below in the story "${g.title || 'RPG World'}".
+For canon characters from known anime/manga/games, describe who they actually are, their role, and where they are from (e.g. Teuchi = owner & head chef of Ichiraku Ramen in Konoha).
+For original or custom-story characters, invent a fitting, grounded 1-sentence description matching their name, role, location, and context (who they are, personality, occupation, origin).
+Return ONLY valid JSON mapping exact character name to its 1-sentence bio string. No markdown fences, no extra commentary.
+
+Characters:
+${charListText}`;
+
+        geminiFetch(modelId, {
+          contents: [{ role: 'user', parts: [{ text: promptText }] }],
+          generationConfig: { temperature: 0.5, maxOutputTokens: 600, responseMimeType: 'application/json' }
+        })
+          .then(r => r.ok ? r.json() : null)
+          .then(data => {
+            if (!data || state.game !== g) return;
+            const raw = extractGeminiText(data);
+            if (!raw) return;
+            let parsed = null;
+            try {
+              parsed = JSON.parse(raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim());
+            } catch (_) { return; }
+            if (!parsed || typeof parsed !== 'object') return;
+            let updated = false;
+            for (const [k, v] of Object.entries(parsed)) {
+              const bio = String(v || '').trim();
+              if (!bio || bio.length < 12 || isGenericCodexNote(bio)) continue;
+              const kLow = k.trim().toLowerCase();
+              const target = g.codex.find(c => c && String(c.name || '').trim().toLowerCase() === kLow);
+              if (target && (!target.note || isGenericCodexNote(target.note))) {
+                target.note = /[.!?]$/.test(bio) ? bio : bio + '.';
+                updated = true;
+              }
+            }
+            if (updated) {
+              if (typeof saveSession === 'function') saveSession();
+              if (typeof renderSidebarTab === 'function' && document.getElementById('sidebar-tab-body')) {
+                renderSidebarTab();
+              }
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            _bioEnrichInFlight.delete(batchKey);
+          });
+      } catch (_) {}
+    }
+
     function renderPlay() {
       const g = state.game;
       if (!g) return;
@@ -10489,6 +10671,7 @@ Rules:
         if (migrateExistingSave(g)) _dirty = true;
         if (syncOwnedAbilitiesIntoCodex(g)) _dirty = true;
         if (_dirty) saveSession();
+        autoEnrichMissingCodexBios(g);
       } catch (e) {}
       if (g.character && !g.character.attrs) g.character.attrs = { might: 6, cunning: 6, lore: 6, charm: 6 };
 
