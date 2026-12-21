@@ -8280,7 +8280,7 @@ STATS, HEALTH, ENERGY, MONEY, ITEMS & RANKS:
 - Deduct or restore ${sc.energy} ONLY for energy/magic/jutsu/spell techniques (e.g. Clone Jutsu, Fireball, Chidori): [ENERGY: -N] or [ENERGY: +N]. Physical attacks, taijutsu (like Leaf Whirlwind), acrobatics, running, and exercises (handstands, pushups, squats, laps) use STAMINA, NOT ${sc.energy}. Asking to take a break, resting, eating, and chatting cost 0.
 - Apply permanent stat gains or losses from breakthroughs, training rewards, buffs, or curses: [STAT: might/cunning/lore/charm/maxhp/maxenergy +N or -N].
 - TRUST THE TRANSACTION LEDGER (CRITICAL): Before asking the player to pay for anything or having an NPC get angry about an unpaid bill, ALWAYS check "Recent Confirmed Transactions" below. If a purchase is listed there as PAID, the player ALREADY paid for it—NEVER re-charge them or claim they did not pay.
-- Track NEW money gained or spent with [GOLD: +Amount] or [GOLD: -Amount] on a trailing line ONCE ONLY on the exact turn the transaction happens (the UI will ask the player to confirm every purchase/sale before gold actually changes). NEVER repeat a charge or payment from an earlier turn. REALISTIC PRICING: Food, drinks, ramen, snacks = 2–8 Gold (never 30–50 for a meal!); small supplies/bandages/ration pills = 3–10 Gold; inn room/night = 10–20 Gold; common gear (kunai, shuriken, plain clothes) = 12–35 Gold; uncommon gear/utility scrolls = 40–90 Gold; rare gear/technique scrolls = 100–250 Gold; epic/legendary/S-rank gear = 300+ Gold. Selling an item pays 50–70% of its value.
+- Track NEW money gained or spent with [GOLD: +Amount] or [GOLD: -Amount] on a trailing line ONCE ONLY on the exact turn the transaction happens (ALWAYS emit [GOLD: -Amount] when paying off a tab, debt, or bill!). NEVER repeat a charge or quest payout when the player moves to a new location or on later turns. SCALED PRICING & PAYOUTS: Snacks/tea/drinks = 1–4G; standard meal/ramen/bento = 4–10G; hearty meal/platter/dinner = 10–22G; luxury feast/banquet = 25–65G; small supplies = 3–10G; inn/night = 10–25G; common gear = 12–35G; uncommon = 40–90G; rare = 100–250G; epic/legendary = 300+G; selling pays 50–70%. QUEST PAYOUTS BY DIFFICULTY: Easy/D-rank/chores = 15–35G; Medium/C-rank/escort = 45–90G; Hard/B-rank/combat = 110–220G; Deadly/A-rank = 250–500G; Mythic/S-rank = 600–1200G.
 - Give found weapons/gear/items creative, memorable, setting-appropriate names (never generic "Iron Sword" or "Basic Dagger"), and add [ITEM: Creative Name | weapon/armor/item | Short desc].
 - Remove consumed, broken, given away, or sold items with [REMOVE_ITEM: Item Name]. NEVER add food or drinks eaten right away at a counter/restaurant into inventory.
 - Rank titles are EARNED separately from level. Only add [RANK_UP: New Rank Title] when the player genuinely earns a promotion via exam, trial, guild review, or milestone.
@@ -8650,20 +8650,36 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           }
         }
       }
+      // Fallback: if player explicitly paid off a tab/debt/bill and the AI forgot [GOLD: -N], infer the amount from text
+      const _lastPayRaw = (Array.isArray(g.log) ? ([...g.log].reverse().find(x => x && x.type === 'player' && !x.pendingRollNotice)?.text || '') : '');
+      if (!meta.goldDelta && /\b(pay(?:ing|s)?\s+(?:off|back)|paid\s+(?:off|back)|settle|clear(?:ing)?\s+my\s+tab|hand(?:ed|ing)?\s+(?:him|her|them|teuchi).{0,16}\b(?:gold|coins?|ryo|money))\b/i.test(_lastPayRaw)) {
+        const amtMatch = (`${_lastPayRaw} ${clean}`).match(/\b(\d{1,4})\s*(?:gold|g|coins?|ryo)\b/i);
+        if (amtMatch) meta.goldDelta = -Math.max(1, parseInt(amtMatch[1], 10));
+      }
       if (meta.goldDelta) {
-        const lastActionRaw = (Array.isArray(g.log) ? ([...g.log].reverse().find(x => x && x.type === 'player' && !x.pendingRollNotice)?.text || '') : '');
+        const lastActionRaw = _lastPayRaw;
         const lastActionStr = lastActionRaw.toLowerCase();
-        const adjDelta = sanitizeGoldDeltaForContext(meta.goldDelta, lastActionStr, clean);
-        const isBuyCtx = adjDelta < 0 && /\b(buy|purchase|pay|spend|order|rent|hire|bribe|ticket|meal|ramen|drink|food|room|shop|merchant|vendor|store|cost|charge)\b/.test(`${lastActionStr} ${clean.toLowerCase()}`);
+        const _justCompletedQuest = Array.isArray(meta.completeQuests) && meta.completeQuests.length > 0 && !meta._blockedPhantomQuest;
+        let _rawGold = meta.goldDelta;
+        if (_rawGold > 0 && _justCompletedQuest && typeof scaleQuestPayoutForDifficulty === 'function') {
+          _rawGold = scaleQuestPayoutForDifficulty(_rawGold, meta.completeQuests[0]?.difficulty || 'Medium');
+        }
+        const adjDelta = sanitizeGoldDeltaForContext(_rawGold, lastActionStr, clean);
+        const isBuyCtx = adjDelta < 0 && /\b(buy|purchase|pay|paid|settle|repay|tab|debt|spend|order|rent|hire|bribe|ticket|meal|ramen|drink|food|room|shop|merchant|vendor|store|cost|charge)\b/.test(`${lastActionStr} ${clean.toLowerCase()}`);
         const isSellCtx = adjDelta > 0 && /\b(sell|sold|trade|pawn|buy it|buys it)\b/.test(`${lastActionStr} ${clean.toLowerCase()}`);
         const isRepeatCharge = adjDelta < 0 && g._lastGoldTx && g._lastGoldTx.delta === adjDelta &&
           ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 2) &&
-          !/\b(buy|purchase|pay|spend|order|tip|bribe|rent|another|again|second|fee|cost|ticket|meal|drink|room)\b/.test(lastActionStr);
-        const _justCompletedQuest = Array.isArray(meta.completeQuests) && meta.completeQuests.length > 0 && !meta._blockedPhantomQuest;
+          !/\b(buy|purchase|pay|paid|settle|repay|tab|debt|spend|order|tip|bribe|rent|another|again|second|fee|cost|ticket|meal|drink|room)\b/.test(lastActionStr);
         const _askingForJobs = /\b(?:are there|any|got any|have any|need|looking for|what)\b.{0,24}\b(?:jobs?|quests?|work|tasks?|missions?|errands?)\b/i.test(lastActionRaw) &&
           !/\b(?:finish(?:ed)?|complet(?:ed)?|done|turn(?:ed)? in|hand(?:ed)? in|deliver(?:ed)?|report back)\b/i.test(lastActionRaw);
+        const _isPureMoveTurn = /^(?:i\s+(?:better|will|want to|need to|decide to|am going to|'m going to|'ll)\s+)?(?:head|walk|go|move|stroll|run|return|leave|exit|enter|travel|step)\b/i.test(lastActionRaw.trim()) &&
+          !_justCompletedQuest &&
+          !/\b(sell|sold|loot|treasure|chest|pick up|collect|turn in|hand in|finish|complete|reward|pay me)\b/i.test(lastActionStr);
+        const _recentQuestPayout = typeof g._lastQuestPayoutTurn === 'number' && ((g.turn || 0) - g._lastQuestPayoutTurn <= 2) && !_justCompletedQuest;
         const isRepeatPayout = adjDelta > 0 && (
           _askingForJobs ||
+          _isPureMoveTurn ||
+          (_recentQuestPayout && !/\b(sell|sold|another|second|loot|treasure|chest)\b/.test(lastActionStr)) ||
           (g._lastGoldTx && g._lastGoldTx.delta === adjDelta &&
             ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 2) &&
             !_justCompletedQuest &&
@@ -8691,6 +8707,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
               recordGoldTransaction(g, actualDelta < 0 ? 'buy' : 'received', Math.abs(actualDelta), lastActionRaw || 'Story event', g.character.gold);
             }
             g._lastGoldTx = { delta: adjDelta, turn: g.turn || 0 };
+            if (actualDelta > 0 && _justCompletedQuest) g._lastQuestPayoutTurn = g.turn || 0;
           }
         }
       }
@@ -8997,6 +9014,18 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       return { ok: true };
     }
 
+    function scaleQuestPayoutForDifficulty(rawGold, difficulty = 'Medium') {
+      const d = String(difficulty || '').trim().toLowerCase();
+      let min = 45, max = 90; // Medium / C-Rank
+      if (/mythic|legend|s[\s-]?rank|calamity|disaster/.test(d)) { min = 600; max = 1200; }
+      else if (/deadly|extreme|a[\s-]?rank|expert|nightmare|boss/.test(d)) { min = 250; max = 500; }
+      else if (/hard|challeng|b[\s-]?rank|tough|veteran/.test(d)) { min = 110; max = 220; }
+      else if (/easy|trivial|simple|beginner|d[\s-]?rank|e[\s-]?rank|basic|low|errand|chore/.test(d)) { min = 15; max = 35; }
+      const g = Math.round(Number(rawGold) || 0);
+      if (g <= 0) return min;
+      return Math.max(min, Math.min(max, g));
+    }
+
     function sanitizeGoldDeltaForContext(rawDelta, actionText = '', aiText = '') {
       let delta = Math.round(Number(rawDelta) || 0);
       if (!delta) return 0;
@@ -9005,24 +9034,31 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       const combined = `${a} ${t}`;
       if (delta < 0) {
         const abs = Math.abs(delta);
+        // Never cap paying off an accumulated tab, debt, fine, rent owed, or bill!
+        const isTabOrDebt = /\b(tab|debt|owe[ds]?|repay|pay back|paid back|pay off|settle|bill|balance|dues?|fine|penalty|tax)\b/.test(combined);
+        if (isTabOrDebt) return delta;
         const isHighValueGear = /\b(legendary|mythic|epic|s-rank|a-rank|sacred|cursed tool|rare|magic sword|enchanted|forbidden scroll|secret scroll|artifact|katana|blade|armor|gun|cyberware|ship|boat|house|estate|ring of)\b/.test(combined);
-        const isFoodOrDrink = /\b(ramen|bowl|noodles?|meal|food|soup|rice|bread|snack|tea|drink|water|juice|coffee|beer|sake|dango|bento|breakfast|lunch|dinner|supper|pastry|meat|fruit|apple)\b/.test(combined);
+        const isLuxuryFood = /\b(feast|banquet|royal|gourmet|luxury|multi-?course|celebration dinner|wagyu|fine dining|expensive sake|vintage)\b/.test(combined);
+        const isHeartyFood = /\b(platter|special|large bowl|extra|two bowls?|three bowls?|four bowls?|five bowls?|for everyone|for all|rounds?|full dinner|steak|bbq|hotpot|grill)\b/.test(combined);
+        const isSnackOrDrink = /\b(tea|water|juice|coffee|snack|dango|apple|fruit|bread|rice ball|onigiri|cookie|pastry|small drink|cup of)\b/.test(combined) && !isHeartyFood && !isLuxuryFood;
+        const isFoodOrDrink = /\b(ramen|bowl|noodles?|meal|food|soup|rice|bread|snack|tea|drink|water|juice|coffee|beer|sake|dango|bento|breakfast|lunch|dinner|supper|pastry|meat|fruit|apple|feast|banquet)\b/.test(combined);
         const isSmallSupply = /\b(bandage|ration pill|herb|ink|paper|chalk|torch|rope|candle|basic oil|soap|match)\b/.test(combined);
         const isLodging = /\b(inn|room|bed|night’s stay|night's stay|lodging|motel|hostel)\b/.test(combined);
         const isCommonGear = /\b(kunai|shuriken|senbon|wire|pouch|cloak|sandals?|boots?|vest|gloves?|wooden sword|basic dagger|iron knife|canteen|backpack)\b/.test(combined);
-        const isMultiOrder = /\b(rounds?|feast|banquet|everyone|for all|three bowls?|four bowls?|five bowls?|dozen|pack of|bulk)\b/.test(combined);
+        const isMultiOrder = /\b(dozen|pack of|bulk|for everyone|for all|rounds?)\b/.test(combined);
         if (isFoodOrDrink && !isHighValueGear) {
-          const cap = isMultiOrder ? 18 : 8;
-          if (abs > cap) delta = -Math.max(2, Math.min(cap, Math.round(abs * 0.15) || 5));
+          const cap = isLuxuryFood ? 65 : isHeartyFood ? 22 : isSnackOrDrink ? 4 : 10;
+          const floor = isLuxuryFood ? 25 : isHeartyFood ? 10 : isSnackOrDrink ? 1 : 4;
+          if (abs > cap) delta = -Math.max(floor, Math.min(cap, Math.round(abs * 0.25) || floor));
         } else if (isSmallSupply && !isHighValueGear) {
           const cap = isMultiOrder ? 20 : 10;
           if (abs > cap) delta = -Math.max(3, Math.min(cap, Math.round(abs * 0.25) || 5));
         } else if (isLodging && !isHighValueGear) {
-          const cap = 20;
-          if (abs > cap) delta = -Math.max(10, Math.min(cap, Math.round(abs * 0.4) || 15));
+          const cap = 25;
+          if (abs > cap) delta = -Math.max(10, Math.min(cap, Math.round(abs * 0.45) || 15));
         } else if (isCommonGear && !isHighValueGear) {
-          const cap = isMultiOrder ? 50 : 30;
-          if (abs > cap) delta = -Math.max(10, Math.min(cap, Math.round(abs * 0.5) || 20));
+          const cap = isMultiOrder ? 55 : 35;
+          if (abs > cap) delta = -Math.max(12, Math.min(cap, Math.round(abs * 0.5) || 20));
         }
       }
       return delta;
