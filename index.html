@@ -8291,6 +8291,7 @@ CURRENT STATE:
 - Stats: ${sc.might.name} ${ch.attrs.might}, ${sc.cunning.name} ${ch.attrs.cunning}, ${sc.lore.name} ${ch.attrs.lore}, ${sc.charm.name} ${ch.attrs.charm}${(() => { const _ex = ensureExtraStats(g); return _ex.names && _ex.names.length ? `\n- World Stats: ${_ex.names.map(n => `${n} ${_ex.map[n]}`).join(', ')}` : ''; })()}
 - Location: ${g.location}
 - Current In-Game Time: ${formatGameClock(g)} (${getTimeOfDayLabel(g)})
+- CLOCK CONTROL (CRITICAL): You have full control over the top-right in-game clock. Whenever the narrative time of day disagrees with Current In-Game Time (e.g. it is nighttime in the story while the clock says morning), after any time skip, or whenever the player asks you to fix/set the time, ALWAYS emit [TIME: Day N HH:MM AM/PM] (e.g. [TIME: Day 1 9:00 PM] or [TIME: 9:00 PM]) on a trailing line so the clock updates accurately.
 - Daily Schedule & Pacing: ${getDailyScheduleContext(g).promptLine}
 - NPC Positions: ${npcPosText}
 - Active Task(s): ${activeTasksText}
@@ -8301,7 +8302,7 @@ ${buildStructuredMemoryDigest(g)}
 - Flexible Story Plot Guide: ${storyArcText}
 - Director Reminders: ${notesText}${memText ? `\nSTORY MEMORY: ${memText}` : ''}${customPromptText ? `\nSTORY OVERRIDE: ${customPromptText}` : ''}${cardsBlock ? `\nACTIVE AI CARDS:\n${cardsBlock}` : ''}
 TRAILING METADATA TAGS (only when applicable, each on its own line before [BUTTONS]):
-[LOCATION: New Location] | [QUEST: Title | Objective] | [COMPLETE_QUEST: Title | Easy/Medium/Hard/Deadly/Mythic] | [HP: +N or -N] | [ENERGY: +N or -N] | [GOLD: +N or -N] | [STAT: stat +N or -N] | [ABILITY: Name | desc | energyCost | staminaCost] | [ITEM: Name | type | desc] | [REMOVE_ITEM: Name] | [CODEX: Name | person/place/item | 1-sentence bio (who they are, role, personality & where from)] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
+[TIME: Day N HH:MM AM/PM] | [LOCATION: New Location] | [QUEST: Title | Objective] | [COMPLETE_QUEST: Title | Easy/Medium/Hard/Deadly/Mythic] | [HP: +N or -N] | [ENERGY: +N or -N] | [GOLD: +N or -N] | [STAT: stat +N or -N] | [ABILITY: Name | desc | energyCost | staminaCost] | [ITEM: Name | type | desc] | [REMOVE_ITEM: Name] | [CODEX: Name | person/place/item | 1-sentence bio (who they are, role, personality & where from)] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
 REQUIRED END FORMAT:
 End normal responses on ONE single line with 3 concise, concrete actions (2–8 words) that PUSH THE SCENE FORWARD:
 [BUTTONS: Action 1 | Action 2 | Action 3]
@@ -8342,11 +8343,16 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
 
     function parseAndStripAIMetaTags(text) {
       let clean = String(text || '');
-      const meta = { location: '', quest: '', questDesc: '', completeQuests: [], playerName: '', rankUp: '', hpDelta: 0, energyDelta: 0, staminaDelta: 0, goldDelta: 0, statDeltas: [], items: [], removeItems: [], abilities: [], relations: [], npcLocs: [], nicknames: [], codexNotes: [], metNpcs: [] };
+      const meta = { location: '', timeSet: '', quest: '', questDesc: '', completeQuests: [], playerName: '', rankUp: '', hpDelta: 0, energyDelta: 0, staminaDelta: 0, goldDelta: 0, statDeltas: [], items: [], removeItems: [], abilities: [], relations: [], npcLocs: [], nicknames: [], codexNotes: [], metNpcs: [] };
 
       clean = clean.replace(/\[LOCATION:\s*([^\]\n]+)\]/gi, (_, loc) => {
         const v = String(loc || '').trim();
         if (v) meta.location = v;
+        return '';
+      });
+      clean = clean.replace(/\[TIME:\s*([^\]\n]+)\]/gi, (_, tm) => {
+        const v = String(tm || '').trim();
+        if (v) meta.timeSet = v;
         return '';
       });
       clean = clean.replace(/\[QUEST:\s*([^\]\n]+)\]/gi, (_, q) => {
@@ -8564,6 +8570,13 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         g.location = meta.location;
         ensureCodexEntry(meta.location, 'place', 'Place', '');
         changes.push(`Moved to ${meta.location}`);
+      }
+      if (meta.timeSet && typeof setGameTimeFromTag === 'function') {
+        const appliedClock = setGameTimeFromTag(g, meta.timeSet);
+        if (appliedClock) {
+          meta._timeApplied = true;
+          changes.push(`Time: ${appliedClock}`);
+        }
       }
       if (meta.rankUp && String(meta.rankUp).toLowerCase() !== String(ensureRankTitle(g)).toLowerCase()) {
         g.character.rankTitle = meta.rankUp;
@@ -9282,7 +9295,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         }
       } catch (e) {}
       autoRemoveConsumedItems(g, metaChanges, lastPlayerText, cleanBody);
-      advanceGameTime(g, lastPlayerText, cleanBody);
+      if (!meta || !meta._timeApplied) advanceGameTime(g, lastPlayerText, cleanBody);
       grantActionXPAndProficiency(g, metaChanges, { actionText: lastPlayerText, aiText: cleanBody, rollInfo });
       if (parsedChoices.length) g.aiChoices = filterRepeatedChoices(parsedChoices, g);
       if (parsedUtils.length) g.aiUtilityButtons = parsedUtils;
@@ -10692,6 +10705,52 @@ Rules:
     }
 
     // --- REALISTIC ACTION-BASED DAY/NIGHT CYCLE ---
+    function setGameTimeFromTag(g, rawTime) {
+      if (!g || !rawTime) return '';
+      ensureGameTimeState(g);
+      const s = String(rawTime || '').trim();
+      const low = s.toLowerCase();
+      const curSec = Math.floor(g.timeSeconds);
+      const curDay = Math.floor(curSec / 86400);
+
+      // Optional explicit day number (e.g. "Day 2 7:00 AM" or "D2 · 9:00 PM")
+      const dayMatch = low.match(/\b(?:day|d)\s*(\d+)\b/);
+      let targetDay = dayMatch ? Math.max(0, parseInt(dayMatch[1], 10) - 1) : curDay;
+
+      let h = null;
+      let m = 0;
+      const ampmMatch = low.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/);
+      const milMatch = !ampmMatch ? low.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/) : null;
+      if (ampmMatch) {
+        h = parseInt(ampmMatch[1], 10);
+        m = ampmMatch[2] ? parseInt(ampmMatch[2], 10) : 0;
+        const ap = ampmMatch[3];
+        if (ap === 'pm' && h < 12) h += 12;
+        if (ap === 'am' && h === 12) h = 0;
+      } else if (milMatch) {
+        h = parseInt(milMatch[1], 10);
+        m = parseInt(milMatch[2], 10);
+      } else if (/\b(midnight)\b/.test(low)) {
+        h = 0; m = 0;
+        if (!dayMatch) targetDay = curDay + 1;
+      } else if (/\b(night|nighttime|tonight|bedtime|late night|dark)\b/.test(low)) {
+        h = 21; m = 0;
+      } else if (/\b(evening|dusk|sunset|dinner|supper)\b/.test(low)) {
+        h = 18; m = 0;
+      } else if (/\b(after school|end of school|end of class)\b/.test(low)) {
+        h = 15; m = 0;
+      } else if (/\b(afternoon)\b/.test(low)) {
+        h = 13; m = 0;
+      } else if (/\b(noon|midday|lunch)\b/.test(low)) {
+        h = 12; m = 0;
+      } else if (/\b(morning|dawn|sunrise|early)\b/.test(low)) {
+        h = 7; m = 0;
+      }
+      if (h === null || h < 0 || h > 23 || m < 0 || m > 59) return '';
+      g.timeSeconds = targetDay * 86400 + h * 3600 + m * 60;
+      return formatGameClock(g);
+    }
+
     function ensureGameTimeState(g) {
       if (!g) return false;
       if (typeof g.timeSeconds !== 'number' || !Number.isFinite(g.timeSeconds) || g.timeSeconds < 0) {
@@ -10893,6 +10952,13 @@ Rules:
         const diff = Math.max(3600, target - curSec);
         g.timeSeconds = target;
         return diff;
+      }
+
+      // Direct player clock correction (e.g. "it's nighttime", "set the clock to 9pm", "fix the clock")
+      const isDirectClockFix = /\b(?:set|fix|change|update|correct)\s+(?:the\s+)?(?:game\s+)?(?:clock|time)\b|\b(?:it'?s|it is|currently|right now it'?s|should be|supposed to be)\s+(?:actually\s+)?(?:night|nighttime|evening|morning|afternoon|noon|midday|midnight|dusk|sunset|dawn|sunrise|\d{1,2}(?::\d{2})?\s*(?:am|pm))\b/.test(a);
+      if (isDirectClockFix && typeof setGameTimeFromTag === 'function') {
+        const prevSec = curSec;
+        if (setGameTimeFromTag(g, a)) return Math.abs(g.timeSeconds - prevSec);
       }
 
       // Explicit player time skip / fast-forward / wait-until cues
