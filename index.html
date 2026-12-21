@@ -8181,7 +8181,9 @@ TRAILING METADATA TAGS (only when applicable, each on its own line before [BUTTO
 REQUIRED END FORMAT:
 End normal responses on ONE single line with 3 concise, concrete actions (2–8 words) that PUSH THE SCENE FORWARD:
 [BUTTONS: Action 1 | Action 2 | Action 3]
-- FORBIDDEN: Passive filler like "Wait for her to make the next move", "Watch and see what happens", or "Wait quietly". Always offer active, forward-moving choices or direct spoken dialogue.`;
+- FORBIDDEN: Passive filler like "Wait for her to make the next move", "Watch and see what happens", or "Wait quietly". Always offer active, forward-moving choices or direct spoken dialogue.
+- NO REPEATED OR STALLED CHOICES (CRITICAL): NEVER repeat, rephrase, or echo any action/promise the player already made in the last 3 turns (e.g. if they already said they will pay someone back, DO NOT suggest "Promise to pay him back soon"). Every button must push the scene FORWARD to a new step, topic, or location.
+- Recent Player Actions (DO NOT repeat or rephrase these in [BUTTONS]): ${(g.log || []).filter(e => e && e.type === 'player' && !e.pendingRollNotice).slice(-4).map(e => `"${String(e.text || '').replace(/\s+/g, ' ').trim().slice(0, 60)}"`).join(' | ') || 'None yet'}`;
     }
 
     function extractGeminiText(data) {
@@ -8998,6 +9000,45 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       document.getElementById('btn-tx-confirm')?.addEventListener('click', () => resolvePendingTx(true));
     });
 
+    function filterRepeatedChoices(choices, g) {
+      if (!Array.isArray(choices) || choices.length <= 1 || !g) return choices;
+      const stopWords = new Set(['the','a','an','to','of','and','or','in','on','at','for','with','from','into','about','that','this','these','those','i','im','ill','id','me','my','you','your','he','him','his','she','her','they','them','their','we','us','our','it','its','is','are','was','were','be','been','will','would','could','should','can','just','soon','again','still','then','now','back','up','out','tell','say','ask','promise','pledge','swear','assure','reassure','agree','offer','try','go','make']);
+      const stem = (w) => w.replace(/(?:ing|ed|es|s)$/, '');
+      const contentWords = (txt) => {
+        const clean = String(txt || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9\s]/g, ' ');
+        return new Set(clean.split(/\s+/).filter(w => w.length >= 3 && !stopWords.has(w)).map(stem).filter(w => w.length >= 2));
+      };
+      const isTooSimilar = (aSet, bSet) => {
+        if (!aSet.size || !bSet.size) return false;
+        let overlap = 0;
+        for (const w of aSet) if (bSet.has(w)) overlap++;
+        const minLen = Math.min(aSet.size, bSet.size);
+        return (overlap >= 1 && overlap / minLen >= 0.75) || (overlap >= 2 && overlap / minLen >= 0.5);
+      };
+      const recentPlayerTexts = (Array.isArray(g.log) ? g.log : [])
+        .filter(e => e && e.type === 'player' && !e.pendingRollNotice)
+        .slice(-4)
+        .map(e => String(e.text || '').toLowerCase());
+      const recentWordSets = recentPlayerTexts.map(contentWords);
+      const justPromisedPayback = recentPlayerTexts.some(t => /\bpay\b.{0,20}\bback\b|\bowe\b|\bpay later\b|\brepay\b/.test(t));
+
+      const kept = [];
+      const keptSets = [];
+      for (const ch of choices) {
+        const label = String((ch && ch.label) || ch || '').trim();
+        if (!label) continue;
+        const low = label.toLowerCase();
+        const cSet = contentWords(low);
+        const dupRecentPayback = justPromisedPayback && /\b(promise|swear|assure|reassure|tell|remind)\b.{0,28}\b(pay|repay|owe)\b|\bpay\b.{0,20}\bback\b.{0,12}\b(soon|later)\b/.test(low);
+        const dupRecent = recentWordSets.some(rSet => isTooSimilar(cSet, rSet));
+        const dupWithinTurn = keptSets.some(kSet => isTooSimilar(cSet, kSet));
+        if (dupRecentPayback || dupRecent || dupWithinTurn) continue;
+        kept.push(ch);
+        keptSets.push(cSet);
+      }
+      return kept.length ? kept : [choices[choices.length - 1]];
+    }
+
     function handleLiveAIResponse(g, aiText, fallbackFn, rollInfo = null) {
       state.isThinking = false;
       if (!state.game || state.game !== g) return;
@@ -9119,7 +9160,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       autoRemoveConsumedItems(g, metaChanges, lastPlayerText, cleanBody);
       advanceGameTime(g, lastPlayerText, cleanBody);
       grantActionXPAndProficiency(g, metaChanges, { actionText: lastPlayerText, aiText: cleanBody, rollInfo });
-      if (parsedChoices.length) g.aiChoices = parsedChoices;
+      if (parsedChoices.length) g.aiChoices = filterRepeatedChoices(parsedChoices, g);
       if (parsedUtils.length) g.aiUtilityButtons = parsedUtils;
       g.log.push({
         type: 'scene',
@@ -9744,7 +9785,7 @@ Rules:
               const { rawLine, cleanBody: preMetaBody, parsedChoices, parsedUtils } = parseButtonsFromAIText(aiText);
               const { cleanText: cleanBody, meta } = parseAndStripAIMetaTags(preMetaBody);
               const metaChanges = applyAIMetaTags(g, meta);
-              if (parsedChoices.length) g.aiChoices = parsedChoices;
+              if (parsedChoices.length) g.aiChoices = filterRepeatedChoices(parsedChoices, g);
               if (parsedUtils.length) g.aiUtilityButtons = parsedUtils;
               oldEntry.text = cleanBody;
               oldEntry.buttonsLine = rawLine || oldEntry.buttonsLine;
