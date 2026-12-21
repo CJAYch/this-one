@@ -7368,6 +7368,18 @@ ${openingText}`;
       return isSearchOrSocial && !hasActiveCastOrStunt;
     }
 
+    function isDeferredOrAgreedFutureAction(raw) {
+      const s = String(raw || '').toLowerCase().trim();
+      if (!s) return false;
+      const hasAgreementVerb = /\b(agree(?:d|s|ing)?|promise(?:d|s|ing)?|accept(?:ed|s|ing)?|plan(?:s|ned|ning)?|schedul(?:e|ed|ing)|decid(?:e|ed|ing)|offer(?:s|ed|ing)?|propos(?:e|ed|ing)?|suggest(?:s|ed|ing)?|tell(?:s|ing)?|told|say(?:s|ing)?|said|invite(?:d|s|ing)?|challenge(?:d|s|ing)?|decline(?:d|s|ing)?|refuse(?:d|s|ing)?|postpone(?:d|s|ing)?|rain check)\b/.test(s);
+      const hasFutureMarker = /\b(later(?:\s+(?:date|today|tonight|on|this week|this month))?|tomorrow|next\s+(?:week|month|time|day|morning|afternoon|evening|year|session|class|lesson)|sometime|some\s+day|another\s+(?:day|time)|in\s+the\s+future|when\s+(?:i|we)(?:'re| are|'m| am)?\s+ready|after\s+(?:this|class|lunch|dinner|the\s+exam|school|training|resting)|once\s+i|some other time)\b/.test(s);
+      if (hasAgreementVerb && hasFutureMarker) return true;
+      if (/\b(?:agreed?|promised?|accepted?|scheduled?|planned?)\s+to\s+(?:spar|train|practice|fight|duel|meet|go|visit|study|help|attack|run|exercise|workout)\b/.test(s) && !/\b(?:right now|immediately)\b/.test(s)) return true;
+      if (/\b(?:let'?s|we can|we'll|we should|i'll|i will|i can)\s+(?:spar|train|practice|fight|duel)\b.{0,28}\b(?:later|tomorrow|next|sometime|another|after)\b/.test(s)) return true;
+      if (/\b(?:at a later date|rain check|another time|some other time)\b/.test(s)) return true;
+      return false;
+    }
+
     function estimateActionResourceCost(rawLabel, g, explicitCheck = null) {
       const label = String(rawLabel || '').trim();
       const low = label.toLowerCase();
@@ -7377,6 +7389,10 @@ ${openingText}`;
       if (/\b(rest|sleep|nap|catch (?:my|your) breath|recover|meditate|sit down|take a break|ask.{0,12}break|request.{0,12}break|for a break|quick break|short break|eat|drink|relax|wait quietly|cool down)\b/.test(low) &&
           !/\b(attack|strike|jump|sprint|cast|dodge|fight|block|parry)\b/.test(low)) {
         return { stamina: 0, energy: 0, restStamina: 20, restEnergy: 15 };
+      }
+      // Agreeing/promising/planning to do something at a later date costs 0 Stamina & 0 Energy right now
+      if (isDeferredOrAgreedFutureAction(low)) {
+        return { stamina: 0, energy: 0, restStamina: 0, restEnergy: 0 };
       }
       // Pure search/read/observe/social actions (e.g. "search the library for scrolls") cost 0 Stamina & 0 Energy!
       if (isPassiveSearchOrSocialAction(low)) {
@@ -7791,6 +7807,10 @@ ${openingText}`;
       if (!rawLbl || rawLbl.startsWith('[')) return null;
       const lbl = stripIdiomsAndSlang(rawLbl);
       if (!lbl) return null;
+      // Agreeing/promising/planning a future action (e.g. "I agreed to spar with Naruto at a later date") -> NO roll right now
+      if (isDeferredOrAgreedFutureAction(rawLbl) && !/\b(lie to|bluff|deceive|persuade|convince|intimidat|bribe)\b/.test(lbl)) {
+        return null;
+      }
 
       // Pure casual dialogue questions/exclamations without an explicit risky/magical/combat action -> NO roll
       const hasExplicitSkill = /\b(jutsu|ninjutsu|genjutsu|clone|rasengan|chidori|spell|magic|fireball|lightning|technique|domain|bankai|breathing|bending|ki blast|kamehameha|alchemy|summon|necromanc|curse|hex)\b/.test(lbl);
@@ -8191,7 +8211,17 @@ ${openingText}`;
     function buildQuestnerSystemPrompt(g) {
       const ch = g.character;
       const sc = getStatSchema(g.worldId);
-      const codexText = (g.codex || []).filter(c => c && (!c.kind || c.kind === 'character')).map(c => `${c.name} (${c.role}, Attitude: ${c.attitude}, ${c.knowsPlayerName ? 'knows your name' : "has NOT exchanged names with you yet"}${c.lastLocation ? `, Last seen: ${c.lastLocation}` : ''}${c.nickname ? `; calls you "${c.nickname}"` : ''}): ${c.note}`).join(' | ');
+      const _getFirstName = (full) => {
+        const parts = String(full || '').trim().split(/\s+/).filter(Boolean);
+        if (parts.length < 2) return String(full || '').trim();
+        const titleRe = /^(lord|lady|master|captain|sensei|professor|guildmaster|commander|chief|elder|sir|dr\.?|mr\.?|mrs\.?|ms\.?|sergeant|general|admiral|hokage|mizukage|kazekage|raikage|tsuchikage)$/i;
+        return titleRe.test(parts[0]) ? parts[1] : parts[0];
+      };
+      const codexText = (g.codex || []).filter(c => c && (!c.kind || c.kind === 'character')).map(c => {
+        const _fn = _getFirstName(c.name);
+        const _useFirst = c.knowsPlayerName && _fn && _fn !== String(c.name || '').trim() && !/\b(the|of)\b/i.test(c.name);
+        return `${c.name} (${c.role}, Attitude: ${c.attitude}, ${c.knowsPlayerName ? `knows your name${_useFirst ? `; call "${_fn}"` : ''}` : "has NOT exchanged names with you yet"}${c.lastLocation ? `, Last seen: ${c.lastLocation}` : ''}${c.nickname ? `; calls you "${c.nickname}"` : ''}): ${c.note}`;
+      }).join(' | ');
       const npcPosText = (g.codex || []).filter(c => c.lastLocation).map(c => `${c.name} @ ${c.lastLocation}`).join(' | ') || 'Track each NPC strictly where they were last seen.';
       const invText = (g.inventory || []).map(i => i.name).join(', ') || 'None';
       const notesText = (g.directorNotes || []).join('; ') || 'None';
@@ -8220,7 +8250,8 @@ ${isOriginalSetting
   : `CANON CHARACTERS ONLY (CRITICAL): This is the world of ${canonSeries}. ALWAYS use actual canon characters from ${canonSeries} for every instructor, captain, examiner, ally, rival, villain, guard, merchant, or recurring NPC whenever one fits the role. DO NOT invent named original/OC characters (never invent names like "Captain Renji", "Kiri of the Mist", "Master Sato", "Sergeant Haru", etc.). If a minor background extra truly has no canon fit, leave them UNNAMED by role only (e.g., "a Chunin proctor", "an ANBU guard", "a shopkeeper", "a fellow student"). Keep every canon character's exact name, personality, speech style, rank, and relationships authentic to ${canonSeries}. NO CROSS-SERIES LEAKAGE: NEVER borrow names, characters, countries, cities, factions, or terms from ANY other anime, manga, game, or franchise.${canonRosterText ? `\nCANON ${canonSeries.toUpperCase()} CAST TO DRAW FROM: ${canonRosterText}` : ''}`}
 ${isCharacterUnnamed(g)
   ? `PLAYER NAME UNKNOWN: Do NOT invent a name. Have an NPC or narrator ask their name until told. When the player gives their name, include [PLAYER_NAME: Their Name] on a trailing line.`
-  : `FIRST MEETINGS & NAME EXCHANGES (CRITICAL): NPCs do NOT magically know your name ("${ch.name}") unless listed as "knows your name" in NPCs below. When meeting a stranger for the first time, keep them introducing themselves naturally (or ask/exchange names before using yours)—unless someone already introduced you. Once you and an ACTUAL INDIVIDUAL NPC directly exchange names or introduce yourselves, emit [MET: NPC Full Name] on a trailing line. NEVER emit [MET:] for clans, surnames/lineages (like Namikaze or Uchiha), titles, groups, or places. For NPCs who already know your name, they may call you "${ch.name}"${ch.nickname ? ` or "${ch.nickname}"` : ''} in dialogue. If an NPC coins a new nickname, add [NICKNAME: NPC Name = New Nickname].`}
+  : `FIRST MEETINGS & NAME EXCHANGES (CRITICAL): NPCs do NOT magically know your name ("${ch.name}") unless listed as "knows your name" in NPCs below. When meeting a stranger for the first time, keep them introducing themselves naturally (or ask/exchange names before using yours)—unless someone already introduced you. Once you and an ACTUAL INDIVIDUAL NPC directly exchange names or introduce yourselves, emit [MET: NPC Full Name] on a trailing line. NEVER emit [MET:] for clans, surnames/lineages (like Namikaze or Uchiha), titles, groups, or places. For NPCs who already know your name, they should call you "${_getFirstName(ch.name)}"${ch.nickname ? ` or "${ch.nickname}"` : ''} (first name only, NOT your full name every time) in dialogue. If an NPC coins a new nickname, add [NICKNAME: NPC Name = New Nickname].`}
+- FIRST NAMES ONLY AFTER MEETING (CRITICAL): Use a character's full name ONLY on their first introduction/meeting (and in hidden [MET:]/[CODEX:] tags). Once you have met or been introduced to a character, refer to them by their FIRST NAME ONLY in narration, dialogue, and [BUTTONS:] (e.g., "Iruka", "Naruto", "Sakura"—NOT "Iruka Umino", "Naruto Uzumaki", "Sakura Haruno" every time), unless calling roll, speaking formally, or telling apart two people with the same first name.
 CONTINUITY, MEMORY & NPC POSITIONS (CRITICAL):
 - NEVER teleport NPCs or confuse locations/characters. If an NPC sent the player to deliver something to another location, that NPC stays where they sent you from unless they actually traveled in-story.
 - Whenever an NPC moves to a new place or is met somewhere specific, add [NPC_LOC: NPC Name = Location Name] on a trailing line.
@@ -10732,6 +10763,10 @@ Rules:
       if (/\b(hours? later|several hours pass|half a day passes|by sunset|by dusk|by nightfall|arrives? (?:at|in) the (?:town|village|city) hours later)\b/.test(t)) {
         return Math.max(1800, Math.round((3 * 3600 * travelMult) / 60) * 60);
       }
+      // Agreeing/promising to train/spar at a later date is just a quick conversation (3m), not active training
+      if (typeof isDeferredOrAgreedFutureAction === 'function' && isDeferredOrAgreedFutureAction(a)) {
+        return 3 * 60;
+      }
       // Extended training / studying for hours (90m base, scaled slightly by stamina conditioning)
       if (/\b(train|practice|study|spar)\b.{0,24}\b(for hours|all morning|all afternoon|hard|session)\b/.test(a)) {
         return Math.max(2700, Math.round((90 * 60 * restMult) / 60) * 60);
@@ -10836,18 +10871,73 @@ Rules:
     function advanceGameTime(g, actionText = '', aiText = '') {
       if (!g) return 0;
       ensureGameTimeState(g);
-      const a = String(actionText || '').toLowerCase();
+      const a = String(actionText || '').toLowerCase().trim();
+      const curSec = Math.floor(g.timeSeconds);
+      const curDay = Math.floor(curSec / 86400);
+      const curSecInDay = curSec % 86400;
+      const curHour = curSecInDay / 3600;
+      const jumpToTimeOfDay = (targetHour, targetMin = 0, forceNextDay = false) => {
+        const targetSecInDay = targetHour * 3600 + targetMin * 60;
+        let targetDay = curDay;
+        if (forceNextDay || targetSecInDay <= curSecInDay) targetDay += 1;
+        const target = targetDay * 86400 + targetSecInDay;
+        const diff = Math.max(60, target - curSec);
+        g.timeSeconds = target;
+        return diff;
+      };
+
       // Sleeping wakes up cleanly at 7:00 AM the next morning
       if (/\b(sleep|go to bed|call it a night|turn in for the night|camp for the night|rest until morning|overnight|long rest)\b/.test(a)) {
-        const curSec = Math.floor(g.timeSeconds);
-        const curDay = Math.floor(curSec / 86400);
-        const curHour = (curSec % 86400) / 3600;
         const wakeDay = curHour < 6 ? curDay : curDay + 1;
         const target = wakeDay * 86400 + 7 * 3600; // 7:00 AM
         const diff = Math.max(3600, target - curSec);
         g.timeSeconds = target;
         return diff;
       }
+
+      // Explicit player time skip / fast-forward / wait-until cues
+      const isSkipPhrase = /\b(time[\s-]?skip|skip(?: ahead| forward| to| past)?|fast[\s-]?forward|timeskip|jump ahead|jump to|pass the time|wait(?:ing)? (?:until|till|for)|rest (?:until|till)|until the end of|till the end of|to the end of|end of (?:the )?(?:day|school|class|shift)|by the end of the day|later that (?:day|evening|night|afternoon)|next morning|next day|tomorrow morning)\b/.test(a);
+      if (isSkipPhrase) {
+        // 1. Explicit duration: e.g. "skip 2 hours", "fast forward 30 minutes", "skip 3 days"
+        const durMatch = a.match(/\b(\d+(?:\.\d+)?)\s*(days?|hours?|hrs?|minutes?|mins?)\b/);
+        if (durMatch && !/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/.test(a)) {
+          const val = parseFloat(durMatch[1]);
+          const unit = durMatch[2];
+          let addSec = 0;
+          if (/^day/.test(unit)) addSec = Math.round(val * 86400);
+          else if (/^(hour|hr)/.test(unit)) addSec = Math.round(val * 3600);
+          else addSec = Math.round(val * 60);
+          if (addSec > 0) {
+            g.timeSeconds += addSec;
+            return addSec;
+          }
+        }
+        // 2. Explicit clock time: e.g. "skip to 5pm", "wait until 3:30 pm", "fast forward to 8:00 am"
+        const clkMatch = a.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/);
+        if (clkMatch) {
+          let h = parseInt(clkMatch[1], 10);
+          const m = clkMatch[2] ? parseInt(clkMatch[2], 10) : 0;
+          const ap = clkMatch[3];
+          if (ap === 'pm' && h < 12) h += 12;
+          if (ap === 'am' && h === 12) h = 0;
+          if (h >= 0 && h <= 23 && m >= 0 && m <= 59) return jumpToTimeOfDay(h, m);
+        }
+        // 3. End of school / class (3:00 PM) vs End of the day (6:00 PM, or 9:00 PM if already evening)
+        if (/\b(end of (?:the )?(?:school|class|classes|lessons?|academy|shift)|after school)\b/.test(a)) {
+          return jumpToTimeOfDay(15, 0);
+        }
+        if (/\b(end of (?:the )?day|rest of (?:the )?day)\b/.test(a)) {
+          return jumpToTimeOfDay(curHour < 18 ? 18 : 21, 0);
+        }
+        // 4. Named times of day
+        if (/\b(midnight)\b/.test(a)) return jumpToTimeOfDay(0, 0, true);
+        if (/\b(next day|tomorrow|next morning|morning|dawn|sunrise)\b/.test(a)) return jumpToTimeOfDay(7, 0, curHour >= 6);
+        if (/\b(night|tonight|nighttime|bedtime|dark)\b/.test(a)) return jumpToTimeOfDay(21, 0);
+        if (/\b(evening|dusk|sunset|dinner|supper)\b/.test(a)) return jumpToTimeOfDay(18, 0);
+        if (/\b(afternoon)\b/.test(a)) return jumpToTimeOfDay(13, 0);
+        if (/\b(lunch|midday|noon)\b/.test(a)) return jumpToTimeOfDay(12, 0);
+      }
+
       const sec = estimateActionTimeSeconds(actionText, aiText, g);
       g.timeSeconds += sec;
       return sec;
