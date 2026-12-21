@@ -7748,11 +7748,12 @@ ${openingText}`;
         return null;
       }
 
-      // Passive/calm/everyday actions -> NO roll (unless clearly risky/magical/combat)
-      if (/^(?:watch|listen|wait|look|observe|pause|sit|rest|sleep|camp|walk|step|follow|ask|tell|say|speak|talk|whisper|greet|thank|sip|eat|drink|read|check|scan|browse|stretch|tighten|grip|hold|fall in|notice|force your eyes|let the cold)/.test(lbl)) {
-        if (!/(cast |summon|transform|channel |mold |unleash |attack|strike|fight|slash|shoot|punch|kick|sweep|trip|stab|parry|block|counter|dodge|sneak|steal|pickpocket|pick lock|gamble|bet|wager|persuade|convince|bluff|intimidat|backflip|throw)/.test(lbl)) {
-          return null;
-        }
+      // Passive / calm / everyday movement & routine actions -> NO roll (unless clearly risky/magical/combat)
+      const hasRiskyAct = /\b(cast|summon|transform|channel|mold|unleash|attack|strike|fight|slash|shoot|punch|kick|sweep|trip|stab|parry|block|counter|dodge|sneak|steal|pickpocket|pick lock|gamble|bet|wager|persuade|convince|bluff|intimidat|backflip|throw|ambush|assassinate|break in|forced entry|escape|flee|chase|race|leap|vault|climb)\b/.test(lbl);
+      const isBasicMovementOrRoutine = /\b(?:head|heads|heading|go|going|walk|walking|stroll|return|returning|leave|leaving|exit|enter|step|travel|move|arrive|run back|head back|go back|go home|head home|go to sleep|head to bed|turn in|order|pay|buy|thank|greet|wave|nod|smile|shrug|sigh|sit down|stand up|open the door|knock on|close the door|put on|take off|pack|unpack|wash|shower|change clothes)\b/.test(lbl) ||
+        /^(?:i\s+(?:better|should|will|think i'?ll|want to|need to|gonna|am going to|'m going to|'ll)\s+)?(?:head|go|walk|return|leave|enter|sit|stand|rest|sleep|eat|drink|talk|ask|tell|say|greet|thank|order|buy|pay|open|knock|check|watch|listen|wait|look|observe|follow|nod|smile|wave)\b/.test(lbl);
+      if (isBasicMovementOrRoutine && !mentionsSkillOrJutsu && !hasRiskyAct) {
+        return null;
       }
 
       // Action complexity / stunt difficulty multiplier
@@ -7763,7 +7764,7 @@ ${openingText}`;
       const dcBump = isExtremeStunt ? 4 : (isHardMove ? 2 : (isEasyMove ? -2 : 0));
 
       // 1. Luck / Tactics / Chance -> Intelligence
-      if (/(gamble|bet|wager|coin flip|flip a coin|roll dice|dice|poker|blackjack|roulette|raffle|lottery)/.test(lbl)) {
+      if (/\b(gamble|bet|wager|coin flip|flip a coin|roll dice|dice|poker|blackjack|roulette|raffle|lottery)\b/.test(lbl)) {
         return { attr: 'cunning', tag: 'Intelligence', dc: Math.max(6, 8 + dcBump) };
       }
       // 2. Social / Persuasion / Bluff / Intimidation -> Charisma
@@ -7802,7 +7803,7 @@ ${openingText}`;
         return true;
       }
       const lbl = (choice.label || '').toLowerCase();
-      if (/(attack|strike|fight|slash|combat|parry|block|dodge|leap|vault|sneak|steal|dex|agility|gamble|bet|wager|dice|coin|luck|chance|roulette|cards)/.test(lbl)) {
+      if (/\b(attack|strike|fight|slash|combat|parry|block|dodge|leap|vault|sneak|steal|dex|agility|gamble|bet|wager|dice|coin|luck|chance|roulette|cards)\b/.test(lbl)) {
         return true;
       }
       return false;
@@ -8153,6 +8154,7 @@ PACING, END-OF-SEQUENCE CLARITY & GENTLE DIRECTION:
 - Move transitions quickly: walking down a corridor or traveling takes 1–2 turns MAX before arriving at the new area.
 - At the END of any test, exam, duel, or sequence, have an NPC or narrator clearly state the outcome (e.g., whether you passed/graduated or failed).
 - If the player is waiting, following an NPC's lead, or relying on you for direction, gently advance the scene forward instead of stalling.
+- NO ROLLS FOR BASIC ACTIONS: Simple everyday actions (walking/heading to a known place like the academy or home, entering a room, eating, sleeping, ordering food, basic chatting) NEVER require a dice roll—just narrate them smoothly.
 - EARNED MASTERY: Unlearned techniques fail or feel clumsy until taught or practiced in-story.
 - SKILLS, SPELLS & JUTSU TRACKING: Whenever the player learns, unlocks, OR uses a specific spell, skill, jutsu, breathing form, or technique, emit [ABILITY: Exact Name | concise 1-sentence description of what it does | energyCost | staminaCost] so it appears in their Inventory → Spells menu with a real description and cost. ALWAYS use the real, specific canonical technique/spell name — NEVER bare category labels (like "Fire Style", "Water Breathing", "Fire Magic", "Cursed Technique", "Blood Demon Art", or "Kido").${g.worldId === 'shinobi_exams' ? `
 - NARUTO JUTSU NAMING (CRITICAL): Terms like "Fire Style", "Water Style", "Earth Style", "Wind Style", and "Lightning Style" are general nature-release CATEGORIES, NOT standalone jutsu names. ALWAYS use real canonical jutsu names in "Style: Jutsu Name" format (e.g., "Fire Style: Fireball Jutsu", "Fire Style: Phoenix Flower Jutsu", "Earth Style: Mud Wall", "Water Style: Water Dragon Jutsu", "Water Style: Hidden Mist Jutsu", "Wind Style: Great Breakthrough", "Lightning Style: Chidori", plus Academy jutsu "Clone Jutsu", "Transformation Jutsu", "Substitution Jutsu", "Shadow Clone Jutsu").` : ''}
