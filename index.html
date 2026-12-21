@@ -1225,6 +1225,29 @@
     </div>
   </header>
 
+  <!-- Purchase / Sale Confirmation Modal -->
+  <div id="tx-confirm-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl bg-[#131318] border border-amber-500/35 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <span id="tx-confirm-badge" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/35">Purchase</span>
+        <span id="tx-confirm-amount" class="text-sm font-bold text-white tabular-nums">-6 Gold</span>
+      </div>
+      <div class="space-y-1">
+        <h3 id="tx-confirm-title" class="text-base font-bold text-white">Confirm Purchase</h3>
+        <p id="tx-confirm-desc" class="text-xs text-gray-300 leading-relaxed">Complete this transaction?</p>
+      </div>
+      <div class="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 flex items-center justify-between text-xs">
+        <span class="text-gray-400">Your Gold</span>
+        <span id="tx-confirm-balance" class="font-semibold text-amber-200 tabular-nums">50 → 44 Gold</span>
+      </div>
+      <p id="tx-confirm-warning" class="hidden text-[11px] text-rose-300 font-medium"></p>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="btn-tx-cancel" type="button" class="h-11 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-sm font-semibold text-gray-200 transition-colors">Cancel</button>
+        <button id="btn-tx-confirm" type="button" class="h-11 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/50 text-sm font-semibold text-amber-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast-container" class="fixed right-4 z-50 flex flex-col gap-2 pointer-events-none" style="bottom: calc(var(--qw-bottom-reserve) + 12px);"></div>
 
@@ -8008,6 +8031,72 @@ ${openingText}`;
       }
     }
 
+    // --- COMPREHENSIVE AI MEMORY DIGEST (LOCATIONS, EVENTS, ITEMS, DIALOGUE) ---
+    function buildStructuredMemoryDigest(g) {
+      if (!g) return '';
+      const lines = [];
+
+      // 1) Visited Locations
+      const locSet = new Set();
+      if (Array.isArray(g.codex)) {
+        for (const c of g.codex) {
+          if (c && c.kind === 'place' && c.name) locSet.add(c.name.trim());
+        }
+      }
+      if (Array.isArray(g.log)) {
+        for (const e of g.log) {
+          if (e && e.type === 'scene' && e.location && !/^(GM Note|Action Blocked)$/i.test(e.location)) {
+            locSet.add(String(e.location).trim());
+          }
+        }
+      }
+      if (locSet.size) {
+        lines.push(`- Visited Locations: ${[...locSet].slice(-14).join(', ')}`);
+      }
+
+      // 2) Owned Abilities / Jutsu / Skills
+      const abs = (g.character && Array.isArray(g.character.abilities)) ? g.character.abilities.filter(Boolean) : [];
+      if (abs.length) {
+        lines.push(`- Known Abilities/Techniques: ${abs.slice(0, 20).join(', ')}`);
+      }
+
+      // 3) Key Events & Milestones from story log
+      const events = [];
+      if (Array.isArray(g.log)) {
+        for (const e of g.log) {
+          if (!e || e.type !== 'scene' || !Array.isArray(e.changes)) continue;
+          for (const ch of e.changes) {
+            const s = String(ch || '').trim();
+            if (!s) continue;
+            if (/^(Learned:|Found:|Bought:|Consumed:|Removed:|Moved to |Rank Up|Completed:|New Quest|MILESTONE|Level \d+|Name set:)/i.test(s) || /→|Lv\.\d+!/i.test(s)) {
+              events.push(s);
+            }
+          }
+        }
+      }
+      if (events.length) {
+        lines.push(`- Key Events & Changes So Far: ${events.slice(-18).join(' | ')}`);
+      }
+
+      // 4) Key Quoted Dialogue Lines from earlier scenes (keeps promises, threats, prices & NPC voices alive)
+      const quotes = [];
+      if (Array.isArray(g.log)) {
+        const scenes = g.log.filter(e => e && e.type === 'scene' && e.text && !/^(GM Note|Action Blocked)$/i.test(e.location || ''));
+        for (const sc of scenes.slice(-14)) {
+          const txt = String(sc.text || '').replace(/\*\*/g, '');
+          const matches = [...txt.matchAll(/["“]([^"”\n]{12,115})["”]/g)].map(m => m[1].trim());
+          for (const q of matches.slice(-2)) {
+            quotes.push(`"${q}"`);
+          }
+        }
+      }
+      if (quotes.length) {
+        lines.push(`- Notable Recent Dialogue (remember who said what): ${quotes.slice(-10).join(' | ')}`);
+      }
+
+      return lines.join('\n');
+    }
+
     function buildQuestnerSystemPrompt(g) {
       const ch = g.character;
       const sc = getStatSchema(g.worldId);
@@ -8051,9 +8140,10 @@ STATS, HEALTH, ENERGY, MONEY, ITEMS & RANKS:
 - Deduct or restore health whenever the player takes damage or heals: [HP: -N] or [HP: +N].
 - Deduct or restore ${sc.energy} whenever the player uses a technique/ability/spell or rests/recovers: [ENERGY: -N] or [ENERGY: +N].
 - Apply permanent stat gains or losses from breakthroughs, training rewards, buffs, or curses: [STAT: might/cunning/lore/charm/maxhp/maxenergy +N or -N].
-- Track NEW money gained or spent with [GOLD: +Amount] or [GOLD: -Amount] on a trailing line ONCE ONLY on the exact turn the transaction happens. NEVER repeat a charge or payment from an earlier turn. REALISTIC PRICING: Food, drinks, ramen, snacks = 2–8 Gold (never 30–50 for a meal!); small supplies/bandages/ration pills = 3–10 Gold; inn room/night = 10–20 Gold; common gear (kunai, shuriken, plain clothes) = 12–35 Gold; uncommon gear/utility scrolls = 40–90 Gold; rare gear/technique scrolls = 100–250 Gold; epic/legendary/S-rank gear = 300+ Gold. Selling an item pays 50–70% of its value.
+- TRUST THE TRANSACTION LEDGER (CRITICAL): Before asking the player to pay for anything or having an NPC get angry about an unpaid bill, ALWAYS check "Recent Confirmed Transactions" below. If a purchase is listed there as PAID, the player ALREADY paid for it—NEVER re-charge them or claim they did not pay.
+- Track NEW money gained or spent with [GOLD: +Amount] or [GOLD: -Amount] on a trailing line ONCE ONLY on the exact turn the transaction happens (the UI will ask the player to confirm every purchase/sale before gold actually changes). NEVER repeat a charge or payment from an earlier turn. REALISTIC PRICING: Food, drinks, ramen, snacks = 2–8 Gold (never 30–50 for a meal!); small supplies/bandages/ration pills = 3–10 Gold; inn room/night = 10–20 Gold; common gear (kunai, shuriken, plain clothes) = 12–35 Gold; uncommon gear/utility scrolls = 40–90 Gold; rare gear/technique scrolls = 100–250 Gold; epic/legendary/S-rank gear = 300+ Gold. Selling an item pays 50–70% of its value.
 - Give found weapons/gear/items creative, memorable, setting-appropriate names (never generic "Iron Sword" or "Basic Dagger"), and add [ITEM: Creative Name | weapon/armor/item | Short desc].
-- Remove consumed, broken, given away, or sold items with [REMOVE_ITEM: Item Name].
+- Remove consumed, broken, given away, or sold items with [REMOVE_ITEM: Item Name]. NEVER add food or drinks eaten right away at a counter/restaurant into inventory.
 - Rank titles are EARNED separately from level. Only add [RANK_UP: New Rank Title] when the player genuinely earns a promotion via exam, trial, guild review, or milestone.
 EVENT, TRIAL & QUEST CONTINUITY (CRITICAL):
 - Once a test, assessment, exam, mission, job, or trial starts (see Active Task(s) below), STAY LOCKED to that exact objective and rules until it reaches a clear pass/fail/completion outcome. NEVER swap it mid-scene for a different test or unrelated event.
@@ -8067,6 +8157,8 @@ PACING, END-OF-SEQUENCE CLARITY & GENTLE DIRECTION:
 - SKILLS, SPELLS & JUTSU TRACKING: Whenever the player learns, unlocks, OR uses a specific spell, skill, jutsu, breathing form, or technique, emit [ABILITY: Exact Name | concise 1-sentence description of what it does | energyCost | staminaCost] so it appears in their Inventory → Spells menu with a real description and cost. ALWAYS use the real, specific canonical technique/spell name — NEVER bare category labels (like "Fire Style", "Water Breathing", "Fire Magic", "Cursed Technique", "Blood Demon Art", or "Kido").${g.worldId === 'shinobi_exams' ? `
 - NARUTO JUTSU NAMING (CRITICAL): Terms like "Fire Style", "Water Style", "Earth Style", "Wind Style", and "Lightning Style" are general nature-release CATEGORIES, NOT standalone jutsu names. ALWAYS use real canonical jutsu names in "Style: Jutsu Name" format (e.g., "Fire Style: Fireball Jutsu", "Fire Style: Phoenix Flower Jutsu", "Earth Style: Mud Wall", "Water Style: Water Dragon Jutsu", "Water Style: Hidden Mist Jutsu", "Wind Style: Great Breakthrough", "Lightning Style: Chidori", plus Academy jutsu "Clone Jutsu", "Transformation Jutsu", "Substitution Jutsu", "Shadow Clone Jutsu").` : ''}
 HIGHLIGHTING: Wrap at most 2–3 genuinely STORY-IMPORTANT **locations**, **named people**, **key items**, or **abilities** in **double asterisks**. Do NOT highlight casual dialogue words, clan names referenced in passing, or minor background details.
+PLAYER AUTHORITY & GM CORRECTIONS (TOP PRIORITY): The player is in charge of the game. If the player directly tells you something is wrong, corrects a fact (payment, item, location, relationship, dialogue, or mistake), or directs a fix—EVEN without parentheses—IMMEDIATELY listen and accept it. Open briefly with an acknowledgment like "(You're right, let me fix that.)" and continue seamlessly with the corrected reality. NEVER argue, double down on a GM mistake, or keep an NPC mad over an error the player corrected.
+MEMORY CONTINUITY (CRITICAL): Track and respect EVERY remembered character, item, ability, location, event, and line of dialogue listed below—never contradict or forget past conversations, promises, prices, or where people were left.
 OUT-OF-CHARACTER GM: If the player writes in (parentheses), reply out-of-character in parentheses and STOP without advancing the story.
 CURRENT STATE:
 - Protagonist: ${ch.name}${ch.nickname ? ` (prefers "${ch.nickname}")` : ''} | Lv.${ch.level} | Earned Rank: ${rankTitle} | Class/Role: ${ch.role} | Lineage/Bloodline: ${ch.lineage || 'Ordinary / Unspecified'} | Affinity: ${ch.affinity || 'Unawakened'}${getLineageTrait(ch.lineage) ? `\n- Hereditary Lineage Trait: ${getLineageTrait(ch.lineage).desc}` : ''}${customPS ? `\n- CHOSEN POWER SYSTEM (USE IN THIS WORLD): ${customPS.name} (from ${customPS.source}) — ${customPS.desc} Let the player learn, train, and use this power system naturally here; locals treat it as rare or unfamiliar. Keep all other world lore, NPCs, and places 100% native to this story.` : ''}${ch.customAbilityDesc ? `\n- CUSTOM ABILITY DETAILS: ${ch.affinity} — ${ch.customAbilityDesc}` : ''}
@@ -8075,9 +8167,12 @@ CURRENT STATE:
 - Stats: ${sc.might.name} ${ch.attrs.might}, ${sc.cunning.name} ${ch.attrs.cunning}, ${sc.lore.name} ${ch.attrs.lore}, ${sc.charm.name} ${ch.attrs.charm}${(() => { const _ex = ensureExtraStats(g); return _ex.names && _ex.names.length ? `\n- World Stats: ${_ex.names.map(n => `${n} ${_ex.map[n]}`).join(', ')}` : ''; })()}
 - Location: ${g.location}
 - Current In-Game Time: ${formatGameClock(g)} (${getTimeOfDayLabel(g)})
+- Daily Schedule & Pacing: ${getDailyScheduleContext(g).promptLine}
 - NPC Positions: ${npcPosText}
 - Active Task(s): ${activeTasksText}
-- Inventory: ${invText}
+- Inventory: ${(g.inventory || []).map(i => (i.qty && i.qty > 1) ? `${i.name} (x${i.qty})` : i.name).join(', ') || 'None'}
+${buildStructuredMemoryDigest(g)}
+- Recent Confirmed Transactions (AUTHORITATIVE — DO NOT RE-CHARGE): ${getRecentTxLedgerText(g)}
 - NPCs & Relationships: ${codexText}
 - Flexible Story Plot Guide: ${storyArcText}
 - Director Reminders: ${notesText}${memText ? `\nSTORY MEMORY: ${memText}` : ''}${customPromptText ? `\nSTORY OVERRIDE: ${customPromptText}` : ''}${cardsBlock ? `\nACTIVE AI CARDS:\n${cardsBlock}` : ''}
@@ -8399,20 +8494,37 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         }
       }
       if (meta.goldDelta) {
-        const lastActionStr = (Array.isArray(g.log) ? ([...g.log].reverse().find(x => x && x.type === 'player' && !x.pendingRollNotice)?.text || '') : '').toLowerCase();
+        const lastActionRaw = (Array.isArray(g.log) ? ([...g.log].reverse().find(x => x && x.type === 'player' && !x.pendingRollNotice)?.text || '') : '');
+        const lastActionStr = lastActionRaw.toLowerCase();
         const adjDelta = sanitizeGoldDeltaForContext(meta.goldDelta, lastActionStr, clean);
+        const isBuyCtx = adjDelta < 0 && /\b(buy|purchase|pay|spend|order|rent|hire|bribe|ticket|meal|ramen|drink|food|room|shop|merchant|vendor|store|cost|charge)\b/.test(`${lastActionStr} ${clean.toLowerCase()}`);
+        const isSellCtx = adjDelta > 0 && /\b(sell|sold|trade|pawn|buy it|buys it)\b/.test(`${lastActionStr} ${clean.toLowerCase()}`);
         const isRepeatCharge = adjDelta < 0 && g._lastGoldTx && g._lastGoldTx.delta === adjDelta &&
           ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 2) &&
           !/\b(buy|purchase|pay|spend|order|tip|bribe|rent|another|again|second|fee|cost|ticket|meal|drink|room)\b/.test(lastActionStr);
         if (adjDelta && !isRepeatCharge) {
-          const curGold = Math.max(0, Number(g.character.gold) || 0);
-          const nextGold = Math.max(0, curGold + adjDelta);
-          const actualDelta = nextGold - curGold;
-          g.character.gold = nextGold;
-          if (actualDelta !== 0) {
-            changes.push(`${actualDelta > 0 ? '+' : ''}${actualDelta} Gold`);
+          if (isBuyCtx || isSellCtx) {
+            const consumedNow = isActionConsumingNow(lastActionRaw, clean);
+            const itemNames = (Array.isArray(meta.items) && meta.items.length) ? meta.items.map(x => x.name).join(', ') : '';
+            meta._deferredTx = {
+              kind: isBuyCtx ? 'buy' : 'sell',
+              amount: Math.abs(adjDelta),
+              label: itemNames ? `${isBuyCtx ? 'Buy' : 'Sell'} ${itemNames}?` : `${isBuyCtx ? 'Pay for' : 'Sell for'} "${lastActionRaw.slice(0, 60)}"?`,
+              items: isBuyCtx && Array.isArray(meta.items) ? meta.items.slice() : [],
+              consumedImmediately: consumedNow,
+              g
+            };
+          } else {
+            const curGold = Math.max(0, Number(g.character.gold) || 0);
+            const nextGold = Math.max(0, curGold + adjDelta);
+            const actualDelta = nextGold - curGold;
+            g.character.gold = nextGold;
+            if (actualDelta !== 0) {
+              changes.push(`${actualDelta > 0 ? '+' : ''}${actualDelta} Gold`);
+              recordGoldTransaction(g, actualDelta < 0 ? 'buy' : 'received', Math.abs(actualDelta), lastActionRaw || 'Story event', g.character.gold);
+            }
+            g._lastGoldTx = { delta: adjDelta, turn: g.turn || 0 };
           }
-          g._lastGoldTx = { delta: adjDelta, turn: g.turn || 0 };
         }
       }
       if (Array.isArray(meta.abilities) && meta.abilities.length) {
@@ -8430,6 +8542,12 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
             if (registerPlayerAbility(g, it.name, it.desc)) {
               changes.push(`Learned: ${it.name}`);
             }
+            continue;
+          }
+          if (meta._deferredTx && meta._deferredTx.kind === 'buy') continue;
+          const _lastP = (Array.isArray(g.log) ? ([...g.log].reverse().find(x => x && x.type === 'player' && !x.pendingRollNotice)?.text || '') : '');
+          if (isConsumableItemObj(it) && isActionConsumingNow(_lastP, clean)) {
+            changes.push(`Consumed: ${it.name}`);
             continue;
           }
           const existingItem = g.inventory.find(x => String(x.name || '').toLowerCase() === it.name.toLowerCase());
@@ -8609,6 +8727,103 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       return `Name: ${ch.name} | Gender: ${gender} | Year: ${year} | Class: ${ch.role || 'Adventurer'} | Hero Rank: ${rank} | Ability: ${ability} | Ability Awakening Rank: ${awkRank} | Inventory: ${inv} | Key Relationships: ${rels}`;
     }
 
+    // --- AUTHORITATIVE TRANSACTION LEDGER & PRE-ACTION AFFORDABILITY GATE ---
+    function recordGoldTransaction(g, kind, amount, label, balanceAfter) {
+      if (!g) return;
+      if (!Array.isArray(g.txLedger)) g.txLedger = [];
+      const absAmt = Math.abs(Math.round(Number(amount) || 0));
+      if (!absAmt) return;
+      const cleanLabel = String(label || (kind === 'buy' ? 'Purchase' : kind === 'sell' ? 'Sale' : 'Gold change')).replace(/\s+/g, ' ').trim().slice(0, 70);
+      const clockStr = (typeof formatGameClock === 'function') ? formatGameClock(g, true) : `Turn ${g.turn || 1}`;
+      g.txLedger.push({
+        turn: g.turn || 1,
+        time: clockStr,
+        kind: kind === 'buy' ? 'PAID' : kind === 'sell' ? 'SOLD' : 'RECEIVED',
+        amount: absAmt,
+        label: cleanLabel,
+        balanceAfter: Math.max(0, Math.round(Number(balanceAfter ?? g.character?.gold) || 0))
+      });
+      if (g.txLedger.length > 12) g.txLedger = g.txLedger.slice(-12);
+    }
+
+    function getRecentTxLedgerText(g) {
+      if (!g) return 'None yet';
+      // Backfill ongoing games from existing scene .changes chips if txLedger is empty
+      if (!Array.isArray(g.txLedger) || g.txLedger.length === 0) {
+        const backfilled = [];
+        if (Array.isArray(g.log)) {
+          let lastAct = '';
+          for (let i = 0; i < g.log.length; i++) {
+            const e = g.log[i];
+            if (!e) continue;
+            if (e.type === 'player' && !e.pendingRollNotice) { lastAct = String(e.text || '').trim(); continue; }
+            if (e.type === 'scene' && Array.isArray(e.changes)) {
+              for (const ch of e.changes) {
+                const m = String(ch || '').match(/^([+-]\d+)\s*Gold\b/i);
+                if (!m) continue;
+                const d = parseInt(m[1], 10);
+                if (!d) continue;
+                backfilled.push({
+                  turn: null,
+                  time: 'Earlier',
+                  kind: d < 0 ? 'PAID' : 'RECEIVED',
+                  amount: Math.abs(d),
+                  label: lastAct ? lastAct.slice(0, 60) : (d < 0 ? 'Purchase' : 'Gold received'),
+                  balanceAfter: null
+                });
+              }
+            }
+          }
+        }
+        if (backfilled.length) g.txLedger = backfilled.slice(-8);
+      }
+      if (!Array.isArray(g.txLedger) || !g.txLedger.length) return 'None yet';
+      return g.txLedger.slice(-8).map(tx => {
+        const sign = tx.kind === 'PAID' ? '-' : '+';
+        const where = tx.turn ? `Turn ${tx.turn} (${tx.time})` : tx.time;
+        const bal = (typeof tx.balanceAfter === 'number') ? ` [Bal: ${tx.balanceAfter} Gold]` : '';
+        return `${where}: ${tx.kind} ${sign}${tx.amount} Gold — "${tx.label}"${bal}`;
+      }).join(' | ');
+    }
+
+    function checkActionAffordability(g, actionText) {
+      if (!g || !g.character) return { ok: true };
+      const ch = g.character;
+      const text = String(actionText || '').trim();
+      const lower = text.toLowerCase();
+      // 1) Check explicit gold cost mentioned in a buy/pay/order action
+      const isPayIntent = /\b(buy|purchase|pay|order|rent|hire|bribe|spend)\b/.test(lower);
+      if (isPayIntent) {
+        const priceM = lower.match(/\b(?:for|pay|spend|cost(?:ing)?)\s+\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|g\b)/i);
+        if (priceM) {
+          const needed = parseInt(priceM[1], 10);
+          const have = Math.max(0, Number(ch.gold) || 0);
+          if (needed > have) {
+            return { ok: false, reason: `Insufficient Funds: you need ${needed} Gold, but you only have ${have} Gold.` };
+          }
+        }
+      }
+      // 2) Check Energy / Chakra / Mana and Stamina resource costs
+      if (typeof estimateActionResourceCost === 'function') {
+        const est = estimateActionResourceCost(text, g, null);
+        if (est && est.energy > 0) {
+          const sc = (typeof getStatSchema === 'function') ? getStatSchema(g.worldId) : { enShort: 'Energy' };
+          const curEn = Math.max(0, Number(ch.energy) || 0);
+          if (curEn < est.energy) {
+            return { ok: false, reason: `Insufficient ${sc.enShort || 'Energy'}: need ${est.energy}, have ${curEn}. Rest or recover first.` };
+          }
+        }
+        if (est && est.stamina > 0) {
+          if (typeof ensureStaminaState === 'function') ensureStaminaState(g);
+          const curSt = Math.max(0, Number(ch.stamina) || 0);
+          if (curSt < est.stamina) {
+            return { ok: false, reason: `Insufficient Stamina: need ${est.stamina}, have ${curSt}. Take a short rest or sleep first.` };
+          }
+        }
+      }
+      return { ok: true };
+    }
+
     function sanitizeGoldDeltaForContext(rawDelta, actionText = '', aiText = '') {
       let delta = Math.round(Number(rawDelta) || 0);
       if (!delta) return 0;
@@ -8639,6 +8854,149 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       }
       return delta;
     }
+
+    let _pendingTx = null;
+
+    function isConsumableItemObj(it) {
+      if (!it || !it.name) return false;
+      const tLow = String(it.type || '').toLowerCase();
+      const nLow = String(it.name || '').toLowerCase();
+      if (/consumable|food|drink|potion|elixir|pill|ration|meal/.test(tLow)) return true;
+      return /\b(ramen|bowl|noodles?|meal|food|soup|rice|bread|snack|tea|drink|water|juice|coffee|beer|sake|dango|bento|breakfast|lunch|dinner|supper|pastry|apple|meat|pill|ration|potion|elixir|bandage|herb|salve|medicine)\b/i.test(nLow);
+    }
+
+    function isActionConsumingNow(actionText = '', aiText = '') {
+      const a = String(actionText || '').toLowerCase();
+      const t = String(aiText || '').toLowerCase();
+      return /\b(eat|ate|eating|drink|drank|drinking|consume|consumed|swallow|slurp|finish(?:ed)? (?:eating|drinking|the bowl|your meal|the ramen|it)|take a sip|gobble|devour|chew|use (?:the |my |a )?(?:pill|ration|potion|elixir|bandage|herb|medicine))\b/.test(a) ||
+             /\b(you (?:eat|finish|drink|swallow|slurp|consume|devour)|empty bowl|last (?:bite|drop|noodle|sip))\b/.test(t);
+    }
+
+    function autoRemoveConsumedItems(g, changes, actionText = '', aiText = '') {
+      if (!g || !Array.isArray(g.inventory) || !g.inventory.length) return;
+      if (!isActionConsumingNow(actionText, aiText)) return;
+      const combined = `${String(actionText || '').toLowerCase()} ${String(aiText || '').toLowerCase()}`;
+      for (let i = g.inventory.length - 1; i >= 0; i--) {
+        const it = g.inventory[i];
+        if (!isConsumableItemObj(it)) continue;
+        const nLow = String(it.name || '').toLowerCase();
+        const words = nLow.split(/\s+/).filter(w => w.length >= 4 && !/^(?:bowl|pack|small|large|fresh|warm|cold|spicy|sweet|basic|of|the|and)$/.test(w));
+        const matched = combined.includes(nLow) || (words.length > 0 && words.some(w => combined.includes(w)));
+        if (!matched) continue;
+        const curQty = Number(it.qty) || 1;
+        if (curQty > 1) {
+          it.qty = curQty - 1;
+          changes.push(`Consumed: ${it.name} (${it.qty} left)`);
+        } else {
+          const removedName = it.name;
+          g.inventory.splice(i, 1);
+          changes.push(`Consumed: ${removedName}`);
+        }
+        break; // consume one matching item per turn
+      }
+    }
+
+    function openTxConfirmModal(tx) {
+      _pendingTx = tx;
+      const modal = document.getElementById('tx-confirm-modal');
+      if (!modal) { resolvePendingTx(true); return; }
+      const isBuy = tx.kind === 'buy';
+      const curGold = Math.max(0, Number(tx.g.character.gold) || 0);
+      const nextGold = isBuy ? curGold - tx.amount : curGold + tx.amount;
+      const cannotAfford = isBuy && curGold < tx.amount;
+
+      const badge = document.getElementById('tx-confirm-badge');
+      const amtEl = document.getElementById('tx-confirm-amount');
+      const titleEl = document.getElementById('tx-confirm-title');
+      const descEl = document.getElementById('tx-confirm-desc');
+      const balEl = document.getElementById('tx-confirm-balance');
+      const warnEl = document.getElementById('tx-confirm-warning');
+      const btnOk = document.getElementById('btn-tx-confirm');
+
+      if (badge) {
+        badge.textContent = isBuy ? 'Purchase' : 'Sale';
+        badge.className = isBuy
+          ? 'text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/35'
+          : 'text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
+      }
+      if (amtEl) amtEl.textContent = `${isBuy ? '-' : '+'}${tx.amount} Gold`;
+      if (titleEl) titleEl.textContent = isBuy ? 'Confirm Purchase' : 'Confirm Sale';
+      if (descEl) descEl.textContent = tx.label || (isBuy ? 'Pay for this purchase?' : 'Complete this sale?');
+      if (balEl) balEl.textContent = `${curGold} → ${Math.max(0, nextGold)} Gold`;
+      if (warnEl) {
+        if (cannotAfford) {
+          warnEl.textContent = `Not enough Gold (need ${tx.amount}, have ${curGold}).`;
+          warnEl.classList.remove('hidden');
+        } else {
+          warnEl.textContent = '';
+          warnEl.classList.add('hidden');
+        }
+      }
+      if (btnOk) {
+        btnOk.disabled = cannotAfford;
+        btnOk.textContent = isBuy ? `Pay ${tx.amount} Gold` : `Sell for ${tx.amount} Gold`;
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function resolvePendingTx(confirmed) {
+      const modal = document.getElementById('tx-confirm-modal');
+      if (modal) modal.classList.add('hidden');
+      const tx = _pendingTx;
+      _pendingTx = null;
+      if (!tx || !tx.g || !tx.g.character) return;
+      const g = tx.g;
+      if (!confirmed) {
+        if (typeof showToast === 'function') showToast(tx.kind === 'buy' ? 'Purchase cancelled.' : 'Sale cancelled.', 'info');
+        return;
+      }
+      const curGold = Math.max(0, Number(g.character.gold) || 0);
+      if (tx.kind === 'buy') {
+        if (curGold < tx.amount) {
+          if (typeof showToast === 'function') showToast('Not enough Gold.', 'error');
+          return;
+        }
+        g.character.gold = curGold - tx.amount;
+        g._lastGoldTx = { delta: -tx.amount, turn: g.turn || 0 };
+        recordGoldTransaction(g, 'buy', tx.amount, tx.label || 'Purchase', g.character.gold);
+        // Attach chip to latest scene
+        const lastScene = Array.isArray(g.log) ? [...g.log].reverse().find(e => e && e.type === 'scene') : null;
+        if (lastScene) {
+          if (!Array.isArray(lastScene.changes)) lastScene.changes = [];
+          lastScene.changes.push(`-${tx.amount} Gold`);
+        }
+        if (Array.isArray(tx.items) && tx.items.length && !tx.consumedImmediately) {
+          if (!Array.isArray(g.inventory)) g.inventory = [];
+          for (const it of tx.items) {
+            const existing = g.inventory.find(x => String(x.name || '').toLowerCase() === String(it.name || '').toLowerCase());
+            if (existing) {
+              existing.qty = (Number(existing.qty) || 1) + 1;
+            } else {
+              g.inventory.push({ id: 'ai_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5), name: it.name, type: it.type || 'item', desc: it.desc || 'Purchased item.', equipped: false, qty: 1 });
+            }
+            if (lastScene) lastScene.changes.push(`Bought: ${it.name}`);
+          }
+        }
+        if (typeof showToast === 'function') showToast(`Purchased (-${tx.amount} Gold).`, 'success');
+      } else {
+        g.character.gold = curGold + tx.amount;
+        g._lastGoldTx = { delta: tx.amount, turn: g.turn || 0 };
+        recordGoldTransaction(g, 'sell', tx.amount, tx.label || 'Sale', g.character.gold);
+        const lastScene = Array.isArray(g.log) ? [...g.log].reverse().find(e => e && e.type === 'scene') : null;
+        if (lastScene) {
+          if (!Array.isArray(lastScene.changes)) lastScene.changes = [];
+          lastScene.changes.push(`+${tx.amount} Gold`);
+        }
+        if (typeof showToast === 'function') showToast(`Sold (+${tx.amount} Gold).`, 'success');
+      }
+      if (typeof saveSession === 'function') saveSession();
+      if (typeof renderPlay === 'function') renderPlay();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('btn-tx-cancel')?.addEventListener('click', () => resolvePendingTx(false));
+      document.getElementById('btn-tx-confirm')?.addEventListener('click', () => resolvePendingTx(true));
+    });
 
     function handleLiveAIResponse(g, aiText, fallbackFn, rollInfo = null) {
       state.isThinking = false;
@@ -8718,21 +9076,35 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           const adjDelta = sanitizeGoldDeltaForContext(-rawAmt, lpLower, cleanBody);
           const dup = g._lastGoldTx && g._lastGoldTx.delta === adjDelta && ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 1);
           if (adjDelta < 0 && !dup) {
-            const curGold = Math.max(0, Number(g.character.gold) || 0);
-            const nextGold = Math.max(0, curGold + adjDelta);
-            const actualDelta = nextGold - curGold;
-            g.character.gold = nextGold;
-            if (actualDelta !== 0) metaChanges.push(`${actualDelta} Gold`);
-            g._lastGoldTx = { delta: adjDelta, turn: g.turn || 0 };
+            meta._deferredTx = {
+              kind: 'buy',
+              amount: Math.abs(adjDelta),
+              label: `Pay for "${lastPlayerText.slice(0, 60)}"?`,
+              items: [],
+              consumedImmediately: isActionConsumingNow(lastPlayerText, cleanBody),
+              g
+            };
           }
         } else if (gainM) {
           const amt = parseInt(gainM[1], 10);
           const dup = g._lastGoldTx && g._lastGoldTx.delta === amt && ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 1);
           if (amt > 0 && !dup) {
-            const curGold = Math.max(0, Number(g.character.gold) || 0);
-            g.character.gold = curGold + amt;
-            metaChanges.push(`+${amt} Gold`);
-            g._lastGoldTx = { delta: amt, turn: g.turn || 0 };
+            if (isSellAction) {
+              meta._deferredTx = {
+                kind: 'sell',
+                amount: amt,
+                label: `Sell for "${lastPlayerText.slice(0, 60)}"?`,
+                items: [],
+                consumedImmediately: false,
+                g
+              };
+            } else {
+              const curGold = Math.max(0, Number(g.character.gold) || 0);
+              g.character.gold = curGold + amt;
+              metaChanges.push(`+${amt} Gold`);
+              recordGoldTransaction(g, 'received', amt, lastPlayerText || 'Gold received', g.character.gold);
+              g._lastGoldTx = { delta: amt, turn: g.turn || 0 };
+            }
           }
         }
       }
@@ -8744,6 +9116,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           registerHighlightedTermInCodex(g, term, g.location);
         }
       } catch (e) {}
+      autoRemoveConsumedItems(g, metaChanges, lastPlayerText, cleanBody);
       advanceGameTime(g, lastPlayerText, cleanBody);
       grantActionXPAndProficiency(g, metaChanges, { actionText: lastPlayerText, aiText: cleanBody, rollInfo });
       if (parsedChoices.length) g.aiChoices = parsedChoices;
@@ -8759,6 +9132,9 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       SoundFX.click();
       renderPlay();
       saveSession();
+      if (meta && meta._deferredTx) {
+        openTxConfirmModal(meta._deferredTx);
+      }
       autoEnrichMissingCodexBios(g);
     }
 
@@ -8911,7 +9287,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
     async function callLiveAI(g, userActionText) {
       if (!isLiveAIAvailable()) return null;
       const sysPrompt = buildQuestnerSystemPrompt(g);
-      const recentLog = g.log.slice(-12).map(e => ({
+      const recentLog = g.log.slice(-32).map(e => ({
         role: e.type === 'player' ? 'user' : 'model',
         parts: [{ text: e.text }]
       }));
@@ -9253,6 +9629,31 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       if (!text || !g || g.status !== 'playing' || state.isThinking) return;
       clearPendingRollNotice(g);
 
+      // Auto-capture direct in-chat player corrections into Director Notes (player is in charge)
+      const _isDirectCorrection = !/^(?:ooc|gm|correction|fix|\/gm|\/note|\/fix)\s*:?\s+/i.test(text) &&
+        !(text.startsWith('(') && text.endsWith(')')) &&
+        /\b(i already paid|already deducted|already bought|already used|you got that wrong|that'?s wrong|thats wrong|no i didn'?t|fix that|you forgot|remember that i|in my inventory already|not in my inventory)\b/i.test(text);
+      if (_isDirectCorrection) {
+        if (!Array.isArray(g.directorNotes)) g.directorNotes = [];
+        const _cleanNote = `Player correction: ${text.slice(0, 140)}`;
+        if (!g.directorNotes.includes(_cleanNote)) {
+          g.directorNotes.push(_cleanNote);
+          if (g.directorNotes.length > 15) g.directorNotes = g.directorNotes.slice(-15);
+          if (typeof saveSession === 'function') saveSession();
+        }
+      }
+
+      // Pre-action gate for insufficient funds / energy / stamina (skip OOC & stat checks)
+      const _isOocOrStat = (text.startsWith('(') && text.endsWith(')')) || /^(?:ooc|gm|correction|fix|\/gm|\/note|\/fix)\s*:?\s+/i.test(text) || /^(check stats|stats|my stats|status|show stats)[.?!]*$/i.test(text);
+      if (!_isOocOrStat) {
+        const aff = checkActionAffordability(g, text);
+        if (!aff.ok) {
+          if (typeof showToast === 'function') showToast(`${aff.reason} Please try a different action.`, 'error');
+          if (typeof SoundFX !== 'undefined' && SoundFX.fail) SoundFX.fail();
+          return;
+        }
+      }
+
       if (isCharacterUnnamed(g)) {
         const pickedName = extractPlayerNameFromAction(text);
         if (pickedName) {
@@ -9313,7 +9714,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           const s = loadUserSettings();
           const modelId = normalizeGeminiModel(s.model);
           const maxTok = s.longerReplies ? 2048 : 1024;
-          const priorHistory = g.log.slice(0, lastSceneIdx).slice(-12).map(e => ({
+          const priorHistory = g.log.slice(0, lastSceneIdx).slice(-32).map(e => ({
             role: e.type === 'player' ? 'user' : 'model',
             parts: [{ text: e.text }]
           }));
@@ -10201,9 +10602,87 @@ Rules:
       return 60;
     }
 
+    function getDailyScheduleContext(g) {
+      ensureGameTimeState(g);
+      const secInDay = Math.floor(g.timeSeconds) % 86400;
+      const hour = secInDay / 3600;
+      const wid = String((g && g.worldId) || '');
+      const isSchoolWorld = ['shinobi_exams', 'high_school_sim', 'my_hero_academia', 'jujutsu_kaisen', 'sports_academy_sim'].includes(wid);
+      const schoolName = wid === 'shinobi_exams' ? 'Ninja Academy'
+        : wid === 'my_hero_academia' ? 'U.A. Academy'
+        : wid === 'jujutsu_kaisen' ? 'Jujutsu High'
+        : 'School / Academy';
+
+      if (isSchoolWorld) {
+        if (hour >= 6 && hour < 9) {
+          return {
+            label: 'Morning Prep',
+            promptLine: `Morning routine (${schoolName} starts at 9:00 AM). Offer morning prep, breakfast, walking to class, or early warm-up training.`
+          };
+        }
+        if (hour >= 9 && hour < 12) {
+          return {
+            label: `${schoolName} Class`,
+            promptLine: `During morning ${schoolName} hours (9:00 AM–12:00 PM). Frame scenes and choices around classes, instructor drills, sparring, technique practice, and school tasks.`
+          };
+        }
+        if (hour >= 12 && hour < 13) {
+          return {
+            label: 'Lunch Break',
+            promptLine: `Lunch break (12:00–1:00 PM). Good time to eat lunch, visit nearby food stands, talk with classmates, or review notes before 1:00 PM class.`
+          };
+        }
+        if (hour >= 13 && hour < 15) {
+          return {
+            label: `${schoolName} Afternoon`,
+            promptLine: `Afternoon ${schoolName} session (1:00–3:00 PM; finishes at 3:00 PM). Focus on practical drills, teamwork, sparring, or exams.`
+          };
+        }
+        if (hour >= 15 && hour < 18) {
+          return {
+            label: 'After School',
+            promptLine: `After ${schoolName} (3:00–6:00 PM). Free time for extra training, errands, exploring town, shopping, or side quests.`
+          };
+        }
+        if (hour >= 18 && hour < 21) {
+          return {
+            label: 'Evening',
+            promptLine: `Evening (6:00–9:00 PM). Dinner time, winding down, evening conversations; most shops close around 8:30–9:00 PM.`
+          };
+        }
+        return {
+          label: 'Bedtime',
+          promptLine: `Night / Bedtime (9:00 PM–6:00 AM). Most buildings and shops are closed; nudge the player to head home and sleep until 7:00 AM (unless actively doing a night mission).`
+        };
+      }
+
+      if (hour >= 6 && hour < 12) {
+        return { label: 'Morning', promptLine: 'Morning. Shops and streets are opening; people are starting their daily work and training.' };
+      }
+      if (hour >= 12 && hour < 17) {
+        return { label: 'Midday', promptLine: 'Afternoon. Markets, guilds, and districts are busy and active.' };
+      }
+      if (hour >= 17 && hour < 21) {
+        return { label: 'Evening', promptLine: 'Evening. Dinner time and winding down; shops prepare to close by 9:00 PM.' };
+      }
+      return { label: 'Bedtime', promptLine: 'Night (9:00 PM–6:00 AM). Streets are quiet and most shops are closed; encourage heading home/inn to sleep until 7:00 AM unless on a night mission.' };
+    }
+
     function advanceGameTime(g, actionText = '', aiText = '') {
       if (!g) return 0;
       ensureGameTimeState(g);
+      const a = String(actionText || '').toLowerCase();
+      // Sleeping wakes up cleanly at 7:00 AM the next morning
+      if (/\b(sleep|go to bed|call it a night|turn in for the night|camp for the night|rest until morning|overnight|long rest)\b/.test(a)) {
+        const curSec = Math.floor(g.timeSeconds);
+        const curDay = Math.floor(curSec / 86400);
+        const curHour = (curSec % 86400) / 3600;
+        const wakeDay = curHour < 6 ? curDay : curDay + 1;
+        const target = wakeDay * 86400 + 7 * 3600; // 7:00 AM
+        const diff = Math.max(3600, target - curSec);
+        g.timeSeconds = target;
+        return diff;
+      }
       const sec = estimateActionTimeSeconds(actionText, aiText, g);
       g.timeSeconds += sec;
       return sec;
@@ -10693,7 +11172,7 @@ ${charListText}`;
           );
         }
         const _cp = document.getElementById('play-clock-pill');
-        if (_cp) _cp.title = `${formatGameClock(g)} (${_tod})`;
+        if (_cp) _cp.title = `${formatGameClock(g)} (${_tod} — ${getDailyScheduleContext(g).label})`;
       } catch (e) {}
 
       const undoBtn = document.getElementById('btn-undo-turn');
