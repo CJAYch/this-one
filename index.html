@@ -1494,6 +1494,15 @@
   </div>
   </div><!-- /#qw-app-shell -->
 
+  <!-- Floating Jump-to-Bottom Button (Play view only, shown when scrolled up) -->
+  <button id="btn-scroll-bottom" type="button" aria-label="Jump to latest messages" title="Jump to bottom"
+    class="fixed right-4 z-40 w-11 h-11 rounded-full bg-[#121218]/90 border border-amber-400/40 text-amber-200 shadow-lg shadow-black/50 backdrop-blur-md flex items-center justify-center opacity-0 pointer-events-none translate-y-2 transition-all duration-200 hover:bg-amber-500/20 active:scale-95 cursor-pointer"
+    style="bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+    </svg>
+  </button>
+
   <!-- LEFT SLIDE-IN DRAWER: HOME & YOUR STORIES -->
   <div id="left-drawer-panel" class="hidden fixed inset-0 z-[55] bg-black/70 backdrop-blur-sm">
     <div id="left-drawer-card" class="drawer-slide-left w-72 max-w-[82vw] h-full bg-panel border-r border-white/[0.1] flex flex-col shadow-2xl">
@@ -8278,7 +8287,7 @@ STATS, HEALTH, ENERGY, MONEY, ITEMS & RANKS:
 EVENT, TRIAL & QUEST CONTINUITY (CRITICAL):
 - Once a test, assessment, exam, mission, job, or trial starts (see Active Task(s) below), STAY LOCKED to that exact objective and rules until it reaches a clear pass/fail/completion outcome. NEVER swap it mid-scene for a different test or unrelated event.
 - When starting a new mission, task, job, or trial, emit [QUEST: Title | Exact objective & pass requirement].
-- When the player COMPLETES a mission, task, job, or trial, clearly state the outcome in-story AND emit [COMPLETE_QUEST: Exact Task Title | Easy/Medium/Hard/Deadly/Mythic] on a trailing line so difficulty-scaled XP is awarded.
+- When the player ACTUALLY COMPLETES a mission, task, job, or trial, clearly state the outcome in-story AND emit [COMPLETE_QUEST: Exact Task Title | Easy/Medium/Hard/Deadly/Mythic] ONCE ONLY on that exact turn. NEVER emit [COMPLETE_QUEST:] or [GOLD: +N] when the player is only asking if there are jobs/quests available, and NEVER repeat a [GOLD: +N] job/quest payout that was already given on an earlier turn.
 PACING, END-OF-SEQUENCE CLARITY & GENTLE DIRECTION:
 - Move transitions quickly: walking down a corridor or traveling takes 1–2 turns MAX before arriving at the new area.
 - At the END of any test, exam, duel, or sequence, have an NPC or narrator clearly state the outcome (e.g., whether you passed/graduated or failed).
@@ -8650,7 +8659,17 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const isRepeatCharge = adjDelta < 0 && g._lastGoldTx && g._lastGoldTx.delta === adjDelta &&
           ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 2) &&
           !/\b(buy|purchase|pay|spend|order|tip|bribe|rent|another|again|second|fee|cost|ticket|meal|drink|room)\b/.test(lastActionStr);
-        if (adjDelta && !isRepeatCharge) {
+        const _justCompletedQuest = Array.isArray(meta.completeQuests) && meta.completeQuests.length > 0 && !meta._blockedPhantomQuest;
+        const _askingForJobs = /\b(?:are there|any|got any|have any|need|looking for|what)\b.{0,24}\b(?:jobs?|quests?|work|tasks?|missions?|errands?)\b/i.test(lastActionRaw) &&
+          !/\b(?:finish(?:ed)?|complet(?:ed)?|done|turn(?:ed)? in|hand(?:ed)? in|deliver(?:ed)?|report back)\b/i.test(lastActionRaw);
+        const isRepeatPayout = adjDelta > 0 && (
+          _askingForJobs ||
+          (g._lastGoldTx && g._lastGoldTx.delta === adjDelta &&
+            ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 2) &&
+            !_justCompletedQuest &&
+            !/\b(sell|sold|another|second|loot|treasure|chest)\b/.test(lastActionStr))
+        );
+        if (adjDelta && !isRepeatCharge && !isRepeatPayout) {
           if (isBuyCtx || isSellCtx) {
             const consumedNow = isActionConsumingNow(lastActionRaw, clean);
             const itemNames = (Array.isArray(meta.items) && meta.items.length) ? meta.items.map(x => x.name).join(', ') : '';
@@ -8810,14 +8829,19 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         }
       }
       if (Array.isArray(meta.completeQuests) && meta.completeQuests.length) {
+        const _lastPRaw = (Array.isArray(g.log) ? ([...g.log].reverse().find(x => x && x.type === 'player' && !x.pendingRollNotice)?.text || '') : '');
+        const _justAskingJobs = /\b(?:are there|any|got any|have any|need|looking for|what)\b.{0,24}\b(?:jobs?|quests?|work|tasks?|missions?|errands?)\b/i.test(_lastPRaw) &&
+          !/\b(?:finish(?:ed)?|complet(?:ed)?|done|turn(?:ed)? in|hand(?:ed)? in|deliver(?:ed)?|report back)\b/i.test(_lastPRaw);
+        if (_justAskingJobs) {
+          meta._blockedPhantomQuest = true;
+        } else {
         if (!Array.isArray(g.quests)) g.quests = [];
         for (const cq of meta.completeQuests) {
           const tLow = String(cq.title || '').trim().toLowerCase();
-          if (!tLow) continue;
+          if (!tLow || tLow.length < 4) continue;
           const activeList = g.quests.filter(q => q && q.status !== 'completed');
           let target = activeList.find(q => String(q.title || '').trim().toLowerCase() === tLow);
-          if (!target) target = activeList.find(q => { const qt = String(q.title || '').toLowerCase(); return qt.includes(tLow) || tLow.includes(qt); });
-          if (!target && activeList.length === 1) target = activeList[0];
+          if (!target) target = activeList.find(q => { const qt = String(q.title || '').toLowerCase(); return qt.length >= 4 && (qt.includes(tLow) || tLow.includes(qt)); });
           if (target) {
             target.status = 'completed';
             const xpInfo = getQuestCompletionXP(cq.difficulty);
@@ -8832,6 +8856,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
             }
             showToast(`Completed: ${target.title} (+${xpInfo.xp} XP)`, 'success');
           }
+        }
         }
       }
       if (Array.isArray(meta.nicknames) && meta.nicknames.length) {
@@ -10343,6 +10368,7 @@ Rules:
       playEl.classList.toggle('flex', view === 'play');
       studioEl.classList.toggle('hidden', view !== 'studio');
       const _sh = document.getElementById('qw-app-shell'); if (_sh) _sh.scrollTop = 0;
+      if (typeof updateScrollBottomBtn === 'function') setTimeout(updateScrollBottomBtn, 30);
       window.scrollTo(0, 0);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0;
@@ -11583,6 +11609,37 @@ ${charListText}`;
       } catch (_) {}
     }
 
+    function updateScrollBottomBtn() {
+      const btn = document.getElementById('btn-scroll-bottom');
+      const shell = document.getElementById('qw-app-shell');
+      const playView = document.getElementById('view-play');
+      if (!btn || !shell || !playView) return;
+      const inPlay = !playView.classList.contains('hidden');
+      const distFromBottom = shell.scrollHeight - shell.scrollTop - shell.clientHeight;
+      const show = inPlay && distFromBottom > 180;
+      btn.classList.toggle('opacity-0', !show);
+      btn.classList.toggle('pointer-events-none', !show);
+      btn.classList.toggle('translate-y-2', !show);
+      btn.classList.toggle('opacity-100', show);
+      btn.classList.toggle('translate-y-0', show);
+    }
+
+    (function initScrollBottomBtn() {
+      const bind = () => {
+        const btn = document.getElementById('btn-scroll-bottom');
+        const shell = document.getElementById('qw-app-shell');
+        if (!btn || !shell || btn._bound) return;
+        btn._bound = true;
+        shell.addEventListener('scroll', updateScrollBottomBtn, { passive: true });
+        window.addEventListener('resize', updateScrollBottomBtn, { passive: true });
+        btn.addEventListener('click', () => {
+          shell.scrollTo({ top: shell.scrollHeight, behavior: 'smooth' });
+        });
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+      else bind();
+    })();
+
     function renderPlay() {
       const g = state.game;
       if (!g) return;
@@ -11618,6 +11675,7 @@ ${charListText}`;
         }
         const _cp = document.getElementById('play-clock-pill');
         if (_cp) _cp.title = `${formatGameClock(g)} (${_tod} — ${getDailyScheduleContext(g).label})`;
+        if (typeof updateScrollBottomBtn === 'function') requestAnimationFrame(updateScrollBottomBtn);
       } catch (e) {}
 
       const undoBtn = document.getElementById('btn-undo-turn');
