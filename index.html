@@ -12618,9 +12618,13 @@ ${charListText}`;
           'coach','doctor','dean','headmaster','headmistress','director','sister','brother','father',
           'mother','uncle','aunt','saint','ser','knight','hunter','pro','hero','teacher','mentor','guide'
         ]);
+        const CODEX_COMMON_WORDS = new Set([
+          'opening','closing','open','close','gate','gates','door','leaf','fire','water','earth','wind','lightning','light','dark','shadow','hidden','village','town','city','forest','death','life','room','hall','classroom','ground','grounds','school','academy','clone','style','form','strike','break','fall','rise','hand','hands','head','eyes','eye','back','step','turn','time','day','night','first','last','true','great','black','white','blue','red','green','gold','silver','iron','steel','blood','bone','moon','sun','star','sky','land','road','path','way','end','new','power','force','soul','mind','heart','body','spirit','word','name','ring','seal','mark','scroll','book','blade','sword','knife','spear','stone','rock','tree','wood','sand','mist','snow','rain','ice','storm','cloud','flash','wave','burst','burn','cold','heat','warm','soft','hard','fast','slow','long','high','low','deep','wide','move','walk','run','look','take','give','make','come','keep','hold','call','work','play','read','write','stand','sit','stop','start','wait','feel','know','think','mean','seem','help','show','hear','pull','push','drop','face','side','left','right','front','over','under','into','from','with','without','near','far','here','there','away','down','off','out','pain','joy','wonder','shock','heal','limit','view','limitless','whirlwind','hurricane','entry','lotus','barrage','domain','expansion','simple','reverse','cursed','energy','inner','outer','eight','secret','art','arts','technique','jutsu','ability','skill'
+        ]);
         const getCodexTerms = (c) => {
           const out = new Set();
           if (!c || !c.name) return out;
+          const isChar = !c.kind || c.kind === 'character';
           const full = String(c.name).trim();
           if (full) out.add(full);
           // Name without parenthetical text
@@ -12630,34 +12634,37 @@ ${charListText}`;
           const parenMatches = full.match(/\(([^)]+)\)/g) || [];
           parenMatches.forEach(pm => {
             const inner = pm.slice(1, -1).trim();
-            if (inner.length >= 3) out.add(inner);
+            if (inner.length >= 3 && !CODEX_COMMON_WORDS.has(inner.toLowerCase())) out.add(inner);
           });
           // Explicit aliases / short names if stored on the entry
           if (Array.isArray(c.aliases)) {
-            c.aliases.forEach(a => { const s = String(a || '').trim(); if (s.length >= 3) out.add(s); });
+            c.aliases.forEach(a => { const s = String(a || '').trim(); if (s.length >= 3 && !CODEX_COMMON_WORDS.has(s.toLowerCase())) out.add(s); });
           }
           if (c.alias) {
             const s = String(c.alias).trim();
-            if (s.length >= 3) out.add(s);
+            if (s.length >= 3 && !CODEX_COMMON_WORDS.has(s.toLowerCase())) out.add(s);
           }
-          // Every non-title word in the character's name (so "Yaga" matches "Principal Yaga", "Gojo" matches "Satoru Gojo")
-          base.split(/[\s\-–—·•/]+/).forEach(w => {
-            const clean = w.replace(/[^A-Za-z0-9'’-]/g, '').trim();
-            if (clean.length >= 3 && !CODEX_TITLES.has(clean.toLowerCase())) {
-              out.add(clean);
-            }
-          });
-          // Also handle "Title + Surname" combos like "Principal Yaga" or "Mr. Gojo"
-          const parts = base.split(/\s+/).filter(Boolean);
-          if (parts.length >= 2) {
-            const last = parts[parts.length - 1].replace(/[^A-Za-z0-9'’-]/g, '');
-            const first = parts[0].replace(/[^A-Za-z0-9'’-]/g, '');
-            if (last.length >= 3 && !CODEX_TITLES.has(last.toLowerCase())) {
-              out.add(`${parts[0]} ${last}`);
-              out.add(last);
-            }
-            if (first.length >= 3 && !CODEX_TITLES.has(first.toLowerCase())) {
-              out.add(first);
+          // ONLY split individual name words for CHARACTER entries (never for abilities/places/items like "Gate of Opening" -> "opening"!)
+          if (isChar) {
+            base.split(/[\s\-–—·•/]+/).forEach(w => {
+              const clean = w.replace(/[^A-Za-z0-9'’-]/g, '').trim();
+              const cl = clean.toLowerCase();
+              if (clean.length >= 3 && !CODEX_TITLES.has(cl) && !CODEX_COMMON_WORDS.has(cl)) {
+                out.add(clean);
+              }
+            });
+            // Also handle "Title + Surname" combos like "Principal Yaga" or "Mr. Gojo"
+            const parts = base.split(/\s+/).filter(Boolean);
+            if (parts.length >= 2) {
+              const last = parts[parts.length - 1].replace(/[^A-Za-z0-9'’-]/g, '');
+              const first = parts[0].replace(/[^A-Za-z0-9'’-]/g, '');
+              if (last.length >= 3 && !CODEX_TITLES.has(last.toLowerCase()) && !CODEX_COMMON_WORDS.has(last.toLowerCase())) {
+                out.add(`${parts[0]} ${last}`);
+                out.add(last);
+              }
+              if (first.length >= 3 && !CODEX_TITLES.has(first.toLowerCase()) && !CODEX_COMMON_WORDS.has(first.toLowerCase())) {
+                out.add(first);
+              }
             }
           }
           return out;
@@ -12696,12 +12703,12 @@ ${charListText}`;
             return false;
           });
           if (hit >= 0) return hit;
-          // 3) Fallback: if t is a multi-word title+surname (e.g. "Principal Yaga" vs "Masamichi Yaga")
-          const tWords = t.split(/\s+/).filter(w => w.length >= 3 && !CODEX_TITLES.has(w));
+          // 3) Fallback: ONLY for character entries, match non-common single surname/name (never "opening" -> "Gate of Opening"!)
+          const tWords = t.split(/\s+/).filter(w => w.length >= 3 && !CODEX_TITLES.has(w) && !CODEX_COMMON_WORDS.has(w));
           if (tWords.length === 1) {
             hit = g.codex.findIndex(c => {
-              if (!c || !c.name) return false;
-              const cWords = String(c.name).toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[\s\-]+/).filter(w => w.length >= 3 && !CODEX_TITLES.has(w));
+              if (!c || !c.name || (c.kind && c.kind !== 'character')) return false;
+              const cWords = String(c.name).toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[\s\-]+/).filter(w => w.length >= 3 && !CODEX_TITLES.has(w) && !CODEX_COMMON_WORDS.has(w));
               return cWords.includes(tWords[0]);
             });
           }
