@@ -7373,8 +7373,8 @@ ${openingText}`;
       const low = label.toLowerCase();
       if (!low || low.length < 2) return { stamina: 0, energy: 0, restStamina: 0, restEnergy: 0 };
 
-      // Rest / catch breath / eat / meditate recovers resources instead of costing them
-      if (/\b(rest|sleep|nap|catch (?:my|your) breath|recover|meditate|sit down|take a break|eat|drink|relax|wait quietly)\b/.test(low) &&
+      // Rest / ask to take a break / catch breath / eat / meditate recovers resources instead of costing them
+      if (/\b(rest|sleep|nap|catch (?:my|your) breath|recover|meditate|sit down|take a break|ask.{0,12}break|request.{0,12}break|for a break|quick break|short break|eat|drink|relax|wait quietly|cool down)\b/.test(low) &&
           !/\b(attack|strike|jump|sprint|cast|dodge|fight|block|parry)\b/.test(low)) {
         return { stamina: 0, energy: 0, restStamina: 20, restEnergy: 15 };
       }
@@ -7382,9 +7382,10 @@ ${openingText}`;
       if (isPassiveSearchOrSocialAction(low)) {
         return { stamina: 0, energy: 0, restStamina: 0, restEnergy: 0 };
       }
-      // Pure social/observation/shopping/checking actions cost 0
-      const hasPhysicalVerb = /\b(jump|leap|vault|climb|sprint|run|dash|dodge|evade|roll|flip|backflip|swim|lift|push|pull|smash|break|kick|punch|strike|slash|swing|lunge|charge|tackle|grapple|slam|block|parry|throw|sweep|trip|heavy|big attack|full power|all out|rush|burst|escape|scale)\b/.test(low);
-      const hasEnergyVerb = /\b(cast|spell|magic|jutsu|ninjutsu|genjutsu|chakra|rasengan|chidori|clone|substitution|transform|sharingan|byakugan|rinnegan|bankai|shikai|reiatsu|quirk|nen|haki|cursed technique|cursed energy|domain|breathing|ki blast|kamehameha|devil fruit|alchemy|transmute|summon|heal|infuse|channel|mana|fireball|lightning|ice spike|telekinesis|teleport|shadow extraction|arise|blast|beam|aura)\b/.test(low);
+      // Pure physical exercises, acrobatics, taijutsu & melee moves -> STAMINA ONLY (never Energy/Chakra!)
+      const hasPhysicalVerb = /\b(handstands?|push[\s-]?ups?|sit[\s-]?ups?|squats?|pull[\s-]?ups?|planks?|jumping jacks?|laps|workout|calisthenics|exercise|jog|cartwheel|tumble|balance|taijutsu|leaf whirlwind|leaf hurricane|dynamic entry|primary lotus|lion barrage|roundhouse|uppercut|jab|spar|sparring|combo|jump|leap|vault|climb|sprint|run|dash|dodge|evade|roll|flip|backflip|swim|lift|push|pull|smash|break|kick|punch|strike|slash|swing|lunge|charge|tackle|grapple|slam|block|parry|throw|sweep|trip|heavy|big attack|full power|all out|rush|burst|escape|scale)\b/.test(low);
+      const hasEnergyVerb = /\b(cast|spell|magic|jutsu|ninjutsu|genjutsu|chakra|rasengan|chidori|clone|substitution|transform|sharingan|byakugan|rinnegan|bankai|shikai|reiatsu|quirk|nen|haki|cursed technique|cursed energy|domain|breathing|ki blast|kamehameha|devil fruit|alchemy|transmute|summon|heal|infuse|channel|mana|fireball|lightning|ice spike|telekinesis|teleport|shadow extraction|arise|blast|beam|aura)\b/.test(low) &&
+        !/\b(taijutsu|leaf whirlwind|leaf hurricane|handstands?|push[\s-]?ups?|sit[\s-]?ups?|squats?|pull[\s-]?ups?|laps|workout|calisthenics)\b/.test(low);
 
       if (!hasPhysicalVerb && !hasEnergyVerb) {
         return { stamina: 0, energy: 0, restStamina: 0, restEnergy: 0 };
@@ -7557,8 +7558,12 @@ ${openingText}`;
       const lower = String(actionText || '').toLowerCase();
       if (isPassiveSearchOrSocialAction(lower)) return null;
       const enLow = enName.toLowerCase();
+      if (/\b(take a break|ask.{0,12}break|for a break|handstands?|push[\s-]?ups?|sit[\s-]?ups?|squats?|pull[\s-]?ups?|laps|workout|calisthenics|taijutsu|leaf whirlwind|leaf hurricane|dynamic entry)\b/.test(lower) &&
+          !/\b(chakra|mana|cursed energy|ninjutsu|genjutsu|rasengan|chidori|clone jutsu|fireball|spell|magic)\b/.test(lower)) {
+        return null;
+      }
       const hitsEnergy = (enLow && enLow.length >= 2 && lower.includes(enLow)) ||
-        /\b(chakra|jutsu|ninjutsu|genjutsu|senjutsu|taijutsu|hand seal|hand seals|hand sign|hand signs|weave seal|form.{0,8}seal|mold.{0,8}chakra|mana|spell|magic|arcane|incantation|nen|aura|ki|chi|spirit energy|cursed energy|haki|quirk|alchemy|transmut|bending|breath(?:ing)?|reishi|reiatsu|grimoire|stamina control|energy control|focus energy|focus chakra|channel)\b/.test(lower);
+        /\b(chakra|jutsu|ninjutsu|genjutsu|senjutsu|hand seal|hand seals|hand sign|hand signs|weave seal|form.{0,8}seal|mold.{0,8}chakra|mana|spell|magic|arcane|incantation|nen|aura|ki|chi|spirit energy|cursed energy|haki|quirk|alchemy|transmut|bending|breath(?:ing)?|reishi|reiatsu|grimoire|energy control|focus energy|focus chakra|channel)\b/.test(lower);
       return hitsEnergy ? enName : null;
     }
 
@@ -7567,11 +7572,13 @@ ${openingText}`;
         return rollInfo.attr;
       }
       const lower = String(actionText || '').toLowerCase();
-      // Physical agility/footwork moves BEFORE energy/magic catch-alls (e.g. "sweep someone's leg" != genjutsu)
-      if (/\b(sweep(?:ing)?\b.{0,18}\bleg|leg sweep|low sweep|trip\b|ankle|backflip|flip|somersault|cartwheel|dodge|evade|sidestep|duck|sneak|hide|steal|pickpocket|lockpick|pick lock|aim|shoot|throw|feint|sprint|vault|climb|slip|escape|ambush|acrobatic|disarm|balance)\b/.test(lower)) return 'cunning';
+      // Physical agility/acrobatics/footwork -> Agility ('lore')
+      if (/\b(handstands?|sweep(?:ing)?\b.{0,18}\bleg|leg sweep|low sweep|trip\b|ankle|backflip|flip|somersault|cartwheel|tumble|dodge|evade|sidestep|duck|sneak|hide|steal|pickpocket|lockpick|pick lock|aim|shoot|throw|feint|sprint|vault|climb|slip|escape|ambush|acrobatic|disarm|balance|leaf whirlwind|leaf hurricane)\b/.test(lower)) return 'lore';
       if (/\b(talk|ask|say|tell|reply|persuade|convince|bargain|negotiate|calm|comfort|charm|bluff|lie|intimidat|threaten|inspire|lead|greet|smile|joke|interrogate|bribe|deceive)\b/.test(lower)) return 'charm';
-      if (/\b(punch|kick|slash|strike|block|parry|lift|push|pull|shove|break|smash|charge|tackle|slam|grapple|wrestle|crush|overpower|cleave|sword|blade|katana|taijutsu|stab)\b/.test(lower) && !/\b(magic|spell|arcane|fireball|lightning|chakra|ninjutsu|genjutsu|jutsu|mana|incantation|grimoire|cursed technique|ki blast|energy)\b/.test(lower)) return 'might';
-      if (detectActionEnergyUsed(g, actionText) || /\b(study|read|research|analyze|examine|inspect|deduce|recall|focus|meditat|sense|plan|decipher|control|spell|magic|cast|incantation)\b/.test(lower)) return 'lore';
+      // Pure physical strength / exercises / taijutsu -> Strength ('might')
+      if (/\b(push[\s-]?ups?|sit[\s-]?ups?|squats?|pull[\s-]?ups?|planks?|workout|punch|kick|slash|strike|block|parry|lift|push|pull|shove|break|smash|charge|tackle|slam|grapple|wrestle|crush|overpower|cleave|sword|blade|katana|taijutsu|stab)\b/.test(lower) && !/\b(magic|spell|arcane|fireball|lightning|chakra|ninjutsu|genjutsu|jutsu|mana|incantation|grimoire|cursed technique|ki blast|energy)\b/.test(lower)) return 'might';
+      // Energy / jutsu / spells / study / intelligence -> Intelligence ('cunning')
+      if (detectActionEnergyUsed(g, actionText) || /\b(study|read|research|analyze|examine|inspect|deduce|recall|focus|meditat|sense|plan|decipher|control|spell|magic|cast|incantation)\b/.test(lower)) return 'cunning';
       if (/\b(attack|hit|fight|spar|train|run)\b/.test(lower)) return 'might';
       return null;
     }
@@ -8172,7 +8179,7 @@ CONTINUITY, MEMORY & NPC POSITIONS (CRITICAL):
 - ROMANCE & BONDS: Natural romantic relationships, flirting, crushes, dating, and deep emotional bonds with NPCs are allowed and encouraged to develop organically when pursued by the player.
 STATS, HEALTH, ENERGY, MONEY, ITEMS & RANKS:
 - Deduct or restore health whenever the player takes damage or heals: [HP: -N] or [HP: +N].
-- Deduct or restore ${sc.energy} whenever the player uses a technique/ability/spell or rests/recovers: [ENERGY: -N] or [ENERGY: +N].
+- Deduct or restore ${sc.energy} ONLY for energy/magic/jutsu/spell techniques (e.g. Clone Jutsu, Fireball, Chidori): [ENERGY: -N] or [ENERGY: +N]. Physical attacks, taijutsu (like Leaf Whirlwind), acrobatics, running, and exercises (handstands, pushups, squats, laps) use STAMINA, NOT ${sc.energy}. Asking to take a break, resting, eating, and chatting cost 0.
 - Apply permanent stat gains or losses from breakthroughs, training rewards, buffs, or curses: [STAT: might/cunning/lore/charm/maxhp/maxenergy +N or -N].
 - TRUST THE TRANSACTION LEDGER (CRITICAL): Before asking the player to pay for anything or having an NPC get angry about an unpaid bill, ALWAYS check "Recent Confirmed Transactions" below. If a purchase is listed there as PAID, the player ALREADY paid for it—NEVER re-charge them or claim they did not pay.
 - Track NEW money gained or spent with [GOLD: +Amount] or [GOLD: -Amount] on a trailing line ONCE ONLY on the exact turn the transaction happens (the UI will ask the player to confirm every purchase/sale before gold actually changes). NEVER repeat a charge or payment from an earlier turn. REALISTIC PRICING: Food, drinks, ramen, snacks = 2–8 Gold (never 30–50 for a meal!); small supplies/bandages/ration pills = 3–10 Gold; inn room/night = 10–20 Gold; common gear (kunai, shuriken, plain clothes) = 12–35 Gold; uncommon gear/utility scrolls = 40–90 Gold; rare gear/technique scrolls = 100–250 Gold; epic/legendary/S-rank gear = 300+ Gold. Selling an item pays 50–70% of its value.
@@ -11476,9 +11483,20 @@ ${charListText}`;
               : '';
             const costInfo = c.isCommand ? { stamina: 0, energy: 0 } : estimateActionResourceCost(c.label, g, c.attr ? c : null);
             const _scBtn = getStatSchema(g.worldId);
+            const _enKey = String(_scBtn.enShort || 'EN').trim();
+            const _enAbbr = /^chakra$/i.test(_enKey) ? 'CHK'
+              : /^mana$/i.test(_enKey) ? 'MP'
+              : /^cursed/i.test(_enKey) ? 'CE'
+              : /^stamina$/i.test(_enKey) ? 'STA'
+              : /^nen$/i.test(_enKey) ? 'NEN'
+              : /^ki$/i.test(_enKey) ? 'KI'
+              : /^reiatsu|^spirit/i.test(_enKey) ? 'REI'
+              : /^haki$/i.test(_enKey) ? 'HAKI'
+              : /^breath/i.test(_enKey) ? 'BR'
+              : _enKey.slice(0, 3).toUpperCase();
             const costPills = [
-              costInfo.stamina > 0 ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 bg-lime-950/90 text-lime-300 border border-lime-500/30">-${costInfo.stamina} Stamina</span>` : '',
-              costInfo.energy > 0 ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 bg-sky-950/90 text-sky-300 border border-sky-500/30">-${costInfo.energy} ${escapeHtml(_scBtn.enShort)}</span>` : ''
+              costInfo.stamina > 0 ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 bg-lime-950/90 text-lime-300 border border-lime-500/30">-${costInfo.stamina} STA</span>` : '',
+              costInfo.energy > 0 ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 bg-sky-950/90 text-sky-300 border border-sky-500/30">-${costInfo.energy} ${escapeHtml(_enAbbr)}</span>` : ''
             ].filter(Boolean).join('');
             return `
             <button data-choice-idx="${idx}" ${state.isThinking ? 'disabled' : ''} class="text-left px-4 py-3 min-h-[48px] rounded-xl qw-choice-btn disabled:opacity-45 disabled:pointer-events-none flex flex-wrap items-center justify-between gap-2 group text-sm">
