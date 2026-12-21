@@ -1213,10 +1213,10 @@
         <button id="btn-open-story-settings" type="button" class="hidden w-11 h-11 rounded-xl qw-btn-subtle flex items-center justify-center" title="Story Settings (Game Prompt, Memory, Notes, Appearance)" aria-label="Story Settings">
           <svg class="w-5 h-5 opacity-90" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
         </button>
-        <div id="play-clock-pill" class="hidden items-center gap-1.5 h-9 px-2.5 rounded-xl bg-white/[0.04] border border-white/[0.10] text-[11px] font-medium text-amber-200 whitespace-nowrap shrink-0" title="In-game time">
+        <button id="play-clock-pill" type="button" onclick="openClockPicker()" class="hidden items-center gap-1.5 h-9 px-2.5 rounded-xl bg-white/[0.04] border border-white/[0.10] hover:bg-white/[0.09] active:scale-95 transition text-[11px] font-medium text-amber-200 whitespace-nowrap shrink-0 cursor-pointer" title="Tap to set in-game time" aria-label="Set in-game time">
           <span id="play-clock-dot" class="w-1.5 h-1.5 rounded-full bg-amber-300 shrink-0"></span>
           <span id="play-clock-text" class="tabular-nums">D1 · 8:00 AM</span>
-        </div>
+        </button>
         <button id="btn-open-story-menu" type="button" class="hidden w-11 h-11 rounded-xl qw-btn-subtle flex items-center justify-center" title="Menu" aria-label="Open Menu">
           <svg class="w-5 h-5 opacity-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
@@ -9987,10 +9987,18 @@ Rules:
               if (applied) _oocTimeApplied = applied;
               return '';
             }).trim();
-            // Fallback: if the player directly asked the GM to set/update the clock, apply it directly even if the AI omitted [TIME: ...]
+            // Fallback 1: if the player directly asked the GM to set/update the clock, apply it directly even if the AI omitted [TIME: ...]
             if (!_oocTimeApplied && /\b(?:clock|time)\b|\bmake it\s+(?:night|nighttime|evening|morning|afternoon|noon|midday|midnight|dusk|sunset|dawn|sunrise)\b/i.test(noteBody)) {
               const applied = setGameTimeFromTag(g, noteBody);
               if (applied) _oocTimeApplied = applied;
+            }
+            // Fallback 2: if the GM reply itself claims a specific clock time (e.g. "already 9:00 PM" / "currently 9pm"), sync the display clock to match
+            if (!_oocTimeApplied) {
+              const replyTimeMatch = _oocText.match(/\b(?:already|currently|now|set to|is|updated to|reads?)\s+(?:at\s+)?((?:day\s*\d+\s*)?(?:\d{1,2}(?::\d{2})?\s*(?:am|pm)|[01]?\d:[0-5]\d|nighttime|night|evening|afternoon|morning|noon|midday|midnight))\b/i);
+              if (replyTimeMatch && replyTimeMatch[1]) {
+                const applied = setGameTimeFromTag(g, replyTimeMatch[1]);
+                if (applied) _oocTimeApplied = applied;
+              }
             }
             if (_oocTimeApplied) _oocChanges.push(`Time: ${_oocTimeApplied}`);
           }
@@ -10724,6 +10732,75 @@ Rules:
     }
 
     // --- REALISTIC ACTION-BASED DAY/NIGHT CYCLE ---
+    function openClockPicker() {
+      const g = state.game;
+      if (!g) return;
+      ensureGameTimeState(g);
+      let modal = document.getElementById('clock-picker-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'clock-picker-modal';
+        modal.className = 'fixed inset-0 z-[120] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4';
+        modal.innerHTML = `
+          <div class="w-full max-w-xs rounded-2xl border border-white/15 bg-[#121218] p-4 shadow-2xl space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="text-sm font-semibold text-amber-200">Set In-Game Time</div>
+              <button type="button" id="clock-picker-close" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 text-xs">X</button>
+            </div>
+            <div id="clock-picker-current" class="text-xs text-gray-400"></div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-time="7:00 AM" class="clock-preset px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-gray-100">Morning · 7 AM</button>
+              <button type="button" data-time="12:00 PM" class="clock-preset px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-gray-100">Noon · 12 PM</button>
+              <button type="button" data-time="3:00 PM" class="clock-preset px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-gray-100">After School · 3 PM</button>
+              <button type="button" data-time="6:00 PM" class="clock-preset px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-gray-100">Evening · 6 PM</button>
+              <button type="button" data-time="9:00 PM" class="clock-preset px-2.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-xs text-indigo-100">Night · 9 PM</button>
+              <button type="button" data-time="__nextday__" class="clock-preset px-2.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-xs text-amber-100">Next Day · 7 AM</button>
+            </div>
+            <div class="flex gap-1.5 pt-1">
+              <input id="clock-picker-input" type="text" placeholder="e.g. 9:30 PM or Day 2 8 AM" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-gray-500 outline-none focus:border-amber-400/60" />
+              <button type="button" id="clock-picker-apply" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-semibold text-xs">Set</button>
+            </div>
+          </div>`;
+        document.body.appendChild(modal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+        modal.querySelector('#clock-picker-close').addEventListener('click', () => modal.classList.add('hidden'));
+        modal.querySelectorAll('.clock-preset').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const cur = state.game;
+            if (!cur) return;
+            const val = btn.getAttribute('data-time');
+            if (val === '__nextday__') {
+              const nextDayNum = Math.floor(Math.floor(cur.timeSeconds) / 86400) + 2;
+              setGameTimeFromTag(cur, `Day ${nextDayNum} 7:00 AM`);
+            } else {
+              setGameTimeFromTag(cur, val);
+            }
+            if (typeof saveSession === 'function') saveSession();
+            if (typeof renderPlay === 'function') renderPlay();
+            modal.classList.add('hidden');
+            if (typeof showToast === 'function') showToast(`Clock set to ${formatGameClock(cur)}`, 'success');
+          });
+        });
+        modal.querySelector('#clock-picker-apply').addEventListener('click', () => {
+          const cur = state.game;
+          const inp = modal.querySelector('#clock-picker-input');
+          if (!cur || !inp) return;
+          const applied = setGameTimeFromTag(cur, inp.value.trim());
+          if (!applied) {
+            if (typeof showToast === 'function') showToast('Try e.g. 9:00 PM or Day 2 7:30 AM', 'error');
+            return;
+          }
+          inp.value = '';
+          if (typeof saveSession === 'function') saveSession();
+          if (typeof renderPlay === 'function') renderPlay();
+          modal.classList.add('hidden');
+          if (typeof showToast === 'function') showToast(`Clock set to ${applied}`, 'success');
+        });
+      }
+      modal.querySelector('#clock-picker-current').textContent = `Current: ${formatGameClock(g)} (${getTimeOfDayLabel(g)})`;
+      modal.classList.remove('hidden');
+    }
+
     function setGameTimeFromTag(g, rawTime) {
       if (!g || !rawTime) return '';
       ensureGameTimeState(g);
