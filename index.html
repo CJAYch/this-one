@@ -9977,12 +9977,29 @@ Rules:
         const finishOOC = (replyText) => {
           state.isThinking = false;
           if (!state.game || state.game !== g) return;
-          const cleanReply = replyText.startsWith('(') ? replyText : `(${replyText})`;
+          let _oocText = String(replyText || '').trim();
+          const _oocChanges = savedToNotes ? ['Saved AI correction / note'] : [];
+          // Parse and strip any [TIME: ...] tags emitted by the GM out-of-character
+          let _oocTimeApplied = '';
+          if (typeof setGameTimeFromTag === 'function') {
+            _oocText = _oocText.replace(/\[TIME:\s*([^\]\n]+)\]/gi, (_, tm) => {
+              const applied = setGameTimeFromTag(g, String(tm || '').trim());
+              if (applied) _oocTimeApplied = applied;
+              return '';
+            }).trim();
+            // Fallback: if the player directly asked the GM to set/update the clock, apply it directly even if the AI omitted [TIME: ...]
+            if (!_oocTimeApplied && /\b(?:clock|time)\b|\bmake it\s+(?:night|nighttime|evening|morning|afternoon|noon|midday|midnight|dusk|sunset|dawn|sunrise)\b/i.test(noteBody)) {
+              const applied = setGameTimeFromTag(g, noteBody);
+              if (applied) _oocTimeApplied = applied;
+            }
+            if (_oocTimeApplied) _oocChanges.push(`Time: ${_oocTimeApplied}`);
+          }
+          const cleanReply = _oocText.startsWith('(') ? _oocText : `(${_oocText})`;
           g.log.push({
             type: 'scene',
             location: 'GM Note (Out of Character)',
             text: cleanReply,
-            changes: savedToNotes ? ['Saved AI correction / note'] : []
+            changes: _oocChanges
           });
           SoundFX.click();
           renderPlay();
@@ -9999,10 +10016,12 @@ Rules:
           const s = loadUserSettings();
           const modelId = normalizeGeminiModel(s.model);
           const gmPrompt = `You are the out-of-character Game Master for "${g.title}" in NextArc.
-The player just sent an out-of-character question: "${noteBody}".
+The player just sent an out-of-character message: "${noteBody}".
+Current display clock: ${formatGameClock(g)} (${getTimeOfDayLabel(g)}).
 Rules:
 - Reply briefly (1–3 sentences) strictly in (parentheses).
 - Answer the question accurately without advancing the story.
+- If the player asks you to change, update, set, or fix the in-game clock/time, emit [TIME: Day N HH:MM AM/PM] (e.g. [TIME: 9:00 PM] or [TIME: Night]) on a trailing line so the top display clock actually updates.
 - Do NOT include [BUTTONS: ...].`;
           geminiFetch(modelId, {
             system_instruction: { parts: [{ text: buildQuestnerSystemPrompt(g) }] },
@@ -10955,7 +10974,7 @@ Rules:
       }
 
       // Direct player clock correction (e.g. "it's nighttime", "set the clock to 9pm", "fix the clock")
-      const isDirectClockFix = /\b(?:set|fix|change|update|correct)\s+(?:the\s+)?(?:game\s+)?(?:clock|time)\b|\b(?:it'?s|it is|currently|right now it'?s|should be|supposed to be)\s+(?:actually\s+)?(?:night|nighttime|evening|morning|afternoon|noon|midday|midnight|dusk|sunset|dawn|sunrise|\d{1,2}(?::\d{2})?\s*(?:am|pm))\b/.test(a);
+      const isDirectClockFix = /\b(?:set|fix|change|update|correct|adjust|move)\s+(?:the\s+)?(?:game\s+)?(?:display\s+)?(?:clock|time)\b|\b(?:make it|switch to)\s+(?:night|nighttime|evening|morning|afternoon|noon|midday|midnight|dusk|sunset|dawn|sunrise)\b|\b(?:it'?s|it is|currently|right now it'?s|should be|supposed to be)\s+(?:actually\s+)?(?:night|nighttime|evening|morning|afternoon|noon|midday|midnight|dusk|sunset|dawn|sunrise|\d{1,2}(?::\d{2})?\s*(?:am|pm))\b/.test(a);
       if (isDirectClockFix && typeof setGameTimeFromTag === 'function') {
         const prevSec = curSec;
         if (setGameTimeFromTag(g, a)) return Math.abs(g.timeSeconds - prevSec);
