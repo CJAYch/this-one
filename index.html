@@ -7745,9 +7745,59 @@ ${openingText}`;
       return tiers[idx];
     }
 
+    function stripIdiomsAndSlang(raw) {
+      let s = String(raw || '').toLowerCase().trim();
+      // Leading interjections like "shoot, ...", "oh shoot!", "aw shoot ...", "damn, ..."
+      s = s.replace(/^(?:(?:oh|aw|ah|well|man|bro|ugh|yikes|oops)[,!\s]+shoot\b[,!?.\s]*|shoot\s*(?:[,!?.]+|(?=\b(?:when|where|what|who|why|how|i\b|we\b|my\b|that\b|this\b|it\b|you\b|there\b|no\b)))\s*)/i, '');
+      // Require an explicit target, weapon/projectile, or physical purpose for ambiguous action verbs like "shoot" and "fire"
+      const hasShootTarget = /\bshoot\s+(?:at|him|her|them|it|straight at|directly at|to\s+(?:kill|hit|stop|pin|distract|break|disable|wound|stun|block|intercept)|(?:the|a|an|my|your|this|that|his|her|their)\s+(?:guard|enemy|target|bandit|ninja|shinobi|monster|curse|beast|bird|lock|rope|door|chain|wall|ball|hoop|arrow|bolt|kunai|shuriken|bullet|gun|bow|rifle|pistol|fireball|beam|blast|jutsu|spell|flare|signal|dart|needle))\b/i.test(s);
+      if (/\bshoot\b/.test(s) && !hasShootTarget) {
+        s = s.replace(/\bshoot\b/g, '');
+      }
+      const hasFireTarget = /\bfire\s+(?:at|him|her|them|it|to\s+(?:kill|hit|stop|pin|distract)|(?:the|a|an|my|your)\s+(?:gun|bow|arrow|bolt|cannon|pistol|rifle|shot|blast|beam|flare|bullet|kunai|spell|jutsu))\b/i.test(s);
+      if (/\bfire\b/.test(s) && !hasFireTarget && !/\bfire\s+(?:style|ball|blast|release|bend|jutsu|dragon|form)\b/i.test(s)) {
+        s = s.replace(/\bfire\b/g, '');
+      }
+      // Common English idioms & slang that contain combat/action words
+      const idiomReplacements = [
+        /\bshoot (?:the breeze|a question|my shot|your shot|straight|from the hip)\b/g,
+        /\b(?:give|take) (?:it )?a shot\b/g,
+        /\blong shot\b|\bworth a shot\b/g,
+        /\bkill(?:ing|ed)? it\b|\bdead (?:serious|tired|wrong|end|silent)\b|\bdrop dead\b|\bdying to\b/g,
+        /\bhit (?:the hay|the road|the sack|the books|it off|me up)\b/g,
+        /\bbreak (?:a leg|the ice|it down|even|news|silence)\b/g,
+        /\bstrike (?:up a conversation|a deal|a pose|a balance)\b/g,
+        /\bfire away\b|\bunder fire\b/g,
+        /\bthrow (?:a party|up|shade|in the towel)\b/g,
+        /\bkick (?:back|off|in|out of habit)\b/g,
+        /\brun (?:out of|late|into|away with it|the show|by me)\b/g,
+        /\bslip(?:ped)? my mind\b|\blet (?:it|that) slip\b/g,
+        /\bduck out\b|\bpunch (?:in|out|line)\b|\broll with (?:it|that)\b/g,
+        /\bcast (?:a glance|a look|doubt|shadow)\b/g,
+        /\bjump to conclusions\b|\bcharge (?:it|ahead in thought)\b/g,
+        /\bsteal a glance\b|\bcrush(?:ing it| on)\b|\bsmash hit\b/g,
+        /\bflip(?:ped)? out\b|\btrip(?:ping|ped)? out\b|\bburn(?:ed)? out\b/g,
+        /\bfight back (?:tears|a laugh|a smile|a yawn)\b/g,
+        /\bblock(?:ed|ing)? (?:it|that) out\b|\bsweep (?:it|that) under\b/g,
+        /\bdodge(?:d|ing)? the question\b|\bparry the question\b/g,
+        /\battack(?:ed|ing)? the (?:problem|homework|meal|food|ramen|noodles|question)\b/g
+      ];
+      for (const re of idiomReplacements) s = s.replace(re, ' ');
+      return s.replace(/\s+/g, ' ').trim();
+    }
+
     function inferChoiceCheck(label) {
-      const lbl = String(label || '').toLowerCase().trim();
-      if (!lbl || lbl.startsWith('[')) return null;
+      const rawLbl = String(label || '').toLowerCase().trim();
+      if (!rawLbl || rawLbl.startsWith('[')) return null;
+      const lbl = stripIdiomsAndSlang(rawLbl);
+      if (!lbl) return null;
+
+      // Pure casual dialogue questions/exclamations without an explicit risky/magical/combat action -> NO roll
+      const hasExplicitSkill = /\b(jutsu|ninjutsu|genjutsu|clone|rasengan|chidori|spell|magic|fireball|lightning|technique|domain|bankai|breathing|bending|ki blast|kamehameha|alchemy|summon|necromanc|curse|hex)\b/.test(lbl);
+      const hasExplicitRisk = /\b(persuade|convince|bluff|lie to|deceive|intimidat|threaten|bribe|seduce|bargain|negotiate|gamble|bet|wager|sneak|steal|pickpocket|pick lock|attack|strike|fight|slash|stab|punch|kick|dodge|parry|block|throw|shoot at|shoot to|shoot him|shoot her|shoot them|shoot the|shoot an?|fire at|fire an?)\b/.test(lbl);
+      if ((rawLbl.endsWith('?') || /^(?:shoot|damn|dang|crap|whoa|wow|oh|aw|hey|yo|wait|ugh|huh|nah|yeah|yup|nope)[,!?\s]/i.test(rawLbl)) && !hasExplicitSkill && !hasExplicitRisk) {
+        return null;
+      }
 
       // Trivial solo warmups / stretches -> NO roll (EXCEPT jutsu/spells/techniques, which DO require a roll!)
       const mentionsSkillOrJutsu = /\b(jutsu|ninjutsu|genjutsu|clone|rasengan|chidori|spell|magic|fireball|lightning|technique|seal|domain|bankai|breathing|form|bending|ki blast|kamehameha|alchemy|transmut|summon|necromanc|curse|hex)\b/.test(lbl);
@@ -7779,7 +7829,7 @@ ${openingText}`;
         return { attr: 'charm', tag: 'Charisma', dc: Math.max(6, 8 + dcBump) };
       }
       // 3. Agility / Acrobatics / Dodging / Footwork / Thrown Weapons / Fast Physical Attacks -> Agility ('lore')
-      if (/\b(sweep(?:ing)?\b.{0,20}\bleg|leg sweep|low sweep|trip\b|ankle|sweep\b.{0,12}\bfeet|sneak|hide|steal|pickpocket|slip|dodge|evade|sidestep|duck|stealth|dex|dexterity|agility|acrobatic|backflip|flip|somersault|leap|vault|escape|climb|balance|dash|sprint|disarm|throw (?:a |my |your |the )?(?:dagger|knife|kunai|shuriken|stone|coin|spear|weapon)|aim|shoot|snipe|feint|kick|slash|stab|parry|taijutsu|quick strike)\b/.test(lbl)) {
+      if (/\b(sweep(?:ing)?\b.{0,20}\bleg|leg sweep|low sweep|trip\b|ankle|sweep\b.{0,12}\bfeet|sneak|hide|steal|pickpocket|slip|dodge|evade|sidestep|duck|stealth|dex|dexterity|agility|acrobatic|backflip|flip|somersault|leap|vault|escape|climb|balance|dash|sprint|disarm|throw (?:a |my |your |the )?(?:dagger|knife|kunai|shuriken|stone|coin|spear|weapon)|aim|shoot|fire at|fire an?|snipe|feint|kick|slash|stab|parry|taijutsu|quick strike)\b/.test(lbl)) {
         return { attr: 'lore', tag: 'Agility', dc: Math.max(6, 8 + dcBump) };
       }
       // 3b. Search / Read / Investigate / Browse -> Intelligence ('cunning'), 0 Energy/Stamina cost
@@ -7809,7 +7859,7 @@ ${openingText}`;
         if (!choice.tag || choice.tag === 'AI') choice.tag = inferred.tag;
         return true;
       }
-      const lbl = (choice.label || '').toLowerCase();
+      const lbl = stripIdiomsAndSlang(choice.label || '');
       if (/\b(attack|strike|fight|slash|combat|parry|block|dodge|leap|vault|sneak|steal|dex|agility|gamble|bet|wager|dice|coin|luck|chance|roulette|cards)\b/.test(lbl)) {
         return true;
       }
@@ -8194,6 +8244,7 @@ PACING, END-OF-SEQUENCE CLARITY & GENTLE DIRECTION:
 - Move transitions quickly: walking down a corridor or traveling takes 1–2 turns MAX before arriving at the new area.
 - At the END of any test, exam, duel, or sequence, have an NPC or narrator clearly state the outcome (e.g., whether you passed/graduated or failed).
 - If the player is waiting, following an NPC's lead, or relying on you for direction, gently advance the scene forward instead of stalling.
+- SLANG, IDIOMS & FIGURATIVE LANGUAGE: Understand casual slang, filler words, and idioms in context (e.g. "shoot, when are the exams?" uses "shoot" as an exclamation like "damn/shit", NOT shooting a weapon; "hit the hay" = sleep; "break a leg" = good luck; "kill it" = do great). Never treat figurative slang as a literal combat or agility action. Ambiguous verbs like "shoot" or "fire" ONLY count as real actions when paired with an explicit target, weapon/projectile, or physical purpose (e.g. "shoot the target", "shoot an arrow", "shoot to distract him").
 - NO ROLLS FOR BASIC ACTIONS: Simple everyday actions (walking/heading to a known place like the academy or home, entering a room, eating, sleeping, ordering food, basic chatting) NEVER require a dice roll—just narrate them smoothly.
 - EARNED MASTERY: Unlearned techniques fail or feel clumsy until taught or practiced in-story.
 - SKILLS, SPELLS & JUTSU TRACKING: Whenever the player learns, unlocks, OR uses a specific spell, skill, jutsu, breathing form, or technique, emit [ABILITY: Exact Name | concise 1-sentence description of what it does | energyCost | staminaCost] so it appears in their Inventory → Spells menu with a real description and cost. ALWAYS use the real, specific canonical technique/spell name — NEVER bare category labels (like "Fire Style", "Water Breathing", "Fire Magic", "Cursed Technique", "Blood Demon Art", or "Kido").${g.worldId === 'shinobi_exams' ? `
@@ -10681,35 +10732,39 @@ Rules:
       if (/\b(hours? later|several hours pass|half a day passes|by sunset|by dusk|by nightfall|arrives? (?:at|in) the (?:town|village|city) hours later)\b/.test(t)) {
         return Math.max(1800, Math.round((3 * 3600 * travelMult) / 60) * 60);
       }
-      // Extended training / studying for hours (1h base, scaled slightly by stamina conditioning)
+      // Extended training / studying for hours (90m base, scaled slightly by stamina conditioning)
       if (/\b(train|practice|study|spar)\b.{0,24}\b(for hours|all morning|all afternoon|hard|session)\b/.test(a)) {
-        return Math.max(1800, Math.round((3600 * restMult) / 60) * 60);
+        return Math.max(2700, Math.round((90 * 60 * restMult) / 60) * 60);
       }
-      // Meals / eating / short tavern stop (20 min base)
+      // Training objectives, drills, sparring, workouts, Academy lessons/classes, exams & trials (30m base, scaled by Agility/Stamina)
+      if (!/^(?:ask|tell|say|speak|talk|question|mention|remind)\b/.test(a.trim()) && /\b(train|training|practice|drill|drills|spar|sparring|lesson|class|lecture|exam|test|assessment|trial|workout|calisthenics|exercise|handstands?|push[\s-]?ups?|sit[\s-]?ups?|squats?|laps|objective)\b/.test(a)) {
+        return Math.max(600, Math.round((30 * 60 * Math.min(1.25, Math.max(0.65, travelMult))) / 60) * 60);
+      }
+      // Meals / eating / short tavern stop (25 min base)
       if (/\b(eat|meal|ramen|dinner|lunch|breakfast|feast|grab food|order food)\b/.test(a)) {
-        return 20 * 60;
+        return 25 * 60;
       }
-      // Searching a library/room, investigating, reading scrolls (5 min base, scaled by Intelligence)
+      // Searching a library/room, investigating, reading scrolls (8 min base, scaled by Intelligence)
       if (/\b(search|investigate|scour|ransack|browse|read|study|decipher|inspect|examine|look for|check)\b.{0,25}\b(library|archives?|room|scrolls?|books?|desk|shelves?|house|warehouse|area|camp|forest|clues?|tracks?|evidence)\b/.test(a)) {
-        return Math.max(60, Math.round((5 * 60 * searchMult) / 30) * 30);
+        return Math.max(120, Math.round((8 * 60 * searchMult) / 30) * 30);
       }
-      // Walking across town / local district / shop / academy (10 min base, scaled by Agility & Stamina)
+      // Walking across town / local district / shop / academy (15 min base, scaled by Agility & Stamina)
       if (/\b(walk|head|go|run|hurry|return|leave)\b.{0,22}\b(library|academy|shop|market|tavern|inn|bar|gate|hq|office|dojo|training ground|alley|street|district|dock|harbor|home|quarters|park|bridge)\b/.test(a)) {
-        return Math.max(120, Math.round((10 * 60 * travelMult) / 30) * 30);
+        return Math.max(180, Math.round((15 * 60 * travelMult) / 60) * 60);
       }
-      // Short rest / bandage / recover (10 min base, scaled by Stamina conditioning)
-      if (/\b(short rest|catch (?:your |my )?breath|take a break|bandage|treat wounds?|heal up|meditate briefly)\b/.test(a)) {
-        return Math.max(180, Math.round((10 * 60 * restMult) / 60) * 60);
+      // Short rest / bandage / recover (15 min base, scaled by Stamina conditioning)
+      if (/\b(short rest|catch (?:your |my )?breath|take a break|ask.{0,12}break|for a break|bandage|treat wounds?|heal up|meditate briefly)\b/.test(a)) {
+        return Math.max(300, Math.round((15 * 60 * restMult) / 60) * 60);
       }
-      // Jutsu, spells, combat strikes, dodges, hand seals (15s base, scaled by Agility)
+      // Single in-combat jutsu, spells, strikes, dodges, hand seals (30s base, scaled by Agility)
       if (/\b(clone jutsu|shadow clone|transformation jutsu|substitution jutsu|jutsu|spell|technique|cast|fireball|chidori|rasengan|hand seal|attack|strike|slash|punch|kick|shoot|fire|throw|dodge|leap|jump|parry|block|deflect|dash|sprint)\b/.test(a)) {
-        return Math.max(5, Math.round(15 * combatMult));
+        return Math.max(10, Math.round(30 * combatMult));
       }
-      // Dialogue / questions / conversation (60s base)
+      // Dialogue / questions / conversation (3 min base)
       if (/\b(ask|talk|speak|tell|say|greet|reply|whisper|shout|call out|introduce|question|negotiate|convince|persuade|flirt)\b/.test(a)) {
-        return 60;
+        return 180;
       }
-      return 60;
+      return 180;
     }
 
     function getDailyScheduleContext(g) {
