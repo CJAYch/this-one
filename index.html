@@ -7199,29 +7199,40 @@ ${openingText}`;
       if (/curse|hex|blight|wither|decay|plague|poison|venom|acid|corrode/i.test(low)) {
         return { desc: customDesc || logDesc || `Afflicts a target with ${name}, eroding their strength, defenses, or health over time.`, energyCost: 12, staminaCost: 0, cat: 'Curse', enLabel };
       }
-      if (/fire|flame|magma|inferno|ember|burn|pyro|scorch|ash/i.test(low)) {
-        return { desc: customDesc || logDesc || `Conjures intense heat and flame with ${name} to burn targets, ignite hazards, or push foes back.`, energyCost: 12, staminaCost: 2, cat: 'Fire Spell', enLabel };
+      const _isNarutoWorld = Boolean(g && g.worldId === 'shinobi_exams');
+      const _ninCat = (fallback) => _isNarutoWorld ? 'Ninjutsu' : fallback;
+      if (_isNarutoWorld && /\b(taijutsu|leaf whirlwind|leaf hurricane|dynamic entry|primary lotus|lion barrage|eight gates|gentle fist)\b/i.test(low)) {
+        return { desc: customDesc || logDesc || `Executes ${name}, a close-quarters shinobi martial arts technique fueled by Stamina.`, energyCost: 0, staminaCost: 12, cat: 'Taijutsu', enLabel };
       }
-      if (/lightning|thunder|shock|volt|spark|electro|storm/i.test(low)) {
-        return { desc: customDesc || logDesc || `Strikes with high-voltage energy through ${name} to deal sharp damage and briefly jolt or stun foes.`, energyCost: 14, staminaCost: 2, cat: 'Storm Spell', enLabel };
+      if (_isNarutoWorld && /\b(sharingan|byakugan|rinnegan|mangekyo)\b/i.test(low)) {
+        return { desc: customDesc || logDesc || `Activates ${name}, a visual kekkei genkai enhancing perception and shinobi precision.`, energyCost: 10, staminaCost: 0, cat: 'Dojutsu', enLabel };
+      }
+      if (_isNarutoWorld && /\b(genjutsu|tsukuyomi|kotoamatsukami|illusion)\b/i.test(low)) {
+        return { desc: customDesc || logDesc || `Weaves ${name}, an illusionary chakra technique targeting an opponent's senses.`, energyCost: 12, staminaCost: 0, cat: 'Genjutsu', enLabel };
+      }
+      if (/fire|flame|magma|inferno|ember|burn|pyro|scorch|ash/i.test(low)) {
+        return { desc: customDesc || logDesc || `Conjures intense heat and flame with ${name} to burn targets, ignite hazards, or push foes back.`, energyCost: 12, staminaCost: 2, cat: _ninCat('Fire Spell'), enLabel };
+      }
+      if (/lightning|thunder|shock|volt|spark|electro|storm|chidori|raikiri/i.test(low)) {
+        return { desc: customDesc || logDesc || `Strikes with high-voltage energy through ${name} to deal sharp damage and briefly jolt or stun foes.`, energyCost: 14, staminaCost: 2, cat: _ninCat('Storm Spell'), enLabel };
       }
       if (/ice|frost|cryo|freez|glacier|blizzard|snow/i.test(low)) {
-        return { desc: customDesc || logDesc || `Shapes freezing cold through ${name} to chill enemies, slow movement, and lock surfaces in ice.`, energyCost: 12, staminaCost: 2, cat: 'Frost Spell', enLabel };
+        return { desc: customDesc || logDesc || `Shapes freezing cold through ${name} to chill enemies, slow movement, and lock surfaces in ice.`, energyCost: 12, staminaCost: 2, cat: _ninCat('Frost Spell'), enLabel };
       }
       if (/water|aqua|hydro|tide|mist|wave/i.test(low)) {
-        return { desc: customDesc || logDesc || `Manipulates pressurized water or mist with ${name} to sweep foes back, obscure vision, or extinguish fire.`, energyCost: 12, staminaCost: 2, cat: 'Water Spell', enLabel };
+        return { desc: customDesc || logDesc || `Manipulates pressurized water or mist with ${name} to sweep foes back, obscure vision, or extinguish fire.`, energyCost: 12, staminaCost: 2, cat: _ninCat('Water Spell'), enLabel };
       }
       if (/wind|gale|gust|aero|cyclone|tornado|air/i.test(low)) {
-        return { desc: customDesc || logDesc || `Sends slicing or forceful currents of air via ${name} to cut targets, deflect projectiles, or knock enemies off balance.`, energyCost: 10, staminaCost: 2, cat: 'Wind Spell', enLabel };
+        return { desc: customDesc || logDesc || `Sends slicing or forceful currents of air via ${name} to cut targets, deflect projectiles, or knock enemies off balance.`, energyCost: 10, staminaCost: 2, cat: _ninCat('Wind Spell'), enLabel };
       }
       if (/earth|stone|rock|quake|geo|sand|crystal|mud/i.test(low)) {
-        return { desc: customDesc || logDesc || `Shapes solid earth or stone with ${name} to raise cover, trap feet, or crush targets with heavy impact.`, energyCost: 12, staminaCost: 4, cat: 'Earth Spell', enLabel };
+        return { desc: customDesc || logDesc || `Shapes solid earth or stone with ${name} to raise cover, trap feet, or crush targets with heavy impact.`, energyCost: 12, staminaCost: 4, cat: _ninCat('Earth Spell'), enLabel };
       }
       if (/shadow|dark|void|abyss|umbra|eclipse|night/i.test(low)) {
-        return { desc: customDesc || logDesc || `Weaves shadow and dark energy through ${name} to conceal movement, bind targets, or strike from unexpected angles.`, energyCost: 12, staminaCost: 2, cat: 'Shadow Magic', enLabel };
+        return { desc: customDesc || logDesc || `Weaves shadow and dark energy through ${name} to conceal movement, bind targets, or strike from unexpected angles.`, energyCost: 12, staminaCost: 2, cat: _ninCat('Shadow Magic'), enLabel };
       }
       if (/light|holy|divine|radiant|solar|celestial|smite/i.test(low)) {
-        return { desc: customDesc || logDesc || `Channels searing radiance through ${name} to illuminate darkness, break curses, and strike corrupt or undead foes.`, energyCost: 12, staminaCost: 0, cat: 'Radiant Spell', enLabel };
+        return { desc: customDesc || logDesc || `Channels searing radiance through ${name} to illuminate darkness, break curses, and strike corrupt or undead foes.`, energyCost: 12, staminaCost: 0, cat: _ninCat('Radiant Spell'), enLabel };
       }
       if (/heal|regen|phoenix|restore|medical|vital|mend|cure|purify|bless|rejuvenat/i.test(low)) {
         return { desc: customDesc || logDesc || `Restores health, eases fatigue, or cleanses ailments using ${name} on yourself or an ally.`, energyCost: 12, staminaCost: 0, cat: 'Healing', enLabel };
@@ -7270,6 +7281,44 @@ ${openingText}`;
         || /^(?:ninjutsu|genjutsu|taijutsu|senjutsu|dojutsu|blood demon art|cursed technique|innate technique|devil fruit|haki|nen|quirk|bankai|shikai|kido|bakudo|hado|magic|spells?|abilities|skills?)$/i.test(s);
     }
 
+    function dedupePlayerAbilities(g) {
+      if (!g || !g.character || !Array.isArray(g.character.abilities)) return false;
+      const list = g.character.abilities.map(a => String(a || '').trim()).filter(Boolean);
+      const norm = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+      const suffixOf = (s) => {
+        const n = norm(s);
+        const colonIdx = n.indexOf(':');
+        return colonIdx >= 0 ? n.slice(colonIdx + 1).trim() : n;
+      };
+      // Prefer the full "Style: Name" form whenever both "Style: Name" and bare "Name" exist
+      const preferredBySuffix = {};
+      for (const ab of list) {
+        const suf = suffixOf(ab);
+        const prev = preferredBySuffix[suf];
+        if (!prev || (ab.includes(':') && !prev.includes(':')) || (ab.includes(':') === prev.includes(':') && ab.length > prev.length)) {
+          preferredBySuffix[suf] = ab;
+        }
+      }
+      const next = [];
+      const seenSuffix = new Set();
+      for (const ab of list) {
+        const suf = suffixOf(ab);
+        if (seenSuffix.has(suf)) continue;
+        seenSuffix.add(suf);
+        next.push(preferredBySuffix[suf]);
+      }
+      const changed = next.length !== g.character.abilities.length || next.some((v, i) => v !== g.character.abilities[i]);
+      if (changed) {
+        const keepLow = new Set(next.map(norm));
+        const removedLow = new Set(list.map(norm).filter(x => !keepLow.has(x)));
+        g.character.abilities = next;
+        if (Array.isArray(g.codex) && removedLow.size) {
+          g.codex = g.codex.filter(c => !(c && c.kind === 'ability' && removedLow.has(norm(String(c.name || '')))));
+        }
+      }
+      return changed;
+    }
+
     function detectUsedOrLearnedAbilitiesFromText(text, g) {
       if (!text || !g) return [];
       const found = [];
@@ -7279,14 +7328,21 @@ ${openingText}`;
         if (!clean || clean.length < 4 || clean.length > 48) return;
         if (isBareNatureStyle(clean) || isPhysicalSpellItemName(clean)) return;
         const low = clean.toLowerCase();
-        if (seen.has(low)) return;
+        const suf = low.includes(':') ? low.slice(low.indexOf(':') + 1).trim() : low;
+        if (seen.has(low) || seen.has(suf)) return;
         seen.add(low);
+        seen.add(suf);
         found.push(clean);
       };
 
-      // 1) Explicit "Style: Jutsu Name" patterns (e.g., Fire Style: Fireball Jutsu, Earth Style: Mud Wall)
+      // 1) Explicit "Style: Jutsu Name" patterns (in Naruto, validate against canon jutsu names so invented fillers like "Lightning Spark" are never auto-added)
+      const canonNarutoRe = /\b(chidori(?:\s+(?:stream|senbon|sharp\s+spear|nagashi|true\s+spear|eisou))?|raikiri|lightning\s+(?:cutter|blade|armor|lariat|clone|transmission|beast)|kirin|lariat|black\s+lightning|false\s+darkness|thunderbolt|fireball(?:\s+jutsu)?|phoenix\s+flower(?:\s+jutsu)?|dragon\s+flame(?:\s+jutsu)?|great\s+fire(?:ball|\s+annihilation|\s+destruction|\s+dragon)|majestic\s+destroyer\s+flame|flame\s+bullet|ash\s+pile\s+burning|mud\s+wall|headhunter(?:\s+jutsu)?|earth\s+dragon|earth\s+flow\s+river|rock\s+shelter|moving\s+earth\s+core|earth\s+clone|weighted\s+boulder|water\s+dragon(?:\s+jutsu)?|hidden\s+mist(?:\s+jutsu)?|water\s+prison(?:\s+jutsu)?|water\s+clone|water\s+shark\s+bomb|great\s+waterfall|water\s+wall|water\s+trumpet|water\s+bullet|great\s+breakthrough|gale\s+palm|rasenshuriken|vacuum\s+(?:sphere|wave|blade)|wind\s+blade|pressure\s+damage|air\s+bullets?|crystal\s+ice\s+mirrors|wood\s+dragon|deep\s+forest\s+emergence|wood\s+clone|four\s+pillar\s+house|laser\s+circus|particle\s+style|atomic\s+dismantling|rasengan|clone\s+jutsu|shadow\s+clone|substitution|transformation|body\s+flicker)\b/i;
       const styleRe = /\b((?:Fire|Water|Earth|Wind|Lightning|Ice|Wood|Lava|Storm|Dust)\s+Style:\s*[A-Z][A-Za-z'’\-]+(?:\s+[A-Z][A-Za-z'’\-]+){0,3})/g;
-      for (const m of text.matchAll(styleRe)) addIfValid(m[1]);
+      for (const m of text.matchAll(styleRe)) {
+        const cand = m[1];
+        if (g.worldId === 'shinobi_exams' && !canonNarutoRe.test(cand)) continue;
+        addIfValid(cand);
+      }
 
       // 2) Known canonical jutsu & spells mentioned in actions/scenes
       const canonPatterns = [
@@ -7296,7 +7352,7 @@ ${openingText}`;
         ['Transformation Jutsu', /\btransformation(?:\s+jutsu)?\b/i],
         ['Body Flicker Jutsu', /\bbody\s+flicker(?:\s+jutsu)?\b/i],
         ['Rasengan', /\brasengan\b/i],
-        ['Chidori', /\bchidori\b/i],
+        ['Lightning Style: Chidori', /\bchidori\b/i],
         ['Fire Style: Fireball Jutsu', /\bfireball\s+jutsu\b/i],
         ['Fire Style: Phoenix Flower Jutsu', /\bphoenix\s+flower(?:\s+jutsu)?\b/i],
         ['Fire Style: Dragon Flame Jutsu', /\bdragon\s+flame(?:\s+jutsu)?\b/i],
@@ -7946,8 +8002,8 @@ ${openingText}`;
       return false;
     }
 
-    function rollD100Check(char, attrKey, label, baseChallenge = 11) {
-      const { tier, minRoll } = computeCheckTier(char, attrKey, baseChallenge, label);
+    function rollD100Check(char, attrKey, label, baseChallenge = 11, contextLabel = '') {
+      const { tier, minRoll } = computeCheckTier(char, attrKey, baseChallenge, contextLabel || label);
       let roll = Math.floor(Math.random() * 100) + 1;
       // Karmic Dice (Questner-style): prevent back-to-back harsh low rolls
       const karmicOn = localStorage.getItem('questweaver_karmic_v1') !== '0';
@@ -8316,7 +8372,7 @@ CONTINUITY, MEMORY & NPC POSITIONS (CRITICAL):
 - NEVER teleport NPCs or confuse locations/characters. If an NPC sent the player to deliver something to another location, that NPC stays where they sent you from unless they actually traveled in-story.
 - Whenever an NPC moves to a new place or is met somewhere specific, add [NPC_LOC: NPC Name = Location Name] on a trailing line.
 - Whenever a relationship/attitude shifts, add [RELATION: NPC Name = Attitude | Short reason] (Attitude: Hostile/Wary/Neutral/Friendly/Ally/Rival/Trusted/Crush/Romantic Interest/Dating/Partner/Soulmate).
-- NEW CHARACTER BIOS (CRITICAL — CANON & CUSTOM): Whenever ANY new character is introduced, named, generated, or met—including original NPCs created in custom stories—ALWAYS emit [CODEX: Exact Name | person | Concise 1-sentence bio covering who they are, their role/job, personality, and where they are from] on that exact same turn.
+- CODEX ENTRIES & LIVE UPDATES (CRITICAL — ALL TYPES): Emit [CODEX: Exact Name | person/place/item/ability | Concise 1-sentence background/description] whenever ANY new character, place, item, or ability is introduced—AND emit it again whenever the story reveals new background, history, role, rank, lore, or secrets about an EXISTING entry so its Codex card stays up to date. For characters, describe who they are (background, role, clan/affiliation, personality, origin)—NEVER a moment-by-moment scene action line.
 - ROMANCE & BONDS: Natural romantic relationships, flirting, crushes, dating, and deep emotional bonds with NPCs are allowed and encouraged to develop organically when pursued by the player.
 STATS, HEALTH, ENERGY, MONEY, ITEMS & RANKS:
 - Deduct or restore health whenever the player takes damage or heals: [HP: -N] or [HP: +N].
@@ -8362,7 +8418,7 @@ ${buildStructuredMemoryDigest(g)}
 - Flexible Story Plot Guide: ${storyArcText}
 - Director Reminders: ${notesText}${memText ? `\nSTORY MEMORY: ${memText}` : ''}${customPromptText ? `\nSTORY OVERRIDE: ${customPromptText}` : ''}${cardsBlock ? `\nACTIVE AI CARDS:\n${cardsBlock}` : ''}
 TRAILING METADATA TAGS (only when applicable, each on its own line before [BUTTONS]):
-[TIME: Day N HH:MM AM/PM] | [LOCATION: New Location] | [QUEST: Title | Objective] | [COMPLETE_QUEST: Title | Easy/Medium/Hard/Deadly/Mythic] | [HP: +N or -N] | [ENERGY: +N or -N] | [GOLD: +N or -N] | [STAT: stat +N or -N] | [ABILITY: Name | desc | energyCost | staminaCost] | [ITEM: Name | type | desc] | [REMOVE_ITEM: Name] | [CODEX: Name | person/place/item | 1-sentence bio (who they are, role, personality & where from)] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
+[TIME: Day N HH:MM AM/PM] | [RENAME_CODEX: Old => New | desc] | [DELETE_CODEX: Name] | [RENAME_ITEM: Old => New | desc] | [RENAME_ABILITY: Old => New | desc] | [DELETE_ABILITY: Name] | [LOCATION: New Location] | [QUEST: Title | Objective] | [COMPLETE_QUEST: Title | Easy/Medium/Hard/Deadly/Mythic] | [HP: +N or -N] | [ENERGY: +N or -N] | [GOLD: +N or -N] | [STAT: stat +N or -N] | [ABILITY: Name | desc | energyCost | staminaCost] | [ITEM: Name | type | desc] | [REMOVE_ITEM: Name] | [CODEX: Name | person/place/item | 1-sentence bio (who they are, role, personality & where from)] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
 REQUIRED END FORMAT:
 End normal responses on ONE single line with 3 concise, concrete actions (2–8 words) that PUSH THE SCENE FORWARD:
 [BUTTONS: Action 1 | Action 2 | Action 3]
@@ -8404,7 +8460,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
 
     function parseAndStripAIMetaTags(text) {
       let clean = String(text || '');
-      const meta = { location: '', timeSet: '', quest: '', questDesc: '', completeQuests: [], playerName: '', rankUp: '', hpDelta: 0, energyDelta: 0, staminaDelta: 0, goldDelta: 0, statDeltas: [], items: [], removeItems: [], abilities: [], relations: [], npcLocs: [], nicknames: [], codexNotes: [], metNpcs: [] };
+      const meta = { location: '', timeSet: '', quest: '', questDesc: '', completeQuests: [], playerName: '', rankUp: '', hpDelta: 0, energyDelta: 0, staminaDelta: 0, goldDelta: 0, statDeltas: [], items: [], removeItems: [], abilities: [], relations: [], npcLocs: [], nicknames: [], codexNotes: [], metNpcs: [], renameCodex: [], deleteCodex: [], renameItems: [], renameAbilities: [], deleteAbilities: [] };
 
       clean = clean.replace(/\[LOCATION:\s*([^\]\n]+)\]/gi, (_, loc) => {
         const v = String(loc || '').trim();
@@ -8516,6 +8572,34 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         if (parts[0]) meta.codexNotes.push({ name: parts[0], kind: /person|char|npc|people|ally|rival|villain|enemy|teacher|captain|student/i.test(parts[1] || '') ? 'character' : (/place|loc|city|town|school|shrine|hall|room|district|area/i.test(parts[1] || '') ? 'place' : (/abil|power|skill|jutsu|spell|tech|magic|quirk|nen|haki|bankai|domain|form|art|breath|energy/i.test(parts[1] || '') ? 'ability' : 'item')), note: parts[2] || parts[1] || '' });
         return '';
       });
+      clean = clean.replace(/\[RENAME_CODEX:\s*([^\]\n]+)\]/gi, (_, raw) => {
+        const parts = String(raw || '').split('|').map(s => s.trim());
+        const pair = (parts[0] || '').split(/=>|->|=/).map(s => s.trim());
+        if (pair[0] && pair[1]) meta.renameCodex.push({ from: pair[0], to: pair[1], desc: parts[1] || '' });
+        return '';
+      });
+      clean = clean.replace(/\[DELETE_CODEX:\s*([^\]\n]+)\]/gi, (_, raw) => {
+        const v = String(raw || '').trim();
+        if (v) meta.deleteCodex.push(v);
+        return '';
+      });
+      clean = clean.replace(/\[RENAME_ITEM:\s*([^\]\n]+)\]/gi, (_, raw) => {
+        const parts = String(raw || '').split('|').map(s => s.trim());
+        const pair = (parts[0] || '').split(/=>|->|=/).map(s => s.trim());
+        if (pair[0] && pair[1]) meta.renameItems.push({ from: pair[0], to: pair[1], desc: parts[1] || '' });
+        return '';
+      });
+      clean = clean.replace(/\[RENAME_ABILITY:\s*([^\]\n]+)\]/gi, (_, raw) => {
+        const parts = String(raw || '').split('|').map(s => s.trim());
+        const pair = (parts[0] || '').split(/=>|->|=/).map(s => s.trim());
+        if (pair[0] && pair[1]) meta.renameAbilities.push({ from: pair[0], to: pair[1], desc: parts[1] || '' });
+        return '';
+      });
+      clean = clean.replace(/\[DELETE_ABILITY:\s*([^\]\n]+)\]/gi, (_, raw) => {
+        const v = String(raw || '').trim();
+        if (v) meta.deleteAbilities.push(v);
+        return '';
+      });
 
       clean = clean.replace(/\n{3,}/g, '\n\n').trim();
       return { cleanText: clean, meta };
@@ -8617,9 +8701,17 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const cleanName = String(name || '').trim();
         if (!cleanName || cleanName.length < 2) return null;
         if (!Array.isArray(g.codex)) g.codex = [];
-        let existing = g.codex.find(c => c && String(c.name || '').trim().toLowerCase() === cleanName.toLowerCase());
+        const cleanLow = cleanName.toLowerCase();
+        let existing = g.codex.find(c => c && String(c.name || '').trim().toLowerCase() === cleanLow);
+        if (!existing && kind === 'character' && cleanName.length >= 3) {
+          const matches = g.codex.filter(c => c && (!c.kind || c.kind === 'character') && String(c.name || '').trim().toLowerCase().split(/\s+/)[0] === cleanLow.split(/\s+/)[0]);
+          if (matches.length === 1) existing = matches[0];
+        }
         if (existing) {
-          if (note && (!existing.note || isGenericCodexNote(existing.note))) existing.note = note;
+          if (note && note.length >= 16 && !isGenericCodexNote(note) && note !== existing.note) {
+            existing.note = note;
+            if (existing.role === 'NPC' && role && role !== 'NPC' && kind === 'character') existing.role = role;
+          }
           return existing;
         }
         const bestNote = (note && !isGenericCodexNote(note)) ? note : getCodexEntryDescription({ name: cleanName, kind, role, lastLocation: g.location }, g);
@@ -8652,7 +8744,14 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const actual = g.character.hp - before;
         if (actual !== 0) changes.push(`${actual > 0 ? '+' : ''}${actual} HP`);
       }
-      if (meta.energyDelta && g.character && !(meta.energyDelta < 0 && isPassiveSearchOrSocialAction(g._lastPlayerActionText || ''))) {
+      // Strictly gate AI-emitted Energy & Stamina drains through estimateActionResourceCost so nothing drains randomly
+      const _lastActCostTxt = String(g._lastPlayerActionText || (Array.isArray(g.log) ? ([...g.log].reverse().find(x => x && x.type === 'player' && !x.pendingRollNotice)?.text || '') : '')).trim();
+      const _actCostGate = (typeof estimateActionResourceCost === 'function' && _lastActCostTxt)
+        ? estimateActionResourceCost(_lastActCostTxt, g, null)
+        : { stamina: 0, energy: 0 };
+      const _blockAiEnergyDrain = meta.energyDelta < 0 && (isPassiveSearchOrSocialAction(_lastActCostTxt) || _actCostGate.energy <= 0);
+      const _blockAiStaminaDrain = meta.staminaDelta < 0 && (isPassiveSearchOrSocialAction(_lastActCostTxt) || _actCostGate.stamina <= 0);
+      if (meta.energyDelta && g.character && !_blockAiEnergyDrain) {
         const scMeta = getStatSchema(g.worldId);
         const before = Number(g.character.energy || 0);
         const maxEn = Number(g.character.maxEnergy || 100);
@@ -8660,7 +8759,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const actual = g.character.energy - before;
         if (actual !== 0) changes.push(`${actual > 0 ? '+' : ''}${actual} ${scMeta.enShort}`);
       }
-      if (meta.staminaDelta && g.character && !(meta.staminaDelta < 0 && isPassiveSearchOrSocialAction(g._lastPlayerActionText || ''))) {
+      if (meta.staminaDelta && g.character && !_blockAiStaminaDrain) {
         const stInfo = ensureStaminaState(g);
         const before = stInfo.stamina;
         g.character.stamina = Math.max(0, Math.min(stInfo.maxStamina, before + meta.staminaDelta));
@@ -8727,10 +8826,18 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           !_justCompletedQuest &&
           !/\b(sell|sold|loot|treasure|chest|pick up|collect|turn in|hand in|finish|complete|reward|pay me)\b/i.test(lastActionStr);
         const _recentQuestPayout = typeof g._lastQuestPayoutTurn === 'number' && ((g.turn || 0) - g._lastQuestPayoutTurn <= 2) && !_justCompletedQuest;
+        // Strict allow-list for positive Gold payouts so the AI cannot randomly hand out gold
+        const _combinedGoldTxt = `${lastActionStr} ${clean.toLowerCase()}`;
+        const _isRefToPastPay = /\b(already paid|earlier payment|from earlier|remember the|for the \d+\s*(?:gold|g|coins?)|paid you earlier|previously paid)\b/.test(clean.toLowerCase());
+        const _hasLegitEarnReason = _justCompletedQuest || isSellCtx || (
+          !_isRefToPastPay &&
+          /\b(reward|wage|payout|earned|salary|stipend|allowance|bounty|prize|winnings?|loot|chest|treasure|purse|found\s+(?:a\s+)?\d*\s*(?:gold|coins?|ryo)|picked up\s+(?:a\s+)?\d*\s*(?:gold|coins?|ryo)|handed you\s+(?:a\s+)?\d*\s*(?:gold|coins?|ryo)|pays you|paid you|gives you\s+(?:a\s+)?\d*\s*(?:gold|coins?|ryo)|slips you\s+(?:a\s+)?\d*\s*(?:gold|coins?|ryo)|repaid|paid back)\b/.test(_combinedGoldTxt)
+        );
         const isRepeatPayout = adjDelta > 0 && (
+          !_hasLegitEarnReason ||
           _askingForJobs ||
           _isPureMoveTurn ||
-          (_recentQuestPayout && !/\b(sell|sold|another|second|loot|treasure|chest)\b/.test(lastActionStr)) ||
+          (_recentQuestPayout && !_justCompletedQuest && !isSellCtx && !/\b(loot|treasure|chest)\b/.test(lastActionStr)) ||
           (g._lastGoldTx && g._lastGoldTx.delta === adjDelta &&
             ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 2) &&
             !_justCompletedQuest &&
@@ -8856,6 +8963,76 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           } else {
             g.codex.push({ name: mName, kind: 'character', role: 'NPC', attitude: 'Neutral', knowsPlayerName: true, note: getCodexEntryDescription({ name: mName, kind: 'character', role: 'NPC', attitude: 'Neutral', lastLocation: g.location }, g), lastLocation: g.location });
             changes.push(`Met: ${mName}`);
+          }
+        }
+      }
+      if (Array.isArray(meta.renameCodex) && meta.renameCodex.length && Array.isArray(g.codex)) {
+        for (const rc of meta.renameCodex) {
+          const fromL = rc.from.toLowerCase();
+          const hit = g.codex.find(c => c && String(c.name || '').trim().toLowerCase() === fromL) ||
+                      g.codex.find(c => c && String(c.name || '').toLowerCase().includes(fromL));
+          if (hit) {
+            hit.name = rc.to;
+            if (rc.desc) hit.note = rc.desc;
+            changes.push(`Codex updated: ${rc.to}`);
+          }
+        }
+      }
+      if (Array.isArray(meta.deleteCodex) && meta.deleteCodex.length && Array.isArray(g.codex)) {
+        if (!Array.isArray(g._deletedCodexNames)) g._deletedCodexNames = [];
+        for (const del of meta.deleteCodex) {
+          const dLow = String(del).trim().toLowerCase();
+          const before = g.codex.length;
+          g.codex = g.codex.filter(c => !(c && String(c.name || '').trim().toLowerCase() === dLow));
+          if (g.codex.length !== before) {
+            if (!g._deletedCodexNames.includes(dLow)) g._deletedCodexNames.push(dLow);
+            changes.push(`Removed Codex: ${del}`);
+          }
+        }
+      }
+      if (Array.isArray(meta.renameItems) && meta.renameItems.length && Array.isArray(g.inventory)) {
+        for (const ri of meta.renameItems) {
+          const fromL = ri.from.toLowerCase();
+          const hit = g.inventory.find(i => i && String(i.name || '').trim().toLowerCase() === fromL) ||
+                      g.inventory.find(i => i && String(i.name || '').toLowerCase().includes(fromL));
+          if (hit) {
+            hit.name = ri.to;
+            if (ri.desc) hit.desc = ri.desc;
+            changes.push(`Item updated: ${ri.to}`);
+          }
+        }
+      }
+      if (Array.isArray(meta.renameAbilities) && meta.renameAbilities.length && g.character && Array.isArray(g.character.abilities)) {
+        for (const ra of meta.renameAbilities) {
+          const fromL = ra.from.toLowerCase();
+          const idx = g.character.abilities.findIndex(a => String(a || '').trim().toLowerCase() === fromL || String(a || '').toLowerCase().includes(fromL));
+          if (idx >= 0) {
+            const oldName = g.character.abilities[idx];
+            g.character.abilities[idx] = ra.to;
+            if (g.character.abilityMeta && g.character.abilityMeta[oldName]) {
+              g.character.abilityMeta[ra.to] = g.character.abilityMeta[oldName];
+              if (ra.desc) g.character.abilityMeta[ra.to].desc = ra.desc;
+              delete g.character.abilityMeta[oldName];
+            } else if (ra.desc) {
+              if (!g.character.abilityMeta) g.character.abilityMeta = {};
+              g.character.abilityMeta[ra.to] = { desc: ra.desc };
+            }
+            if (Array.isArray(g.codex)) {
+              const cx = g.codex.find(c => c && String(c.name || '').trim().toLowerCase() === oldName.toLowerCase());
+              if (cx) { cx.name = ra.to; if (ra.desc) cx.note = ra.desc; }
+            }
+            changes.push(`Ability updated: ${ra.to}`);
+          }
+        }
+      }
+      if (Array.isArray(meta.deleteAbilities) && meta.deleteAbilities.length && g.character && Array.isArray(g.character.abilities)) {
+        for (const da of meta.deleteAbilities) {
+          const dLow = String(da).trim().toLowerCase();
+          const before = g.character.abilities.length;
+          g.character.abilities = g.character.abilities.filter(a => String(a || '').trim().toLowerCase() !== dLow);
+          if (g.character.abilities.length !== before) {
+            if (Array.isArray(g.codex)) g.codex = g.codex.filter(c => !(c && c.kind === 'ability' && String(c.name || '').trim().toLowerCase() === dLow));
+            changes.push(`Removed ability: ${da}`);
           }
         }
       }
@@ -9713,7 +9890,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
 
         if (choiceRequiresD100(choice)) {
           const label = getStatLabel(g.worldId, choice.attr, choice.tag);
-          rollInfo = rollD100Check(g.character, choice.attr, label, choice.dc || 11);
+          rollInfo = rollD100Check(g.character, choice.attr, label, choice.dc || 11, choice.label || '');
           passed = rollInfo.passed;
           SoundFX.dice();
         }
@@ -10132,6 +10309,28 @@ Rules:
             }
             if (_oocTimeApplied) _oocChanges.push(`Time: ${_oocTimeApplied}`);
           }
+          // Parse and apply any GM menu/codex/item/ability/time tags emitted out-of-character
+          if (typeof parseAndStripAIMetaTags === 'function' && typeof applyAIMetaTags === 'function') {
+            const _oocParsed = parseAndStripAIMetaTags(_oocText);
+            _oocText = _oocParsed.cleanText || _oocText;
+            const _hasMenuEdits = _oocParsed.meta && (
+              (_oocParsed.meta.codexNotes && _oocParsed.meta.codexNotes.length) ||
+              (_oocParsed.meta.renameCodex && _oocParsed.meta.renameCodex.length) ||
+              (_oocParsed.meta.deleteCodex && _oocParsed.meta.deleteCodex.length) ||
+              (_oocParsed.meta.renameItems && _oocParsed.meta.renameItems.length) ||
+              (_oocParsed.meta.renameAbilities && _oocParsed.meta.renameAbilities.length) ||
+              (_oocParsed.meta.deleteAbilities && _oocParsed.meta.deleteAbilities.length) ||
+              (_oocParsed.meta.removeItems && _oocParsed.meta.removeItems.length) ||
+              (_oocParsed.meta.abilities && _oocParsed.meta.abilities.length) ||
+              (_oocParsed.meta.items && _oocParsed.meta.items.length) ||
+              (_oocParsed.meta.statDeltas && _oocParsed.meta.statDeltas.length) ||
+              _oocParsed.meta.location || _oocParsed.meta.goldDelta
+            );
+            if (_hasMenuEdits) {
+              const _oocMetaChanges = applyAIMetaTags(g, _oocParsed.meta, _oocText);
+              for (const mc of _oocMetaChanges) if (!_oocChanges.includes(mc)) _oocChanges.push(mc);
+            }
+          }
           const cleanReply = _oocText.startsWith('(') ? _oocText : `(${_oocText})`;
           g.log.push({
             type: 'scene',
@@ -10159,7 +10358,8 @@ Current display clock: ${formatGameClock(g)} (${getTimeOfDayLabel(g)}).
 Rules:
 - Reply briefly (1–3 sentences) strictly in (parentheses).
 - Answer the question accurately without advancing the story.
-- If the player asks you to change, update, set, or fix the in-game clock/time, emit [TIME: Day N HH:MM AM/PM] (e.g. [TIME: 9:00 PM] or [TIME: Night]) on a trailing line so the top display clock actually updates.
+- If the player asks you to change, update, set, or fix ANY menu/game data, emit the matching tag(s) on trailing lines so the UI actually updates:
+  [TIME: Day N HH:MM AM/PM] | [CODEX: Exact Name | person/place/item/ability | 1-sentence bio] | [RENAME_CODEX: Old Name => New Name | Optional desc] | [DELETE_CODEX: Name] | [RENAME_ITEM: Old Name => New Name | Optional desc] | [REMOVE_ITEM: Item Name] | [RENAME_ABILITY: Old Name => New Name | Optional desc] | [DELETE_ABILITY: Name] | [ABILITY: Name | desc | energyCost | staminaCost] | [STAT: stat +N or -N] | [GOLD: +N or -N] | [LOCATION: New Location].
 - Do NOT include [BUTTONS: ...].`;
           geminiFetch(modelId, {
             system_instruction: { parts: [{ text: buildQuestnerSystemPrompt(g) }] },
@@ -10350,7 +10550,7 @@ Rules:
           narrative = `You follow through directly (${text}) in ${g.location}. ${npcReact}`;
         } else {
           const label = getStatLabel(g.worldId, attr, tag);
-          rollInfo = rollD100Check(g.character, attr, label, challenge);
+          rollInfo = rollD100Check(g.character, attr, label, challenge, text || '');
           const passed = rollInfo.passed;
           SoundFX.dice();
 
@@ -11249,9 +11449,10 @@ Rules:
 
     function syncOwnedAbilitiesIntoCodex(g) {
       if (!g || !g.character) return false;
+      let _deduped = (typeof dedupePlayerAbilities === 'function') ? dedupePlayerAbilities(g) : false;
       if (!Array.isArray(g.codex)) g.codex = [];
       const abList = Array.isArray(g.character.abilities) ? g.character.abilities : [];
-      if (!abList.length) return false;
+      if (!abList.length) return _deduped;
       const deletedSet = new Set(Array.isArray(g._deletedCodexNames) ? g._deletedCodexNames.map(s => String(s || '').trim().toLowerCase()) : []);
       let changed = false;
       for (const rawName of abList) {
@@ -11706,18 +11907,48 @@ Rules:
     const _bioEnrichInFlight = new Set();
     const _bioEnrichAttempted = new Set();
 
-    function autoEnrichMissingCodexBios(g) {
+    function refreshCodexEntries() {
+      const g = state.game;
+      if (!g) return;
+      if (!Array.isArray(g.codex)) g.codex = [];
+      try {
+        if (typeof backfillCodexFromLog === 'function') backfillCodexFromLog(g);
+        if (typeof migrateExistingSave === 'function') migrateExistingSave(g);
+        if (typeof syncOwnedAbilitiesIntoCodex === 'function') syncOwnedAbilitiesIntoCodex(g);
+      } catch (_) {}
+      const saveKey = String(g.id || g.worldId || g.title || 'story');
+      for (const k of [..._bioEnrichAttempted]) {
+        if (k.startsWith(saveKey + '::')) _bioEnrichAttempted.delete(k);
+      }
+      if (typeof saveSession === 'function') saveSession();
+      if (typeof renderSidebar === 'function') renderSidebar();
+      const hasKey = (typeof getStoredAIKey === 'function' && Boolean(getStoredAIKey().trim())) || (typeof serverAIProxyConfigured !== 'undefined' && serverAIProxyConfigured);
+      if (hasKey) {
+        if (typeof showToast === 'function') showToast('Refreshing Codex entries…', 'info');
+        autoEnrichMissingCodexBios(g, true);
+      } else {
+        if (typeof showToast === 'function') showToast('Codex refreshed from story log.', 'success');
+      }
+    }
+
+    function autoEnrichMissingCodexBios(g, forceAll = false) {
       try {
         if (!g || !Array.isArray(g.codex) || !g.codex.length) return;
         const hasKey = (typeof getStoredAIKey === 'function' && Boolean(getStoredAIKey().trim())) || (typeof serverAIProxyConfigured !== 'undefined' && serverAIProxyConfigured);
         if (!hasKey || typeof geminiFetch !== 'function') return;
 
         const saveKey = String(g.id || g.worldId || g.title || 'story');
+        const needsCodexUpgrade = (c) => {
+          const n = String((c && c.note) || '').trim();
+          if (!n || n.length < 32 || isGenericCodexNote(n)) return true;
+          if (/^(?:a|an|the)\s+(?:place|location|item|technique|ability|person|character|npc)\b/i.test(n) && n.length < 65) return true;
+          return false;
+        };
         const candidates = g.codex
-          .filter(c => c && c.name && (!c.kind || c.kind === 'character'))
-          .filter(c => (!c.note || isGenericCodexNote(c.note)))
+          .filter(c => c && c.name)
+          .filter(needsCodexUpgrade)
           .filter(c => !_bioEnrichAttempted.has(`${saveKey}::${String(c.name).trim().toLowerCase()}`))
-          .slice(0, 8);
+          .slice(0, forceAll ? 20 : 8);
         if (!candidates.length) return;
 
         const batchKey = `${saveKey}::` + candidates.map(c => c.name.trim().toLowerCase()).sort().join('|');
@@ -11730,16 +11961,19 @@ Rules:
           : 'gemini-2.5-flash';
 
         const charListText = candidates.map(c => {
+          const k = c.kind || 'character';
           const ctx = extractCodexDescFromLog(c.name, g);
-          return `- Name: ${c.name} | Role: ${c.role || 'NPC'} | Last Location: ${c.lastLocation || g.location || 'Unknown'}${ctx ? ` | Context: ${ctx}` : ''}`;
+          return `- Name: ${c.name} | Type: ${k} | Role: ${c.role || k} | Last Location: ${c.lastLocation || g.location || 'Unknown'}${ctx ? ` | Context: ${ctx}` : ''}`;
         }).join('\n');
 
-        const promptText = `Write a concise, accurate 1-sentence Codex bio for each character below in the story "${g.title || 'RPG World'}".
-For canon characters from known anime/manga/games, describe who they actually are, their role, and where they are from (e.g. Teuchi = owner & head chef of Ichiraku Ramen in Konoha).
-For original or custom-story characters, invent a fitting, grounded 1-sentence description matching their name, role, location, and context (who they are, personality, occupation, origin).
-Return ONLY valid JSON mapping exact character name to its 1-sentence bio string. No markdown fences, no extra commentary.
+        const promptText = `Write a concise, accurate 1-sentence Codex description for each entry below in the story "${g.title || 'RPG World'}".
+- For Type "character": describe their real background, role/occupation, clan/affiliation, personality, and origin (e.g. Teuchi = owner & head chef of Ichiraku Ramen in Konoha). NEVER describe a single-turn scene reaction or action line.
+- For Type "place": describe what the location is, its purpose, atmosphere, and where it sits in the world.
+- For Type "item": describe what the item is, what it does, and its origin or significance.
+- For Type "ability": describe what the technique, jutsu, or spell actually does and its signature effect.
+Return ONLY valid JSON mapping each exact Name to its 1-sentence description string. No markdown fences, no extra commentary.
 
-Characters:
+Entries:
 ${charListText}`;
 
         geminiFetch(modelId, {
@@ -11762,7 +11996,7 @@ ${charListText}`;
               if (!bio || bio.length < 12 || isGenericCodexNote(bio)) continue;
               const kLow = k.trim().toLowerCase();
               const target = g.codex.find(c => c && String(c.name || '').trim().toLowerCase() === kLow);
-              if (target && (!target.note || isGenericCodexNote(target.note))) {
+              if (target && needsCodexUpgrade(target)) {
                 target.note = /[.!?]$/.test(bio) ? bio : bio + '.';
                 updated = true;
               }
@@ -12989,7 +13223,14 @@ ${charListText}`;
         const totalAbCount = abilities.length + syncedAbCards.length;
         if (totalAbCount > 0) sections.push(`<div class="text-[10px] font-semibold uppercase tracking-wider text-violet-300/90 mt-4 mb-1.5">Abilities (${totalAbCount})</div><div class="space-y-2.5">${abilities.map(x => renderCodexCard(x.c, x.idx)).join('')}${syncedAbCards.join('')}</div>`);
         if (items.length) sections.push(`<div class="text-[10px] font-semibold uppercase tracking-wider text-amber-300/90 mt-4 mb-1.5">Special Items (${items.length})</div><div class="space-y-2.5">${items.map(x => renderCodexCard(x.c, x.idx)).join('')}</div>`);
-        body.innerHTML = sections.join('') || '<p class="text-xs text-gray-500">No Codex entries yet.</p>';
+        const _codexRefreshBar = `<div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-white/[0.08]">
+          <span class="text-[11px] font-medium text-gray-400">Codex Entries (${chars.length + places.length + totalAbCount + items.length})</span>
+          <button type="button" onclick="refreshCodexEntries()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-[11px] font-semibold text-amber-200 active:scale-95 transition cursor-pointer">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Refresh
+          </button>
+        </div>`;
+        body.innerHTML = _codexRefreshBar + (sections.join('') || '<p class="text-xs text-gray-500">No Codex entries yet.</p>');
       }
     }
 
