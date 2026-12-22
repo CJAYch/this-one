@@ -8731,7 +8731,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           if (matches.length === 1) existing = matches[0];
         }
         if (existing) {
-          if (note && note.length >= 16 && !isGenericCodexNote(note) && note !== existing.note) {
+          if (note && note.length >= 16 && !isGenericCodexNote(note) && !isNarrationActionLine(note) && note !== existing.note) {
             existing.note = note;
             if (existing.role === 'NPC' && role && role !== 'NPC' && kind === 'character') existing.role = role;
           }
@@ -8960,7 +8960,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           if (target) {
             const changed = String(target.attitude || '').toLowerCase() !== rel.attitude.toLowerCase();
             target.attitude = rel.attitude;
-            if (rel.note) target.note = rel.note;
+            if (rel.note && (!target.note || isGenericCodexNote(target.note)) && !isGenericCodexNote(rel.note) && !isNarrationActionLine(rel.note)) target.note = rel.note;
             if (changed) changes.push(`${target.name}: ${rel.attitude}`);
           } else {
             g.codex.push({ name: rel.npc, kind: 'character', role: 'NPC', attitude: rel.attitude, note: (rel.note && !isGenericCodexNote(rel.note)) ? rel.note : getCodexEntryDescription({ name: rel.npc, kind: 'character', role: 'NPC', attitude: rel.attitude, lastLocation: g.location }, g), lastLocation: g.location });
@@ -10908,9 +10908,12 @@ Rules:
     function isNarrationActionLine(rawNote) {
       const s = String(rawNote || '').trim();
       if (!s) return false;
-      const hasBioRole = /\b(owner|chef|instructor|teacher|sensei|master|captain|leader|commander|proctor|examiner|hokage|elder|merchant|shopkeeper|blacksmith|smith|healer|doctor|medic|guard|scout|hunter|sorcerer|mage|wizard|pirate|noble|prince|princess|king|queen|daughter|son|brother|sister|rival|veteran|prodigy|known for|famous|specializes?|specializing|wields?|member of|survivor of|heiress|clan|kunoichi|shinobi|jonin|chunin|genin|jinchuriki|sannin|bartender|innkeeper|fixer|guild|trained|academy|village)\b/i.test(s);
-      if (hasBioRole) return false;
-      return /\b(groans?|groaning|mutters?|muttering|complains?|complaining|shouts?|shouting|yells?|yelling|grins?|grinning|smirks?|smirking|sighs?|sighing|frowns?|frowning|blinks?|blinking|stares?|staring|glares?|glaring|smiles?|smiling|laughs?|laughing|nods?|nodding|shrugs?|shrugging|scoffs?|scoffing|whispers?|whispering|snaps?|snapping|waves?|waving|leans?|leaning|steps?|stepping|walks?|walking|turns?|turning|starts?\s+[a-z]+ing|immediately\s+[a-z]+s?|softly|loudly|right now|across from|next to you|looks? at you|says?,|said,)\b/i.test(s);
+      const actionVerbRe = /\b(groans?|groaning|mutters?|muttering|complains?|complaining|shouts?|shouting|yells?|yelling|grins?|grinning|smirks?|smirking|sigh(?:s|ed|ing)?|frown(?:s|ed|ing)?|blink(?:s|ed|ing)?|star(?:es|ed|ing)|glar(?:es|ed|ing)|smil(?:es|ed|ing)|laugh(?:s|ed|ing)?|chuckl(?:es|ed|ing)|snort(?:s|ed|ing)?|huff(?:s|ed|ing)?|whistl(?:es|ed|ing)|yawn(?:s|ed|ing)?|stretch(?:es|ed|ing)?|nod(?:s|ded|ding)?|shrug(?:s|ged|ging)?|scoff(?:s|ed|ing)?|whisper(?:s|ed|ing)?|snap(?:s|ped|ping)?|wav(?:es|ed|ing)|lean(?:s|ed|ing)?\s+(?:in|back|forward|against)|leaning|step(?:s|ped|ping)?|walk(?:s|ed|ing)?|runs?|running|turn(?:s|ed|ing)?|crosses?\s+(?:his|her|their)\s+arms|rolls?\s+(?:his|her|their)\s+eyes|scratches?|points?|grabs?|sits?|sitting|stands?\s+(?:up|over|beside|near)|watches?|watching|looks?\s+(?:at|around|over|down|up)|glances?|peers?|pauses?|hesitates?|adjusts?|flashes?|hands?\s+you|tells?\s+you|asks?\s+you|greets?\s+you|offers?\s+you|starts?\s+[a-z]+ing|begins?\s+to|tries?\s+to|immediately\s+[a-z]+s?|softly|loudly|right now|at the moment|currently|across from|next to you|says?,|said,|gave you|told you|asked you|warned you|smiled at|nodded at|waved at|helped you)\b/i;
+      if (!actionVerbRe.test(s)) return false;
+      // Only exempt genuine timeless bio definitions like "Teuchi is the owner and head chef of Ichiraku Ramen."
+      const looksLikeDefinition = /^(?:the\s+|a\s+|an\s+|[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+){0,2}\s+(?:is|was|serves? as)\s+(?:a|an|the)\s+)/.test(s) &&
+        /\b(owner|head chef|chef|instructor|teacher|sensei|master|captain|leader|commander|proctor|examiner|hokage|elder|merchant|shopkeeper|blacksmith|healer|medic|guard|scout|hunter|sorcerer|mage|wizard|pirate|noble|prince|princess|king|queen|daughter|son|brother|sister|rival|veteran|prodigy|heiress|bartender|innkeeper|fixer)\b/i.test(s);
+      return !looksLikeDefinition;
     }
 
     function isGenericCodexNote(rawNote) {
@@ -12021,15 +12024,15 @@ Rules:
         const saveKey = String(g.id || g.worldId || g.title || 'story');
         const needsCodexUpgrade = (c) => {
           const n = String((c && c.note) || '').trim();
-          if (!n || n.length < 32 || isGenericCodexNote(n)) return true;
+          if (!n || n.length < 32 || isGenericCodexNote(n) || isNarrationActionLine(n)) return true;
           if (/^(?:a|an|the)\s+(?:place|location|item|technique|ability|person|character|npc)\b/i.test(n) && n.length < 65) return true;
           return false;
         };
         const candidates = g.codex
           .filter(c => c && c.name)
-          .filter(needsCodexUpgrade)
+          .filter(c => forceAll ? ((!c.kind || c.kind === 'character') || needsCodexUpgrade(c)) : needsCodexUpgrade(c))
           .filter(c => !_bioEnrichAttempted.has(`${saveKey}::${String(c.name).trim().toLowerCase()}`))
-          .slice(0, forceAll ? 20 : 8);
+          .slice(0, forceAll ? 24 : 8);
         if (!candidates.length) return;
 
         const batchKey = `${saveKey}::` + candidates.map(c => c.name.trim().toLowerCase()).sort().join('|');
@@ -12048,7 +12051,7 @@ Rules:
         }).join('\n');
 
         const promptText = `Write a concise, accurate 1-sentence Codex description for each entry below in the story "${g.title || 'RPG World'}".
-- For Type "character": describe their real background, role/occupation, clan/affiliation, personality, and origin (e.g. Teuchi = owner & head chef of Ichiraku Ramen in Konoha). NEVER describe a single-turn scene reaction or action line.
+- For Type "character": write a timeless encyclopedic bio covering their role/occupation/rank, clan/affiliation, personality, and origin/background (e.g. "Shikamaru Nara is a lazy yet brilliant Konoha shinobi from the Nara clan known for his shadow jutsu and sharp tactical mind."). NEVER describe what they are doing right now, a reaction, dialogue, or an action from the scene.
 - For Type "place": describe what the location is, its purpose, atmosphere, and where it sits in the world.
 - For Type "item": describe what the item is, what it does, and its origin or significance.
 - For Type "ability": describe what the technique, jutsu, or spell actually does and its signature effect.
@@ -12077,7 +12080,7 @@ ${charListText}`;
               if (!bio || bio.length < 12 || isGenericCodexNote(bio)) continue;
               const kLow = k.trim().toLowerCase();
               const target = g.codex.find(c => c && String(c.name || '').trim().toLowerCase() === kLow);
-              if (target && needsCodexUpgrade(target)) {
+              if (target && !isNarrationActionLine(bio) && (forceAll || needsCodexUpgrade(target))) {
                 target.note = /[.!?]$/.test(bio) ? bio : bio + '.';
                 updated = true;
               }
