@@ -7393,33 +7393,36 @@ ${openingText}`;
       const label = String(rawLabel || '').trim();
       const low = label.toLowerCase();
       if (!label) return { price: 0, displayLabel: label };
-      // Skip selling/earning/asking choices
-      if (/\b(sell|sold|trade away|pawn|ask (?:about )?(?:the )?(?:price|cost|how much)|decline|refuse|leave|walk away)\b/i.test(low)) {
+      // Never show a cost pill on non-purchase actions (selling, earning, asking, moving, talking, combat, training, inspecting)
+      if (/\b(sell|sold|trade away|pawn|earn|reward|collect|claim|receive|turn in|hand in|ask (?:about )?(?:the )?(?:price|cost|how much)|ask\b|tell\b|say\b|talk\b|chat\b|speak\b|thank\b|greet\b|wave\b|decline|refuse|leave|walk away|head to|go to|move to|return to|exit|enter|throw|attack|strike|slash|shoot|punch|kick|cast|use|train|spar|practice|read|inspect|check|examine|look at|search|eat|drink)\b/i.test(low) &&
+          !/\b(buy|purchase|order|rent|hire|pay(?:\s+for|\s+off)?)\b/i.test(low)) {
         return { price: 0, displayLabel: label };
       }
-      // 1. Explicit price directly inside the button label (e.g. "Order Miso Soup (-8 Gold)", "Miso soup 8g")
+      const hasBuyVerb = /\b(buy|purchase|order|rent|hire|pay(?:\s+for|\s+off)?|settle)\b/i.test(low);
+      // 1. Explicit inline negative/parenthesized price inside the button label (e.g. "Order Miso Soup (-8 Gold)")
       const inlineMatch = label.match(/\s*\(\s*-?\s*(\d{1,4})\s*(?:gold|g|coins?|ryo)\s*\)/i) ||
                           label.match(/\s*[-–—]?\s*-(\d{1,4})\s*(?:gold|g|coins?|ryo)\b/i) ||
-                          label.match(/\bfor\s+(\d{1,4})\s*(?:gold|g|coins?|ryo)\b/i);
-      if (inlineMatch) {
+                          (hasBuyVerb ? label.match(/\bfor\s+(\d{1,4})\s*(?:gold|g|coins?|ryo)\b/i) : null);
+      if (inlineMatch && (hasBuyVerb || /\(\s*-\s*\d|\s-\d/.test(inlineMatch[0]))) {
         const p = Math.max(0, parseInt(inlineMatch[1], 10));
         if (p > 0) {
           const cleaned = label.replace(inlineMatch[0], '').replace(/\s{2,}/g, ' ').replace(/\s+[,.;:-]+$/, '').trim();
           return { price: p, displayLabel: cleaned || label };
         }
       }
-      // 2. No inline price — look up matching item price in the most recent AI scene narration if this looks like buying/ordering
-      const looksLikePurchase = /\b(buy|order|purchase|pay(?: for| off)?|rent|hire|get a|grab a|have a|miso|ramen|soup|noodles?|bento|dango|tea|sake|beer|meal|snack|kunai|shuriken|scroll|potion|room|inn)\b/i.test(low);
-      if (looksLikePurchase && g && Array.isArray(g.log)) {
+      // 2. No inline price — ONLY look up a price in the latest scene if this choice explicitly uses a purchase verb
+      if (hasBuyVerb && g && Array.isArray(g.log)) {
         const lastScene = [...g.log].reverse().find(x => x && x.type === 'scene' && x.location !== 'GM Note (Out of Character)');
         const sceneText = lastScene ? String(lastScene.text || '') : '';
         if (sceneText) {
-          const stop = new Set(['buy','order','purchase','pay','for','off','the','a','an','some','get','grab','have','bowl','cup','of','my','to','at','with','and']);
+          const stop = new Set(['buy','order','purchase','pay','for','off','settle','rent','hire','the','a','an','some','get','grab','have','bowl','cup','of','my','to','at','with','and','from','your','this','that','tab','bill']);
           const words = low.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !stop.has(w));
           for (const w of words) {
-            const re = new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b[^.\n]{0,36}?(\\d{1,4})\\s*(?:gold|g|coins?|ryo)\\b`, 'i');
+            const re = new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b[^.\n]{0,32}?(\\d{1,4})\\s*(?:gold|g|coins?|ryo)\\b`, 'i');
             const m = sceneText.match(re);
             if (m) {
+              const ctx = m[0].toLowerCase();
+              if (/\b(reward|earn|payout|receive|paid you|you have|left|remaining)\b/.test(ctx)) continue;
               const p = Math.max(0, parseInt(m[1], 10));
               if (p > 0) return { price: p, displayLabel: label };
             }
@@ -9417,6 +9420,9 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         for (const term of boldTerms) {
           registerHighlightedTermInCodex(g, term, g.location);
         }
+        if (typeof autoRegisterMentionedCanonCharacters === 'function') {
+          autoRegisterMentionedCanonCharacters(g, cleanBody, g.location);
+        }
       } catch (e) {}
       autoRemoveConsumedItems(g, metaChanges, lastPlayerText, cleanBody);
       if (!meta || !meta._timeApplied) advanceGameTime(g, lastPlayerText, cleanBody);
@@ -10618,10 +10624,18 @@ Rules:
       return 'item';
     }
 
+    function isNarrationActionLine(rawNote) {
+      const s = String(rawNote || '').trim();
+      if (!s) return false;
+      const hasBioRole = /\b(owner|chef|instructor|teacher|sensei|master|captain|leader|commander|proctor|examiner|hokage|elder|merchant|shopkeeper|blacksmith|smith|healer|doctor|medic|guard|scout|hunter|sorcerer|mage|wizard|pirate|noble|prince|princess|king|queen|daughter|son|brother|sister|rival|veteran|prodigy|known for|famous|specializes?|specializing|wields?|member of|survivor of|heiress|clan|kunoichi|shinobi|jonin|chunin|genin|jinchuriki|sannin|bartender|innkeeper|fixer|guild|trained|academy|village)\b/i.test(s);
+      if (hasBioRole) return false;
+      return /\b(groans?|groaning|mutters?|muttering|complains?|complaining|shouts?|shouting|yells?|yelling|grins?|grinning|smirks?|smirking|sighs?|sighing|frowns?|frowning|blinks?|blinking|stares?|staring|glares?|glaring|smiles?|smiling|laughs?|laughing|nods?|nodding|shrugs?|shrugging|scoffs?|scoffing|whispers?|whispering|snaps?|snapping|waves?|waving|leans?|leaning|steps?|stepping|walks?|walking|turns?|turning|starts?\s+[a-z]+ing|immediately\s+[a-z]+s?|softly|loudly|right now|across from|next to you|looks? at you|says?,|said,)\b/i.test(s);
+    }
+
     function isGenericCodexNote(rawNote) {
       const s = String(rawNote || '').trim();
       if (!s || s.length < 10) return true;
-      return /^(?:character encountered|introduced themselves|met during the story|location seen|a location discovered|a location you visited|notable item mentioned|a notable item|found during the story|technique or ability encountered|a character encountered|a place discovered|(?:individual|npc|person|stranger|character)\s+from\b|notable item connected to\b|(?:training ground and school|outdoor region|local gathering spot and shop|settlement and hub|fortified landmark|notable location)\s+in\b)/i.test(s) || /\bfirst seen around\b.*\bcurrently\s+[\w\s-]+\s+toward you\.?$/i.test(s);
+      return /^(?:character encountered|introduced themselves|met during the story|location seen|a location discovered|a location you visited|notable item mentioned|a notable item|found during the story|technique or ability encountered|a character encountered|a place discovered|(?:individual|npc|person|stranger|character)\s+from\b|notable item connected to\b|(?:training ground and school|outdoor region|local gathering spot and shop|settlement and hub|fortified landmark|notable location)\s+in\b)/i.test(s) || /\bfirst seen around\b.*\bcurrently\s+[\w\s-]+\s+toward you\.?$/i.test(s) || isNarrationActionLine(s);
     }
 
     function extractCodexDescFromLog(term, g) {
@@ -10642,9 +10656,12 @@ Rules:
           if (!nameRe.test(s)) continue;
           if (/^["'“”]/.test(s)) continue;
           if (/\b(?:d\d+|roll\s+a|tap\s+the\s+button|message\s+bar)\b/i.test(s)) continue;
+          // Never turn a live story action/reaction line (e.g. "Shikamaru groans... while Ino starts complaining...") into a Codex bio
+          if (typeof isNarrationActionLine === 'function' && isNarrationActionLine(s)) continue;
           let score = 1;
           if (traitRe.test(s)) score += 4;
           if (/,\s+(?:a|an|the)\s+[a-z]/i.test(s)) score += 2;
+          if (score < 5) continue;
           if (score > bestScore) {
             bestScore = score;
             best = /[.!?]$/.test(s) ? s : s + '.';
@@ -11565,6 +11582,70 @@ Rules:
       }
     }
 
+    function autoRegisterMentionedCanonCharacters(g, text, loc = '') {
+      if (!g || !text) return false;
+      const rosterRaw = (typeof WORLD_CANON_ROSTERS !== 'undefined' && WORLD_CANON_ROSTERS[g.worldId]) || '';
+      if (!rosterRaw) return false;
+      if (!Array.isArray(g.codex)) g.codex = [];
+      const deletedSet = new Set(Array.isArray(g._deletedCodexNames) ? g._deletedCodexNames.map(x => String(x || '').trim().toLowerCase()) : []);
+      const plain = String(text || '').replace(/\*\*/g, '').replace(/\[[^\]]+\]/g, ' ');
+      if (!plain.trim()) return false;
+      const roster = rosterRaw.split(',').map(s => s.trim()).filter(Boolean);
+      const commonSkip = new Set(['raikage', 'hokage', 'mizukage', 'kazekage', 'tsuchikage', 'king', 'queen', 'will', 'may', 'mark', 'art', 'ace', 'law', 'light', 'pain', 'rain', 'leaf', 'shadow', 'white', 'black', 'red', 'blue', 'green']);
+      const playerNameLow = String((g.character && g.character.name) || '').trim().toLowerCase();
+      let added = false;
+
+      // Track first-name frequencies so ambiguous shared first names require full name
+      const firstCounts = {};
+      for (const full of roster) {
+        const fp = full.split(/\s+/)[0].toLowerCase();
+        firstCounts[fp] = (firstCounts[fp] || 0) + 1;
+      }
+
+      for (const full of roster) {
+        const fullLow = full.toLowerCase();
+        if (deletedSet.has(fullLow)) continue;
+        if (playerNameLow && (fullLow === playerNameLow || (fullLow.split(/\s+/)[0] === playerNameLow.split(/\s+/)[0]))) continue;
+        if (typeof isLineageEchoName === 'function' && isLineageEchoName(g, full)) continue;
+
+        const parts = full.split(/\s+/).filter(Boolean);
+        const first = parts[0];
+        const firstLow = first.toLowerCase();
+        const escFull = full.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const fullHit = new RegExp(`\\b${escFull}\\b`).test(plain);
+        const canMatchFirst = parts.length >= 2 && first.length >= 3 && firstCounts[firstLow] === 1 && !commonSkip.has(firstLow);
+        const escFirst = first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const firstHit = canMatchFirst && new RegExp(`\\b${escFirst}\\b`).test(plain);
+        if (!fullHit && !firstHit) continue;
+
+        // Avoid duplicate if full name OR matching character first-name already exists in codex
+        const exists = g.codex.some(c => {
+          if (!c || !c.name) return false;
+          const cl = String(c.name).trim().toLowerCase();
+          if (cl === fullLow || cl === firstLow) return true;
+          if ((!c.kind || c.kind === 'character') && first.length >= 3 && cl.split(/\s+/)[0] === firstLow && firstCounts[firstLow] === 1) return true;
+          return false;
+        });
+        if (exists) continue;
+        if (deletedSet.has(firstLow)) continue;
+
+        const desc = (typeof getCodexEntryDescription === 'function')
+          ? getCodexEntryDescription({ name: full, kind: 'character', role: 'NPC', lastLocation: loc || g.location }, g)
+          : '';
+        g.codex.push({
+          name: full,
+          kind: 'character',
+          role: 'NPC',
+          attitude: 'Neutral',
+          knowsPlayerName: false,
+          note: desc,
+          lastLocation: loc || g.location || ''
+        });
+        added = true;
+      }
+      return added;
+    }
+
     function backfillCodexFromLog(g) {
       if (!g || !Array.isArray(g.log)) return false;
       if (!Array.isArray(g.codex)) g.codex = [];
@@ -11601,6 +11682,7 @@ Rules:
         if (!entry || entry.type !== 'scene') continue;
         const txt = String(entry.text || '');
         const loc = String(entry.location || '');
+        if (!/^(?:gm note|appraisal|system)/i.test(loc) && autoRegisterMentionedCanonCharacters(g, txt, loc.split('—')[0].trim())) changed = true;
         // Register scene locations that aren't status/GM notes
         if (loc && !/^(?:gm note|appraisal|system)/i.test(loc)) {
           const primaryLoc = loc.split('—')[0].trim();
