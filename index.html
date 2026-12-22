@@ -4176,12 +4176,21 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       }
     }
 
+    function allocateSaveId(worldId) {
+      const base = String(worldId || 'save');
+      const map = loadAllWorldSaves();
+      if (!map[base]) return base;
+      return `${base}__${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+    }
+
     function saveSession() {
       if (!state.game) return;
       try {
         state.game.lastSavedAt = Date.now();
+        const slotKey = state.game.saveId || state.game.worldId;
+        state.game.saveId = slotKey;
         const map = loadAllWorldSaves();
-        map[state.game.worldId] = state.game;
+        map[slotKey] = state.game;
         localStorage.setItem(SAVES_MAP_KEY, JSON.stringify(map));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.game));
         updateResumeButton();
@@ -4290,10 +4299,10 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       if (resumeSec && resumeGrid) {
         const allWorlds = getAllWorlds();
         const savedEntries = Object.entries(savesMap || {})
-          .map(([wid, run]) => ({ wid, run, world: allWorlds.find(x => x.id === wid) }))
+          .map(([wid, run]) => ({ wid, run, world: allWorlds.find(x => x.id === ((run && run.worldId) || wid)) }))
           .filter(item => item.run && typeof item.run === 'object' && item.world)
           .sort((a, b) => (Number(b.run.lastSavedAt) || 0) - (Number(a.run.lastSavedAt) || 0))
-          .slice(0, 6);
+          .slice(0, 12);
         if (savedEntries.length === 0) {
           resumeSec.classList.add('hidden');
           resumeGrid.innerHTML = '';
@@ -4303,7 +4312,8 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
           resumeGrid.innerHTML = savedEntries.map(({ wid, run, world }) => {
             const chName = (run.character && run.character.name) ? run.character.name : 'Unnamed';
             const chLv = (run.character && run.character.level) ? run.character.level : 1;
-            const fallbackLadder = (typeof WORLD_RANK_LADDERS !== 'undefined' && (WORLD_RANK_LADDERS[wid] || WORLD_RANK_LADDERS._default)) || ['Novice'];
+            const _actualWid = (run && run.worldId) || wid;
+            const fallbackLadder = (typeof WORLD_RANK_LADDERS !== 'undefined' && (WORLD_RANK_LADDERS[_actualWid] || WORLD_RANK_LADDERS._default)) || ['Novice'];
             const chRank = (run.character && run.character.rankTitle) ? run.character.rankTitle : (fallbackLadder[0] || 'Novice');
             return `
             <article class="flex items-center gap-3 p-3 rounded-2xl glass-card border border-emerald-500/30 hover:border-emerald-400/60 transition-all overflow-hidden min-w-0">
@@ -6689,6 +6699,7 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
         : '';
 
       state.game = {
+        saveId: allocateSaveId(template.id),
         worldId: template.id,
         title: template.title,
         isCustom: false,
@@ -6803,6 +6814,7 @@ ${openingText}`;
 
       const startNode = template.nodes[template.startNode];
       state.game = {
+        saveId: allocateSaveId(template.id),
         worldId: template.id,
         title: template.title,
         isCustom: false,
