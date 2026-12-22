@@ -7461,10 +7461,17 @@ ${openingText}`;
       const label = String(rawLabel || '').trim();
       const low = label.toLowerCase();
       if (!label) return { price: 0, displayLabel: label };
+      const _stripAnyInlinePrice = (s) => String(s || '').replace(/\s*\(\s*-?\s*\d{1,4}\s*(?:gold|g|coins?|ryo)\s*\)/gi, '').replace(/\s*[-–—]?\s*-\d{1,4}\s*(?:gold|g|coins?|ryo)\b/gi, '').replace(/\s{2,}/g, ' ').replace(/\s+[,.;:-]+$/, '').trim() || s;
+      // Visiting, entering, browsing, or window-shopping a store/vendor is FREE — never show or keep a price pill!
+      const isVisitOrBrowseStore = /\b(visit|browse|window[\s-]?shop|look around|stop by|check out|drop by|step into|head into|walk into|go into|head to|go to|walk to|see what(?:'s| is) for sale|what(?:'s| is) for sale|what do you (?:have|sell)|wares|inventory|catalog|menu)\b/i.test(low) &&
+        !/\b(buy|purchase|order|rent|hire|pay(?:\s+for|\s+off)?|settle)\b/i.test(low);
+      if (isVisitOrBrowseStore) {
+        return { price: 0, displayLabel: _stripAnyInlinePrice(label) };
+      }
       // Never show a cost pill on non-purchase actions (selling, earning, asking, moving, talking, combat, training, inspecting)
       if (/\b(sell|sold|trade away|pawn|earn|reward|collect|claim|receive|turn in|hand in|ask (?:about )?(?:the )?(?:price|cost|how much)|ask\b|tell\b|say\b|talk\b|chat\b|speak\b|thank\b|greet\b|wave\b|decline|refuse|leave|walk away|head to|go to|move to|return to|exit|enter|throw|attack|strike|slash|shoot|punch|kick|cast|use|train|spar|practice|read|inspect|check|examine|look at|search|eat|drink)\b/i.test(low) &&
-          !/\b(buy|purchase|order|rent|hire|pay(?:\s+for|\s+off)?)\b/i.test(low)) {
-        return { price: 0, displayLabel: label };
+          !/\b(buy|purchase|order|rent|hire|pay(?:\s+for|\s+off)?|settle)\b/i.test(low)) {
+        return { price: 0, displayLabel: _stripAnyInlinePrice(label) };
       }
       const hasBuyVerb = /\b(buy|purchase|order|rent|hire|pay(?:\s+for|\s+off)?|settle)\b/i.test(low);
       // 1. Explicit inline negative/parenthesized price inside the button label (e.g. "Order Miso Soup (-8 Gold)")
@@ -8371,7 +8378,7 @@ CORE RULES (CRITICAL):
 - REALISTIC WORLD & NO FORCED OUTCOMES: Every decision has real consequences. NPCs have their own personalities, schedules, relationships, and motivations independent of the player. Never force predetermined plot outcomes.
 - LINEAGE & BLOODLINE RECOGNITION: Reflect the player's hereditary traits naturally in-story (e.g., larger chakra reserves for Uzumaki, keen latent Sharingan eyes for Uchiha, sharp reflexes for Ackerman). NPCs can learn about, recognize, or deduce the player's lineage over time (from their surname, eyes, chakra/mana, or rumors) and occasionally reference it naturally in dialogue—never spammy.
 - STRICT NPC ATTITUDE FIDELITY: Always act in line with each NPC's listed Attitude/title. A "Hostile" or "Suspicious" NPC MUST remain hostile, cold, wary, or threatening—never act randomly friendly without an earned in-story reason.
-- COMPLETE, SHORT OUTPUTS: Keep narrative concise (50–80 words, hard max 95 words, excluding hidden tags and [BUTTONS: ...]) so nothing is ever cut off.
+- COMPLETE, SHORT OUTPUTS: Keep normal narrative concise (50–80 words, hard max 95 words, excluding hidden tags and [BUTTONS: ...]) so nothing is ever cut off. EXCEPTION: When listing a vendor's store wares or inspecting an item's details, use 90–180 words so every item, stat, and price fits cleanly.
 CORE LORE & CANON: Stay strictly accurate to established world canon, character timelines, and NPC knowledge boundaries.
 ${isOriginalSetting
   ? 'SETTING-BASED NAMING: Give new characters, places, and factions fresh, culture-matched names (no generic clichés like Elara, Kaelen, Lyra, Shadowfang). NO CROSS-SERIES LEAKAGE: Never borrow names, countries, or terms from existing anime, manga, or games.'
@@ -8435,7 +8442,11 @@ REQUIRED END FORMAT:
 End normal responses on ONE single line with 3 concise, concrete actions (2–8 words) that PUSH THE SCENE FORWARD:
 [BUTTONS: Action 1 | Action 2 | Action 3]
 - FORBIDDEN: Passive filler like "Wait for her to make the next move", "Watch and see what happens", or "Wait quietly". Always offer active, forward-moving choices or direct spoken dialogue.
-- PRICES ON BUYING CHOICES: Whenever a [BUTTONS:] choice buys, orders, rents, or pays for food/items/services, include the exact price right in that choice (e.g., "Order Miso Soup (-8 Gold)", "Buy Kunai Set (-15 Gold)", "Rent an Inn Room (-15 Gold)").
+- PRICES ON BUYING CHOICES: ONLY include a price (e.g., "Order Miso Soup (-8 Gold)", "Buy Kunai Set (-15 Gold)") when the choice explicitly buys, orders, rents, or pays for a SPECIFIC named item/service. NEVER put a price on visiting, entering, browsing, leaving, or asking about a store (e.g., "Visit weapon shop" — NO price!).
+- STORE BROWSING & ITEM INSPECTIONS (CRITICAL):
+  - When the player asks to browse a store's wares, see what a vendor has for sale, or checks a shop menu, ALWAYS reply with a clean bulleted list of 4–6 setting-appropriate items for sale—each with **Exact Item Name**, a brief 1-line description, and its **fair scaled price in Gold** (e.g., "- **Tempest Kunai Set** — Balanced steel blades forged in Konoha. **18 Gold**"). Do NOT charge anything yet.
+  - When the player asks about a specific item (what it is, its background, stats, etc.) before buying, provide a clear inspection covering: **Origin/Background** (who made it, prior owner/history), **Damage / Stats**, **Buffs / Debuffs**, and **Exact Price in Gold**. Do NOT emit [GOLD: -N] or [ITEM:] until the player actually confirms buying it.
+  - Offer forward-moving [BUTTONS:] like inspecting an item (no price!), buying a specific item *with* its exact price (e.g., "Buy Tempest Kunai Set (-18 Gold)"), or leaving the shop.
 - NO REPEATED OR STALLED CHOICES (CRITICAL): NEVER repeat, rephrase, or echo any action/promise the player already made in the last 3 turns (e.g. if they already said they will pay someone back, DO NOT suggest "Promise to pay him back soon"). Every button must push the scene FORWARD to a new step, topic, or location.
 - Recent Player Actions (DO NOT repeat or rephrase these in [BUTTONS]): ${(g.log || []).filter(e => e && e.type === 'player' && !e.pendingRollNotice).slice(-4).map(e => `"${String(e.text || '').replace(/\s+/g, ' ').trim().slice(0, 60)}"`).join(' | ') || 'None yet'}`;
     }
