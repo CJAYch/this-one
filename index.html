@@ -8416,7 +8416,7 @@ PACING, END-OF-SEQUENCE CLARITY & GENTLE DIRECTION:
 - SKILLS, SPELLS & JUTSU TRACKING: Whenever the player learns, unlocks, OR uses a specific spell, skill, jutsu, breathing form, or technique, emit [ABILITY: Exact Name | concise 1-sentence description of what it does | energyCost | staminaCost] so it appears in their Inventory → Spells menu with a real description and cost. ALWAYS use the real, specific canonical technique/spell name — NEVER bare category labels (like "Fire Style", "Water Breathing", "Fire Magic", "Cursed Technique", "Blood Demon Art", or "Kido").${g.worldId === 'shinobi_exams' ? `
 - NARUTO JUTSU NAMING (CRITICAL): Terms like "Fire Style", "Water Style", "Earth Style", "Wind Style", and "Lightning Style" are general nature-release CATEGORIES, NOT standalone jutsu names. ALWAYS use real canonical jutsu names in "Style: Jutsu Name" format (e.g., "Fire Style: Fireball Jutsu", "Fire Style: Phoenix Flower Jutsu", "Earth Style: Mud Wall", "Water Style: Water Dragon Jutsu", "Water Style: Hidden Mist Jutsu", "Wind Style: Great Breakthrough", "Lightning Style: Chidori", plus Academy jutsu "Clone Jutsu", "Transformation Jutsu", "Substitution Jutsu", "Shadow Clone Jutsu").` : ''}
 HIGHLIGHTING: Wrap at most 2–3 genuinely STORY-IMPORTANT **locations**, **named people**, **key items**, or **abilities** in **double asterisks**. Do NOT highlight casual dialogue words, clan names referenced in passing, or minor background details.
-PLAYER AUTHORITY & GM CORRECTIONS (TOP PRIORITY): The player is in charge of the game. If the player directly tells you something is wrong, corrects a fact (payment, item, location, relationship, dialogue, or mistake), or directs a fix—EVEN without parentheses—IMMEDIATELY listen and accept it. Open briefly with an acknowledgment like "(You're right, let me fix that.)" and continue seamlessly with the corrected reality. NEVER argue, double down on a GM mistake, or keep an NPC mad over an error the player corrected.
+PLAYER AUTHORITY & GM CORRECTIONS (TOP PRIORITY): The player is in charge of the game. ONLY when the player's latest message explicitly gives you direction, tells you something is wrong, corrects a fact (payment, item, location, relationship, dialogue, or mistake), or directs a fix—you may briefly acknowledge it and continue with the corrected reality without arguing or keeping an NPC mad over the mistake. On normal gameplay choices where no GM correction or direction was given, jump straight into the story with NO meta-apology or parenthetical self-correction.
 MEMORY CONTINUITY (CRITICAL): Track and respect EVERY remembered character, item, ability, location, event, and line of dialogue listed below—never contradict or forget past conversations, promises, prices, or where people were left.
 OUT-OF-CHARACTER GM: If the player writes in (parentheses), reply out-of-character in parentheses and STOP without advancing the story.
 CURRENT STATE:
@@ -8837,7 +8837,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
             _rawGold = -_btnP.price;
           }
         }
-        const adjDelta = sanitizeGoldDeltaForContext(_rawGold, lastActionStr, clean);
+        const adjDelta = sanitizeGoldDeltaForContext(_rawGold, lastActionStr, clean, g);
         const isBuyCtx = adjDelta < 0 && /\b(buy|purchase|pay|paid|settle|repay|tab|debt|spend|order|rent|hire|bribe|ticket|meal|ramen|drink|food|room|shop|merchant|vendor|store|cost|charge)\b/.test(`${lastActionStr} ${clean.toLowerCase()}`);
         const isSellCtx = adjDelta > 0 && /\b(sell|sold|trade|pawn|buy it|buys it)\b/.test(`${lastActionStr} ${clean.toLowerCase()}`);
         const isRepeatCharge = adjDelta < 0 && g._lastGoldTx && g._lastGoldTx.delta === adjDelta &&
@@ -8866,7 +8866,8 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
             !_justCompletedQuest &&
             !/\b(sell|sold|another|second|loot|treasure|chest)\b/.test(lastActionStr))
         );
-        if (adjDelta && !isRepeatCharge && !isRepeatPayout) {
+        const _alreadyPreConfirmed = Boolean(g._preConfirmedGoldTx && g._preConfirmedGoldTx.kind === (isBuyCtx ? 'buy' : 'sell') && Math.abs((g.turn || 0) - (g._preConfirmedGoldTx.turn || 0)) <= 1);
+        if (adjDelta && !isRepeatCharge && !isRepeatPayout && !_alreadyPreConfirmed) {
           if (isBuyCtx || isSellCtx) {
             const consumedNow = isActionConsumingNow(lastActionRaw, clean);
             const itemNames = (Array.isArray(meta.items) && meta.items.length) ? meta.items.map(x => x.name).join(', ') : '';
@@ -9277,12 +9278,18 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       return Math.max(min, Math.min(max, g));
     }
 
-    function sanitizeGoldDeltaForContext(rawDelta, actionText = '', aiText = '') {
+    function sanitizeGoldDeltaForContext(rawDelta, actionText = '', aiText = '', g = null) {
       let delta = Math.round(Number(rawDelta) || 0);
       if (!delta) return 0;
       const a = String(actionText || '').toLowerCase();
       const t = String(aiText || '').toLowerCase();
       const combined = `${a} ${t}`;
+      let prevSceneText = '';
+      if (g && Array.isArray(g.log)) {
+        const prevScenes = g.log.filter(x => x && x.type === 'scene' && x.location !== 'GM Note (Out of Character)').slice(-2);
+        prevSceneText = prevScenes.map(x => String(x.text || '')).join(' ').toLowerCase();
+      }
+      const quoteCombined = `${combined} ${prevSceneText}`;
       if (delta < 0) {
         const abs = Math.abs(delta);
         // Never cap paying off an accumulated tab, debt, fine, rent owed, or bill!
@@ -9299,10 +9306,10 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const isMultiOrder = /\b(dozen|pack of|bulk|for everyone|for all|rounds?)\b/.test(combined);
         // If the vendor or choice explicitly quoted this exact reasonable price, keep it EXACTLY in sync!
         const _explicitQuoteRe = new RegExp(`\\b${abs}\\s*(?:gold|g|coins?|ryo)\\b`, 'i');
-        const _isExplicitlyQuoted = _explicitQuoteRe.test(combined);
+        const _isExplicitlyQuoted = _explicitQuoteRe.test(quoteCombined);
         if (isFoodOrDrink && !isHighValueGear) {
-          const softCap = isLuxuryFood ? 65 : isHeartyFood ? 25 : isSnackOrDrink ? 10 : 12;
-          const quoteMax = isLuxuryFood ? 100 : isHeartyFood ? 40 : 25;
+          const softCap = isLuxuryFood ? 65 : isHeartyFood ? 25 : isSnackOrDrink ? 15 : 18;
+          const quoteMax = isLuxuryFood ? 100 : isHeartyFood ? 40 : 35;
           if (abs > (_isExplicitlyQuoted ? quoteMax : softCap)) delta = -softCap;
         } else if (isSmallSupply && !isHighValueGear) {
           const softCap = isMultiOrder ? 25 : 12;
@@ -9414,6 +9421,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       const g = tx.g;
       if (!confirmed) {
         if (typeof showToast === 'function') showToast(tx.kind === 'buy' ? 'Purchase cancelled.' : 'Sale cancelled.', 'info');
+        if (typeof tx.onCancel === 'function') tx.onCancel();
         return;
       }
       const curGold = Math.max(0, Number(g.character.gold) || 0);
@@ -9423,13 +9431,18 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           return;
         }
         g.character.gold = curGold - tx.amount;
-        g._lastGoldTx = { delta: -tx.amount, turn: g.turn || 0 };
+        const _txTurn = tx.preConfirm ? (g.turn || 0) + 1 : (g.turn || 0);
+        g._lastGoldTx = { delta: -tx.amount, turn: _txTurn };
         recordGoldTransaction(g, 'buy', tx.amount, tx.label || 'Purchase', g.character.gold);
-        // Attach chip to latest scene
-        const lastScene = Array.isArray(g.log) ? [...g.log].reverse().find(e => e && e.type === 'scene') : null;
-        if (lastScene) {
-          if (!Array.isArray(lastScene.changes)) lastScene.changes = [];
-          lastScene.changes.push(`-${tx.amount} Gold`);
+        if (tx.preConfirm) {
+          g._preConfirmedGoldTx = { kind: 'buy', amount: tx.amount, label: tx.label || 'Purchase', turn: _txTurn };
+        } else {
+          // Attach chip to latest scene
+          const lastScene = Array.isArray(g.log) ? [...g.log].reverse().find(e => e && e.type === 'scene') : null;
+          if (lastScene) {
+            if (!Array.isArray(lastScene.changes)) lastScene.changes = [];
+            lastScene.changes.push(`-${tx.amount} Gold`);
+          }
         }
         if (Array.isArray(tx.items) && tx.items.length && !tx.consumedImmediately) {
           if (!Array.isArray(g.inventory)) g.inventory = [];
@@ -9456,6 +9469,10 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         if (typeof showToast === 'function') showToast(`Sold (+${tx.amount} Gold).`, 'success');
       }
       if (typeof saveSession === 'function') saveSession();
+      if (tx.preConfirm && typeof tx.onConfirm === 'function') {
+        tx.onConfirm();
+        return;
+      }
       if (typeof renderPlay === 'function') renderPlay();
     }
 
@@ -9511,10 +9528,24 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         return;
       }
       const { rawLine, cleanBody: preMetaBody, parsedChoices, parsedUtils } = parseButtonsFromAIText(aiText);
-      const { cleanText: cleanBody, meta } = parseAndStripAIMetaTags(preMetaBody);
+      let { cleanText: cleanBody, meta } = parseAndStripAIMetaTags(preMetaBody);
       g._lastPlayerActionText = '';
       for (let _li = g.log.length - 1; _li >= 0; _li--) {
         if (g.log[_li] && g.log[_li].type === 'player' && !g.log[_li].pendingRollNotice) { g._lastPlayerActionText = g.log[_li].text || ''; break; }
+      }
+      // Strip echoed meta-apologies like "(you're right, let me fix that)" anywhere in the response
+      const _lpTxt = String(g._lastPlayerActionText || '').trim();
+      const _looksLikeCorrection = (_lpTxt.startsWith('(') && _lpTxt.endsWith(')')) ||
+        /^(?:ooc|gm|correction|fix|\/(?:gm|note|fix))\s*:?\s+/i.test(_lpTxt) ||
+        /\b(you got that wrong|that['’]?s wrong|i already paid|already deducted|already bought|you forgot|retcon|undo that)\b/i.test(_lpTxt);
+      if (cleanBody && !_looksLikeCorrection) {
+        cleanBody = cleanBody
+          // Strip parenthetical or bracketed meta-apologies anywhere in normal non-correction responses
+          .replace(/[\(\[]\s*(?:you\s*(?:['’]?re|are)\s+right|good catch|fair point|my bad|my mistake|sorry about that|ah,?\s*my mistake|oops)[^\)\]\n]{0,80}(?:let me fix|i['’]?ll fix|fixing|fixed|let me adjust|let me correct|adjusting|correcting|updated?)[^\)\]\n]*[\)\]]\s*/gi, '')
+          // Also strip standalone unparenthesized meta-apology lines on normal non-correction turns
+          .replace(/^\s*(?:you\s*(?:['’]?re|are)\s+right|good catch|my bad|my mistake|sorry about that)[,!—–\-\s]+(?:let me fix|i['’]?ll fix|let me correct|let me adjust)[^\n]{0,60}(?:\n+|$)/i, '')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
       }
       const metaChanges = applyAIMetaTags(g, meta, cleanBody);
       // Fair automatic Stamina & Energy/Mana/Chakra/Ki deduction (only if AI didn't already emit a tag)
@@ -9570,7 +9601,12 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         if (g.log[i].type === 'player' && !g.log[i].pendingRollNotice) { lastPlayerText = g.log[i].text || ''; break; }
       }
       const lpLower = lastPlayerText.toLowerCase();
-      if (!meta.goldDelta) {
+      const _preTx = (g._preConfirmedGoldTx && Math.abs((g.turn || 0) - (g._preConfirmedGoldTx.turn || 0)) <= 1) ? g._preConfirmedGoldTx : null;
+      if (_preTx && _preTx.kind === 'buy') {
+        metaChanges.push(`-${_preTx.amount} Gold`);
+        delete g._preConfirmedGoldTx;
+      }
+      if (!meta.goldDelta && !_preTx) {
         const isBuyAction = /\b(buy|purchase|pay|spend|order|tip|bribe|rent|donate|wager|bet|hand over|give)\b/.test(lpLower);
         const isSellAction = /\b(sell|sold|trade|pawn)\b/.test(lpLower);
         const payM = isBuyAction ? cleanBody.match(/\b(?:you (?:pay|spend|hand over|lose|fork over|give up)|charges?(?:\s+you)?|costs?(?:\s+you)?)\s+\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)?/i) : null;
@@ -9578,7 +9614,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const gainM = sellM || cleanBody.match(/\b(?:hands?|gives?|pays?|awards?|earns?|receive[sd]?)\s+(?:you\s+)?\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)/i);
         if (payM && !isSellAction) {
           const rawAmt = parseInt(payM[1], 10);
-          const adjDelta = sanitizeGoldDeltaForContext(-rawAmt, lpLower, cleanBody);
+          const adjDelta = sanitizeGoldDeltaForContext(-rawAmt, lpLower, cleanBody, g);
           const dup = g._lastGoldTx && g._lastGoldTx.delta === adjDelta && ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 1);
           if (adjDelta < 0 && !dup) {
             meta._deferredTx = {
@@ -9821,7 +9857,10 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       while (mergedLog.length > 1 && mergedLog[0].role === 'model') {
         mergedLog.shift();
       }
-      const recentLog = mergedLog.map(m => ({ role: m.role, parts: [{ text: m.text }] }));
+      const recentLog = mergedLog.map(m => ({
+        role: m.role,
+        parts: [{ text: m.role === 'model' ? String(m.text || '').replace(/[\(\[]\s*(?:you\s*(?:['’]?re|are)\s+right|good catch|fair point|my bad|my mistake|sorry about that|ah,?\s*my mistake|oops)[^\)\]\n]{0,80}(?:let me fix|i['’]?ll fix|fixing|fixed|let me adjust|let me correct|adjusting|correcting|updated?)[^\)\]\n]*[\)\]]\s*/gi, '').trim() : m.text }]
+      }));
 
       const s = loadUserSettings();
       const modelId = normalizeGeminiModel(s.model);
@@ -9845,13 +9884,32 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       return raw || null;
     }
 
-    function executeChoice(choiceIdx) {
+    function executeChoice(choiceIdx, skipTxConfirm = false) {
       const g = state.game;
       if (!g || g.status !== 'playing' || state.isThinking) return;
       const narrativeChoices = getCurrentChoices().slice(0, 3);
       const choices = [...narrativeChoices, ...getUtilityButtons()];
       let choice = choices[choiceIdx];
       if (!choice) return;
+
+      if (!skipTxConfirm && !choice.isCommand && typeof extractChoiceGoldPrice === 'function') {
+        const _gpPre = extractChoiceGoldPrice(choice.label, g);
+        if (_gpPre && _gpPre.price > 0) {
+          openTxConfirmModal({
+            kind: 'buy',
+            amount: _gpPre.price,
+            label: `Pay for "${_gpPre.displayLabel || choice.label}"?`,
+            items: [],
+            consumedImmediately: false,
+            preConfirm: true,
+            g,
+            onConfirm: () => {
+              executeChoice(choiceIdx, true);
+            }
+          });
+          return;
+        }
+      }
 
       if (choice.isCommand) {
         if (choice.cmd === 'status') {
