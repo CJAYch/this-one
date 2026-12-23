@@ -12279,12 +12279,14 @@ ${charListText}`;
           const vHeight = vv ? Math.round(vv.height) : window.innerHeight;
           const kbHeight = Math.max(0, Math.round(window.innerHeight - (vHeight + vTop)));
           if (!isDockedFloating) {
-            // Move form to body so no scroll container or fixed-position parent can clip/hide it
-            formPlaceholder = document.createElement('div');
-            formPlaceholder.id = 'custom-action-form-placeholder';
-            formPlaceholder.style.height = `${actionForm.offsetHeight || 48}px`;
-            actionForm.parentNode.insertBefore(formPlaceholder, actionForm);
-            document.body.appendChild(actionForm);
+            // NEVER move the form in the DOM (that blurs the textarea and closes the keyboard on iOS!)
+            // Just toggle position: fixed in place with a spacer sibling.
+            if (!formPlaceholder) {
+              formPlaceholder = document.createElement('div');
+              formPlaceholder.id = 'custom-action-form-placeholder';
+              formPlaceholder.style.height = `${actionForm.offsetHeight || 48}px`;
+              actionForm.parentNode.insertBefore(formPlaceholder, actionForm.nextSibling);
+            }
             actionForm.style.position = 'fixed';
             actionForm.style.left = '10px';
             actionForm.style.right = '10px';
@@ -12296,14 +12298,12 @@ ${charListText}`;
             actionForm.style.boxShadow = '0 -10px 30px rgba(0, 0, 0, 0.72)';
             isDockedFloating = true;
           }
-          // Anchor bottom edge directly above the visible viewport / keyboard top edge
           const fh = actionForm.offsetHeight || 60;
           if (kbHeight > 60 || vHeight < window.innerHeight * 0.9) {
             const topPx = Math.max(vTop + 8, Math.round(vTop + vHeight - fh - 10));
             actionForm.style.top = `${topPx}px`;
             actionForm.style.bottom = 'auto';
           } else {
-            // Fallback if iOS PWA reports stale visualViewport while keyboard is up: stay clear above bottom edge
             actionForm.style.top = 'auto';
             actionForm.style.bottom = 'calc(env(safe-area-inset-bottom, 0px) + 12px)';
           }
@@ -12323,7 +12323,6 @@ ${charListText}`;
           actionForm.style.border = '';
           actionForm.style.boxShadow = '';
           if (formPlaceholder && formPlaceholder.parentNode) {
-            formPlaceholder.parentNode.insertBefore(actionForm, formPlaceholder);
             formPlaceholder.parentNode.removeChild(formPlaceholder);
           }
           formPlaceholder = null;
