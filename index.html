@@ -756,6 +756,10 @@
       overscroll-behavior: none;
       overscroll-behavior-y: none;
     }
+    button, a, [role="button"], [data-choice-idx] {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
     #qw-app-shell {
       position: fixed;
       top: 0;
@@ -7440,7 +7444,7 @@ ${openingText}`;
     function isPassiveSearchOrSocialAction(rawLabel) {
       const low = String(rawLabel || '').toLowerCase().trim();
       if (!low) return false;
-      const isSearchOrSocial = /\b(search|look for|browse|read|study|skim|inspect|examine|investigate|check|flip through|peruse|ask|talk|speak|tell|say|whisper|greet|thank|listen|observe|watch|notice|buy|sell|shop|trade|walk|follow|open|close|sit|wait)\b/.test(low);
+      const isSearchOrSocial = /\b(search|look for|browse|read|study|skim|inspect|examine|investigate|check|flip through|peruse|ask|talk|chat|discuss|converse|catch up|hang out|speak|tell|say|whisper|greet|thank|joke|laugh|tease|compliment|praise|mention|bring up|listen|observe|watch|notice|buy|sell|shop|trade|walk|follow|open|close|sit|wait)\b/.test(low);
       const hasActiveCastOrStunt = /\b(cast|perform|unleash|launch|fire|hurl|activate|channel|mold|form.{0,10}seal|weave.{0,10}seal|attack|strike|fight|slash|punch|kick|stab|jump|leap|vault|climb|sprint|dash|dodge|evade|flip|backflip|smash|break|lift|grapple|tackle|throw|parry|block|counter)\b/.test(low);
       return isSearchOrSocial && !hasActiveCastOrStunt;
     }
@@ -7947,6 +7951,16 @@ ${openingText}`;
       if ((rawLbl.endsWith('?') || /^(?:shoot|damn|dang|crap|whoa|wow|oh|aw|hey|yo|wait|ugh|huh|nah|yeah|yup|nope)[,!?\s]/i.test(rawLbl)) && !hasExplicitSkill && !hasExplicitRisk) {
         return null;
       }
+      // Casual conversation / chatting / discussing topics (even about taijutsu, jutsu, or fights) -> NO roll
+      const isCasualConversation = /\b(chat(?:ting)?(?:\s+with|\s+to|\s+about)?|talk(?:ing)?\s+(?:with|to|about)|discuss(?:ing)?|convers(?:e|ing)|catch(?:ing)?\s+up(?:\s+with)?|hang(?:ing)?\s+out(?:\s+with)?|speak(?:ing)?\s+(?:with|to|about)|ask(?:ing)?\s+(?:[a-z'’-]+\s+){0,2}(?:about|for advice|how|why|what)|joke(?:d|ing)?\s+with|compliment(?:ing)?|mention(?:ing)?|bring(?:ing)?\s+up|share\s+stories|swap\s+stories)\b/.test(lbl);
+      const hasActiveActionVerb = /\b(cast|perform|demonstrate|show off|unleash|launch|activate|channel|mold|weave|attack|strike|fight|spar|sparring|train|training|practice|practicing|duel|slash|stab|punch|kick|dodge|parry|block|throw|sneak|steal|pickpocket|pick lock|persuade|convince|bluff|lie to|deceive|intimidat|threaten|bribe|seduce|bargain|negotiate|gamble|bet|wager|backflip|leap|vault|climb|sprint|dash)\b/.test(lbl);
+      if (isCasualConversation && !hasActiveActionVerb) {
+        return null;
+      }
+      // Browsing a menu, shop, wares, catalog, or checking what's for sale -> NO roll
+      if (/\b(browse|browsing|window[\s-]?shop|peruse|skim|glance at|look (?:at|over|through)|read|check(?:\s+out)?)\b.{0,28}\b(menu|wares|goods|catalog|stock|shelves|items?|prices?|shop|store|stall|merchant|vendor|for sale|selection)\b|\bbrowse\b/i.test(lbl) && !hasActiveActionVerb && !/\b(steal|pickpocket|swipe|sneak|search for (?:clues?|traps?|secret|hidden))\b/.test(lbl)) {
+        return null;
+      }
 
       // Taking a break / resting / catching breath / relaxing / eating -> NO roll (restores Stamina & Energy!)
       if (/\b(rest(?:ing|s)?|sleep(?:ing)?|nap(?:ping)?|catch(?:ing)? (?:my|your) breath|breather|meditat(?:e|ing)|relax(?:ing)?|cool down|unwind|lie down|lay down|(?:take|taking|have|having|grab|grabbing|need|ask.{0,12}|request.{0,12})\s+(?:a\s+)?(?:(?:quick|short|little|small|brief|long|lunch|water|tea|coffee|rest)\s+)?break|for a break|(?:quick|short|little|brief|lunch|water|tea|coffee|rest) break|on a break)\b/.test(rawLbl) &&
@@ -7987,8 +8001,8 @@ ${openingText}`;
       if (/\b(sweep(?:ing)?\b.{0,20}\bleg|leg sweep|low sweep|trip\b|ankle|sweep\b.{0,12}\bfeet|sneak|hide|steal|pickpocket|slip|dodge|evade|sidestep|duck|stealth|dex|dexterity|agility|acrobatic|backflip|flip|somersault|leap|vault|escape|climb|balance|dash|sprint|disarm|throw (?:a |my |your |the )?(?:dagger|knife|kunai|shuriken|stone|coin|spear|weapon)|aim|shoot|fire at|fire an?|snipe|feint|kick|slash|stab|parry|taijutsu|quick strike)\b/.test(lbl)) {
         return { attr: 'lore', tag: 'Agility', dc: Math.max(6, 8 + dcBump) };
       }
-      // 3b. Search / Read / Investigate / Browse -> Intelligence ('cunning'), 0 Energy/Stamina cost
-      if (/\b(search|look for|browse|inspect|examine|investigate|study|read|decipher|find clues|track|spot)\b/.test(lbl) && !mentionsSkillOrJutsu) {
+      // 3b. Search / Read / Investigate -> Intelligence ('cunning'), 0 Energy/Stamina cost
+      if (/\b(search|look for|inspect|examine|investigate|study|read|decipher|find clues|track|spot)\b/.test(lbl) && !mentionsSkillOrJutsu) {
         return { attr: 'cunning', tag: 'Intelligence', dc: Math.max(6, 8 + dcBump) };
       }
       // 4. Magic / Energy / Jutsu / Spells / Mental Techniques / Pick Lock -> Intelligence ('cunning')
@@ -8825,7 +8839,21 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       if (meta.goldDelta) {
         const lastActionRaw = _lastPayRaw;
         const lastActionStr = lastActionRaw.toLowerCase();
-        const _justCompletedQuest = Array.isArray(meta.completeQuests) && meta.completeQuests.length > 0 && !meta._blockedPhantomQuest;
+        const _askingJobsEarly = /\b(?:are there|any|got any|have any|need|looking for|what)\b.{0,24}\b(?:jobs?|quests?|work|tasks?|missions?|errands?)\b/i.test(lastActionRaw) &&
+          !/\b(?:finish(?:ed)?|complet(?:ed)?|done|turn(?:ed)? in|hand(?:ed)? in|deliver(?:ed)?|report back)\b/i.test(lastActionRaw);
+        const _activeQuestsNow = Array.isArray(g.quests) ? g.quests.filter(q => q && q.status !== 'completed') : [];
+        const _matchesRealActiveQuest = !_askingJobsEarly && Array.isArray(meta.completeQuests) && meta.completeQuests.some(cq => {
+          const tLow = String((cq && cq.title) || '').trim().toLowerCase();
+          if (!tLow || tLow.length < 4) return false;
+          return _activeQuestsNow.some(q => {
+            const qt = String(q.title || '').trim().toLowerCase();
+            return qt === tLow || (qt.length >= 4 && (qt.includes(tLow) || tLow.includes(qt)));
+          });
+        });
+        if (Array.isArray(meta.completeQuests) && meta.completeQuests.length > 0 && !_matchesRealActiveQuest) {
+          meta._blockedPhantomQuest = true;
+        }
+        const _justCompletedQuest = Boolean(_matchesRealActiveQuest);
         let _rawGold = meta.goldDelta;
         if (_rawGold > 0 && _justCompletedQuest && typeof scaleQuestPayoutForDifficulty === 'function') {
           _rawGold = scaleQuestPayoutForDifficulty(_rawGold, meta.completeQuests[0]?.difficulty || 'Medium');
@@ -9114,6 +9142,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           if (!target) target = activeList.find(q => { const qt = String(q.title || '').toLowerCase(); return qt.length >= 4 && (qt.includes(tLow) || tLow.includes(qt)); });
           if (target) {
             target.status = 'completed';
+            meta._actuallyCompletedQuest = true;
             const xpInfo = getQuestCompletionXP(cq.difficulty);
             target.difficulty = xpInfo.label;
             target.xpReward = xpInfo.xp;
@@ -9235,8 +9264,9 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       const text = String(actionText || '').trim();
       const lower = text.toLowerCase();
       // 1) Check explicit gold cost mentioned in a buy/pay/order action
+      const _justPrePaid = Boolean(g._preConfirmedGoldTx && g._preConfirmedGoldTx.kind === 'buy' && Math.abs((g.turn || 0) - (g._preConfirmedGoldTx.turn || 0)) <= 1);
       const isPayIntent = /\b(buy|purchase|pay|order|rent|hire|bribe|spend)\b/.test(lower);
-      if (isPayIntent) {
+      if (isPayIntent && !_justPrePaid) {
         const priceM = lower.match(/\b(?:for|pay|spend|cost(?:ing)?)\s+\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|g\b)/i);
         if (priceM) {
           const needed = parseInt(priceM[1], 10);
@@ -9612,7 +9642,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const isSellAction = /\b(sell|sold|trade|pawn)\b/.test(lpLower);
         const payM = isBuyAction ? cleanBody.match(/\b(?:you (?:pay|spend|hand over|lose|fork over|give up)|charges?(?:\s+you)?|costs?(?:\s+you)?)\s+\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)?/i) : null;
         const sellM = isSellAction ? cleanBody.match(/\b(?:sell|sold|trade|pawn|buys?\s+it|pays?\s+you)\b[^.\n]{0,40}?\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)/i) : null;
-        const _questDoneThisTurn = Array.isArray(meta.completeQuests) && meta.completeQuests.length > 0 && !meta._blockedPhantomQuest;
+        const _questDoneThisTurn = Boolean(meta._actuallyCompletedQuest);
         const gainM = sellM || (_questDoneThisTurn ? cleanBody.match(/\b(?:hands?|gives?|pays?|awards?|earns?|receive[sd]?)\s+(?:you\s+)?\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)/i) : null);
         if (payM && !isSellAction) {
           const rawAmt = parseInt(payM[1], 10);
@@ -9678,7 +9708,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       SoundFX.click();
       renderPlay();
       saveSession();
-      if (meta && meta._deferredTx) {
+      if (meta && meta._deferredTx && meta._deferredTx.kind === 'sell') {
         openTxConfirmModal(meta._deferredTx);
       }
       autoEnrichMissingCodexBios(g);
@@ -10464,7 +10494,7 @@ Rules:
       if (!skipRollConfirm) {
         const inferred = inferChoiceCheck(text);
         if (inferred) {
-          const tierInfo = computeCheckTier(g.character, inferred.attr, inferred.dc || 9, text);
+          const tierInfo = computeCheckTier(g.character, inferred.attr, inferred.dc || 11, text);
           const statName = getStatLabel(g.worldId, inferred.attr, inferred.tag);
           g.log.push({ type: 'player', text, pendingRollNotice: true });
           g.log.push({
@@ -10714,7 +10744,7 @@ Rules:
         let promptAction = text;
         if (liveCheck) {
           const statLabel = getStatLabel(g.worldId, liveCheck.attr, liveCheck.tag);
-          liveRollInfo = rollD100Check(g.character, liveCheck.attr, statLabel, liveCheck.dc || 11);
+          liveRollInfo = rollD100Check(g.character, liveCheck.attr, statLabel, liveCheck.dc || 11, text || '');
           SoundFX.dice();
           setTimeout(() => { liveRollInfo.passed ? SoundFX.success() : SoundFX.fail(); }, 180);
           promptAction = `${text}\n\n[D100 CHECK RESULT: ${liveRollInfo.attr} (${liveRollInfo.tier}, needed ${liveRollInfo.minRoll}+) — Rolled ${liveRollInfo.roll}/100 → ${liveRollInfo.passed ? 'SUCCESS' : 'FAILURE'}. Narrate the outcome to match this exact roll result.]`;
@@ -12158,14 +12188,39 @@ ${charListText}`;
               revealFocusedInput();
             }
           } else {
+            const wasKbOpen = lastKbOpen;
             shell.style.top = '';
             shell.style.height = '';
             shell.style.bottom = '';
             if (spacer) spacer.style.display = '';
             if (scrollBtn) scrollBtn.style.bottom = 'calc(5.25rem + env(safe-area-inset-bottom, 0px))';
+            // Snap iOS WebKit visual viewport back to (0,0) so touch hit-testing stays aligned
+            if (window.scrollY !== 0 || window.scrollX !== 0 || document.documentElement.scrollTop !== 0 || document.body.scrollTop !== 0) {
+              window.scrollTo(0, 0);
+              document.documentElement.scrollTop = 0;
+              document.body.scrollTop = 0;
+            }
+            if (wasKbOpen) {
+              // Force a one-frame compositor/hit-test layer resync after keyboard dismissal
+              shell.style.willChange = 'transform';
+              shell.style.transform = 'translateZ(0)';
+              requestAnimationFrame(() => {
+                shell.style.transform = '';
+                shell.style.willChange = '';
+                if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
+              });
+            }
           }
           lastKbOpen = kbOpen;
           if (typeof updateScrollBottomBtn === 'function') requestAnimationFrame(updateScrollBottomBtn);
+        };
+
+        const resyncViewportHard = () => {
+          if (isEditable(document.activeElement)) return;
+          window.scrollTo(0, 0);
+          document.documentElement.scrollTop = 0;
+          document.body.scrollTop = 0;
+          syncViewport();
         };
 
         if (window.visualViewport) {
@@ -12173,6 +12228,16 @@ ${charListText}`;
           window.visualViewport.addEventListener('scroll', syncViewport);
         }
         window.addEventListener('resize', syncViewport);
+        window.addEventListener('orientationchange', () => setTimeout(resyncViewportHard, 250));
+        window.addEventListener('pageshow', () => setTimeout(resyncViewportHard, 100));
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') setTimeout(resyncViewportHard, 120);
+        });
+        window.addEventListener('scroll', () => {
+          if (!lastKbOpen && (window.scrollY !== 0 || window.scrollX !== 0)) {
+            window.scrollTo(0, 0);
+          }
+        }, { passive: true });
         document.addEventListener('focusin', (e) => {
           if (!isEditable(e.target)) return;
           setTimeout(syncViewport, 80);
@@ -12180,6 +12245,7 @@ ${charListText}`;
         });
         document.addEventListener('focusout', () => {
           setTimeout(syncViewport, 120);
+          setTimeout(resyncViewportHard, 360);
         });
         const actionTa = document.getElementById('custom-action-input');
         if (actionTa) {
@@ -12409,7 +12475,7 @@ ${charListText}`;
           const choices = [...narrativeChoices, ...getUtilityButtons()];
           choicesEl.innerHTML = choices.map((c, idx) => {
             const isCheck = choiceRequiresD100(c);
-            const tierInfo = isCheck ? computeCheckTier(g.character, c.attr, c.dc || 9, c.label) : null;
+            const tierInfo = isCheck ? computeCheckTier(g.character, c.attr, c.dc || 11, c.label) : null;
             const badgeHtml = isCheck
               ? (() => {
                   const badgeText = `${getStatLabel(g.worldId, c.attr, c.tag)} • ${tierInfo.tier} (${tierInfo.minRoll}+)`;
@@ -15077,6 +15143,90 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
       document.getElementById('sidebar-panel').addEventListener('click', e => {
         if (e.target.id === 'sidebar-panel') toggleInventoryDrawer();
       });
+
+      // --- Edge Swipe Gestures: Open/Close Left (Stories) & Right (Character/Codex) Menus ---
+      (() => {
+        const EDGE_ZONE = 48;
+        const OPEN_MIN_DX = 55;
+        const CLOSE_MIN_DX = 50;
+        let sx = 0, sy = 0, active = false, startTarget = null;
+
+        const isPlayVisible = () => {
+          const vp = document.getElementById('view-play');
+          return Boolean(vp && !vp.classList.contains('hidden'));
+        };
+        const hasOpenBlockingModal = () => {
+          const ids = ['tx-confirm-modal', 'clock-picker-modal', 'story-menu-modal', 'settings-modal', 'world-details-modal', 'codex-detail-modal', 'item-detail-modal'];
+          return ids.some(id => {
+            const el = document.getElementById(id);
+            return el && !el.classList.contains('hidden');
+          });
+        };
+        const insideHorizontalScroller = (el) => {
+          let cur = el;
+          while (cur && cur !== document.body) {
+            if (cur.scrollWidth > cur.clientWidth + 6) {
+              const ox = getComputedStyle(cur).overflowX;
+              if (ox === 'auto' || ox === 'scroll') return true;
+            }
+            cur = cur.parentElement;
+          }
+          return false;
+        };
+
+        document.addEventListener('touchstart', (e) => {
+          active = false;
+          if (!e.touches || e.touches.length !== 1) return;
+          const t = e.target;
+          if (t && t.closest && t.closest('input, textarea, select, [contenteditable="true"], [role="slider"]')) return;
+          if (hasOpenBlockingModal()) return;
+          if (insideHorizontalScroller(t)) return;
+          sx = e.touches[0].clientX;
+          sy = e.touches[0].clientY;
+          startTarget = t;
+          active = true;
+        }, { passive: true });
+
+        document.addEventListener('touchend', (e) => {
+          if (!active || !e.changedTouches || !e.changedTouches.length) return;
+          active = false;
+          const dx = e.changedTouches[0].clientX - sx;
+          const dy = e.changedTouches[0].clientY - sy;
+          const absX = Math.abs(dx);
+          const absY = Math.abs(dy);
+          if (absX < CLOSE_MIN_DX || absY > 75 || absX < absY * 1.25) return;
+
+          const leftPanel = document.getElementById('left-drawer-panel');
+          const rightPanel = document.getElementById('sidebar-panel');
+          const leftOpen = Boolean(leftPanel && !leftPanel.classList.contains('hidden'));
+          const rightOpen = Boolean(rightPanel && !rightPanel.classList.contains('hidden'));
+
+          // Swiping back toward the story closes whichever drawer is open
+          if (leftOpen) {
+            if (dx <= -CLOSE_MIN_DX) closeLeftDrawer();
+            return;
+          }
+          if (rightOpen) {
+            if (dx >= CLOSE_MIN_DX) {
+              rightPanel.classList.add('hidden');
+              if (typeof returnToStoryMenuOnClose !== 'undefined' && returnToStoryMenuOnClose.char) {
+                returnToStoryMenuOnClose.char = false;
+                setTimeout(() => openStoryMenu(), 120);
+              }
+            }
+            return;
+          }
+
+          // Neither drawer open: edge-swipe inward from either side opens that menu
+          if (absX < OPEN_MIN_DX || absX < absY * 1.4) return;
+          const w = window.innerWidth || document.documentElement.clientWidth || 390;
+          if (sx <= EDGE_ZONE && dx >= OPEN_MIN_DX) {
+            if (typeof openLeftDrawer === 'function') openLeftDrawer();
+          } else if (sx >= w - EDGE_ZONE && dx <= -OPEN_MIN_DX && isPlayVisible() && state.game) {
+            if (rightPanel) rightPanel.classList.remove('hidden');
+          }
+        }, { passive: true });
+      })();
 
       document.getElementById('btn-undo-turn')?.addEventListener('click', undoLastTurn);
 
