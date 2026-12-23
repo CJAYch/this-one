@@ -8945,14 +8945,30 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
             changes.push(`Consumed: ${it.name}`);
             continue;
           }
-          const existingItem = g.inventory.find(x => String(x.name || '').toLowerCase() === it.name.toLowerCase());
+          const _itemKey = String(it.name || '').trim().toLowerCase();
+          if (!g._recentItemGrants || typeof g._recentItemGrants !== 'object') g._recentItemGrants = {};
+          const _lastGrantTurn = g._recentItemGrants[_itemKey];
+          const _curTurnNum = g.turn || 0;
+          const _lpLow = String(_lastP || '').toLowerCase();
+          const _cleanLow = String(clean || '').toLowerCase();
+          const existingItem = g.inventory.find(x => String(x.name || '').toLowerCase() === _itemKey);
           if (existingItem) {
-            if (/consumable|potion|food|drink|scroll|pill|elixir|item|ammo|coin|token/i.test(existingItem.type || it.type || 'item')) {
+            // Only stack genuinely consumable/stackable items — never duplicate gear, unique/quest items, or generic "item" re-mentions!
+            const _typeStr = String(existingItem.type || it.type || '').toLowerCase();
+            const _isTrueStackable = /\b(consumable|potion|food|drink|pill|elixir|ammo|arrow|kunai|shuriken|senbon|ration|bandage|herb|coin|token)\b/.test(_typeStr) ||
+              /\b(kunai|shuriken|senbon|arrow|bolt|potion|elixir|pill|ration|bandage|herb|dango|ramen|rice ball|onigiri|tea|water|scroll)\b/.test(_itemKey);
+            const _explicitBuyOrMore = /\b(buy|purchase|order|another|extra|second|more|pack of|bundle|dozen)\b/.test(_lpLow);
+            const _grantedRecently = typeof _lastGrantTurn === 'number' && (_curTurnNum - _lastGrantTurn <= 3) && !_explicitBuyOrMore;
+            const _isRealNewGain = _explicitBuyOrMore || /\b(find|found|pick(?:ed)? up|loot(?:ed)?|receive[sd]?|hand(?:s|ed)? you|give[s]? you|reward(?:ed|s)? you|bought|purchased)\b/.test(`${_lpLow} ${_cleanLow}`);
+            const _isJustRef = /\b(already have|still have|your existing|pull(?:s|ed)? out your|draw(?:s|ed)? your|equip(?:s|ped)? your|hold(?:s|ing)? your|check(?:s|ed)? your|show(?:s|ed)? your|inspect(?:s|ed)? your)\b/.test(_cleanLow);
+            if (_isTrueStackable && !_grantedRecently && _isRealNewGain && !_isJustRef) {
               existingItem.qty = (Number(existingItem.qty) || 1) + 1;
+              g._recentItemGrants[_itemKey] = _curTurnNum;
               changes.push(`Found: ${it.name} (x${existingItem.qty})`);
             }
           } else {
             g.inventory.push({ id: 'ai_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5), name: it.name, type: it.type || 'item', desc: it.desc || 'Found during the story.', equipped: false, qty: 1 });
+            g._recentItemGrants[_itemKey] = _curTurnNum;
             changes.push(`Found: ${it.name}`);
           }
           ensureCodexEntry(it.name, 'item', 'Special Item', it.desc || 'A notable item discovered in the story.');
@@ -12157,11 +12173,20 @@ ${charListText}`;
 
         const isEditable = (el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT');
 
+        const viewPlay = document.getElementById('view-play');
         const revealFocusedInput = () => {
           const active = document.activeElement;
           if (!isEditable(active) || !shell.contains(active)) return;
           if (active.id === 'custom-action-input') {
             shell.scrollTop = shell.scrollHeight;
+            const vv = window.visualViewport;
+            const visBottom = vv ? (vv.height - 16) : (window.innerHeight - 16);
+            const rect = active.getBoundingClientRect();
+            const shellTop = shell.getBoundingClientRect().top;
+            const bottomInShell = rect.bottom - shellTop;
+            if (bottomInShell > visBottom) {
+              shell.scrollTop += Math.ceil(bottomInShell - visBottom + 12);
+            }
           } else {
             try { active.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (_) {}
           }
@@ -12174,8 +12199,9 @@ ${charListText}`;
           const kbOpen = kbHeight > 80 || (isEditable(document.activeElement) && vv.height < window.innerHeight * 0.85);
           if (kbOpen) {
             shell.style.top = `${Math.max(0, Math.round(vv.offsetTop))}px`;
-            shell.style.height = `${Math.round(vv.height)}px`;
+            shell.style.height = `${Math.max(200, Math.round(vv.height) - 8)}px`;
             shell.style.bottom = 'auto';
+            if (viewPlay) viewPlay.style.setProperty('padding-bottom', '20px', 'important');
             if (spacer) spacer.style.display = 'none';
             if (scrollBtn) scrollBtn.style.bottom = `${Math.max(84, kbHeight + 84)}px`;
             if (!lastKbOpen) {
@@ -12183,6 +12209,7 @@ ${charListText}`;
                 revealFocusedInput();
                 setTimeout(revealFocusedInput, 120);
                 setTimeout(revealFocusedInput, 280);
+                setTimeout(revealFocusedInput, 460);
               });
             } else {
               revealFocusedInput();
@@ -12192,6 +12219,7 @@ ${charListText}`;
             shell.style.top = '';
             shell.style.height = '';
             shell.style.bottom = '';
+            if (viewPlay) viewPlay.style.removeProperty('padding-bottom');
             if (spacer) spacer.style.display = '';
             if (scrollBtn) scrollBtn.style.bottom = 'calc(5.25rem + env(safe-area-inset-bottom, 0px))';
             // Snap iOS WebKit visual viewport back to (0,0) so touch hit-testing stays aligned
@@ -12250,7 +12278,7 @@ ${charListText}`;
         const actionTa = document.getElementById('custom-action-input');
         if (actionTa) {
           actionTa.addEventListener('input', () => {
-            if (lastKbOpen) shell.scrollTop = shell.scrollHeight;
+            if (lastKbOpen || document.activeElement === actionTa) revealFocusedInput();
           });
         }
       };
