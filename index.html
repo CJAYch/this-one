@@ -12299,13 +12299,15 @@ ${charListText}`;
             isDockedFloating = true;
           }
           const fh = actionForm.offsetHeight || 60;
-          if (kbHeight > 60 || vHeight < window.innerHeight * 0.9) {
-            const topPx = Math.max(vTop + 8, Math.round(vTop + vHeight - fh - 10));
+          if (kbHeight > 140 && vHeight < window.innerHeight * 0.8) {
+            const topPx = Math.max(vTop + 68, Math.round(vTop + vHeight - fh - 14));
             actionForm.style.top = `${topPx}px`;
             actionForm.style.bottom = 'auto';
           } else {
-            actionForm.style.top = 'auto';
-            actionForm.style.bottom = 'calc(env(safe-area-inset-bottom, 0px) + 12px)';
+            // iOS standalone Home Screen Web App often reports full height while the keyboard is open.
+            // Anchor cleanly right below the top header so the keyboard can NEVER cover what you're typing!
+            actionForm.style.top = 'calc(env(safe-area-inset-top, 0px) + 68px)';
+            actionForm.style.bottom = 'auto';
           }
         };
 
