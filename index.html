@@ -12265,36 +12265,101 @@ ${charListText}`;
         const isEditable = (el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT');
 
         const viewPlay = document.getElementById('view-play');
+        const actionForm = document.getElementById('custom-action-form');
+        const actionInput = document.getElementById('custom-action-input');
+        let formPlaceholder = null;
+        let isDockedFloating = false;
+
+        const isTouchMobile = () => (window.innerWidth <= 900) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+        const dockFormAboveKeyboard = () => {
+          if (!actionForm || !actionInput || !isTouchMobile()) return;
+          const vv = window.visualViewport;
+          const vTop = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+          const vHeight = vv ? Math.round(vv.height) : window.innerHeight;
+          const kbHeight = Math.max(0, Math.round(window.innerHeight - (vHeight + vTop)));
+          if (!isDockedFloating) {
+            // Move form to body so no scroll container or fixed-position parent can clip/hide it
+            formPlaceholder = document.createElement('div');
+            formPlaceholder.id = 'custom-action-form-placeholder';
+            formPlaceholder.style.height = `${actionForm.offsetHeight || 48}px`;
+            actionForm.parentNode.insertBefore(formPlaceholder, actionForm);
+            document.body.appendChild(actionForm);
+            actionForm.style.position = 'fixed';
+            actionForm.style.left = '10px';
+            actionForm.style.right = '10px';
+            actionForm.style.zIndex = '68';
+            actionForm.style.padding = '8px';
+            actionForm.style.borderRadius = '16px';
+            actionForm.style.background = 'rgba(14, 14, 22, 0.98)';
+            actionForm.style.border = '1px solid rgba(251, 191, 36, 0.5)';
+            actionForm.style.boxShadow = '0 -10px 30px rgba(0, 0, 0, 0.72)';
+            isDockedFloating = true;
+          }
+          // Anchor bottom edge directly above the visible viewport / keyboard top edge
+          const fh = actionForm.offsetHeight || 60;
+          if (kbHeight > 60 || vHeight < window.innerHeight * 0.9) {
+            const topPx = Math.max(vTop + 8, Math.round(vTop + vHeight - fh - 10));
+            actionForm.style.top = `${topPx}px`;
+            actionForm.style.bottom = 'auto';
+          } else {
+            // Fallback if iOS PWA reports stale visualViewport while keyboard is up: stay clear above bottom edge
+            actionForm.style.top = 'auto';
+            actionForm.style.bottom = 'calc(env(safe-area-inset-bottom, 0px) + 12px)';
+          }
+        };
+
+        const undockForm = () => {
+          if (!isDockedFloating || !actionForm) return;
+          actionForm.style.position = '';
+          actionForm.style.left = '';
+          actionForm.style.right = '';
+          actionForm.style.top = '';
+          actionForm.style.bottom = '';
+          actionForm.style.zIndex = '';
+          actionForm.style.padding = '';
+          actionForm.style.borderRadius = '';
+          actionForm.style.background = '';
+          actionForm.style.border = '';
+          actionForm.style.boxShadow = '';
+          if (formPlaceholder && formPlaceholder.parentNode) {
+            formPlaceholder.parentNode.insertBefore(actionForm, formPlaceholder);
+            formPlaceholder.parentNode.removeChild(formPlaceholder);
+          }
+          formPlaceholder = null;
+          isDockedFloating = false;
+        };
+
         const revealFocusedInput = () => {
           const active = document.activeElement;
-          if (!isEditable(active) || !shell.contains(active)) return;
-          if (active.id === 'custom-action-input') {
-            shell.scrollTop = shell.scrollHeight;
-            const vv = window.visualViewport;
-            const visBottom = vv ? (vv.height - 16) : (window.innerHeight - 16);
-            const rect = active.getBoundingClientRect();
-            const shellTop = shell.getBoundingClientRect().top;
-            const bottomInShell = rect.bottom - shellTop;
-            if (bottomInShell > visBottom) {
-              shell.scrollTop += Math.ceil(bottomInShell - visBottom + 12);
-            }
-          } else {
-            try { active.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (_) {}
+          if (!isEditable(active)) return;
+          if (active === actionInput && isTouchMobile()) {
+            dockFormAboveKeyboard();
+            return;
           }
+          if (!shell.contains(active)) return;
+          try { active.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (_) {}
         };
 
         const syncViewport = () => {
           const vv = window.visualViewport;
           if (!vv) return;
+          const active = document.activeElement;
           const kbHeight = Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
-          const kbOpen = kbHeight > 80 || (isEditable(document.activeElement) && vv.height < window.innerHeight * 0.85);
+          const kbOpen = kbHeight > 80 || (isEditable(active) && vv.height < window.innerHeight * 0.85);
+          const typingMainMsg = active === actionInput && isTouchMobile();
+          if (typingMainMsg) {
+            dockFormAboveKeyboard();
+          } else if (!kbOpen && isDockedFloating) {
+            undockForm();
+          }
           if (kbOpen) {
             shell.style.top = `${Math.max(0, Math.round(vv.offsetTop))}px`;
             shell.style.height = `${Math.max(200, Math.round(vv.height) - 8)}px`;
             shell.style.bottom = 'auto';
             if (viewPlay) viewPlay.style.setProperty('padding-bottom', '20px', 'important');
             if (spacer) spacer.style.display = 'none';
-            if (scrollBtn) scrollBtn.style.bottom = `${Math.max(84, kbHeight + 84)}px`;
+            if (scrollBtn) scrollBtn.style.bottom = `${Math.max(84, kbHeight + 92)}px`;
             if (!lastKbOpen) {
               requestAnimationFrame(() => {
                 revealFocusedInput();
@@ -12307,6 +12372,7 @@ ${charListText}`;
             }
           } else {
             const wasKbOpen = lastKbOpen;
+            if (!typingMainMsg) undockForm();
             shell.style.top = '';
             shell.style.height = '';
             shell.style.bottom = '';
