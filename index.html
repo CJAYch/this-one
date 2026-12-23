@@ -1744,12 +1744,13 @@
         </button>
       </div>
 
-      <!-- 4-Tab Navigation -->
-      <div class="grid grid-cols-4 border-b border-edge bg-void/50 text-[11px] font-medium">
-        <button data-tab="stats" class="sidebar-tab py-2.5 text-amber-400 border-b-2 border-amber-400 transition-colors">Stats</button>
-        <button data-tab="inventory" class="sidebar-tab py-2.5 text-gray-400 hover:text-gray-200 border-b-2 border-transparent transition-colors">Inventory</button>
-        <button data-tab="quests" class="sidebar-tab py-2.5 text-gray-400 hover:text-gray-200 border-b-2 border-transparent transition-colors">Quests</button>
-        <button data-tab="codex" class="sidebar-tab py-2.5 text-gray-400 hover:text-gray-200 border-b-2 border-transparent transition-colors">Codex</button>
+      <!-- 5-Tab Pill Navigation -->
+      <div class="grid grid-cols-5 gap-1 px-2 py-2 border-b border-edge bg-void/50 text-[10.5px] font-semibold">
+        <button data-tab="stats" class="sidebar-tab py-1.5 px-1 rounded-full bg-amber-500 text-void shadow-sm transition-colors truncate">Stats</button>
+        <button data-tab="inventory" class="sidebar-tab py-1.5 px-1 rounded-full bg-void/70 text-gray-300 border border-white/[0.08] hover:text-white transition-colors truncate">Inventory</button>
+        <button data-tab="outfits" class="sidebar-tab py-1.5 px-1 rounded-full bg-void/70 text-gray-300 border border-white/[0.08] hover:text-white transition-colors truncate">Outfits</button>
+        <button data-tab="quests" class="sidebar-tab py-1.5 px-1 rounded-full bg-void/70 text-gray-300 border border-white/[0.08] hover:text-white transition-colors truncate">Quests</button>
+        <button data-tab="codex" class="sidebar-tab py-1.5 px-1 rounded-full bg-void/70 text-gray-300 border border-white/[0.08] hover:text-white transition-colors truncate">Codex</button>
       </div>
 
       <!-- Tab Content Area -->
@@ -6777,7 +6778,7 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
 
       // Start without free weapons — players earn weapons during the story, but always start clothed!
       const inv = JSON.parse(JSON.stringify(template.inventory || template.starterItems || [])).filter(i => i.type !== 'weapon');
-      if (!inv.some(it => getInventoryCategory(it) === 'equipment' && getEquipSlot(it) === 'body')) {
+      if (!inv.some(it => getInventoryCategory(it) === 'equipment' && ['torso', 'body'].includes(getEquipSlot(it)))) {
         const _outfit = getStarterClothingForWorld(template.id);
         inv.unshift({ id: 'starter_clothing_' + template.id, name: _outfit.name, type: 'clothing', desc: _outfit.desc, equipped: true });
       }
@@ -7579,23 +7580,38 @@ ${openingText}`;
           return { price: p, displayLabel: cleaned || label };
         }
       }
-      // 2. No inline price — ONLY look up a price in the latest scene if this choice explicitly uses a purchase verb
+      // 2. No inline price — look up quoted prices across the last 2 scenes if this choice explicitly uses a purchase verb
       if (hasBuyVerb && g && Array.isArray(g.log)) {
-        const lastScene = [...g.log].reverse().find(x => x && x.type === 'scene' && x.location !== 'GM Note (Out of Character)');
-        const sceneText = lastScene ? String(lastScene.text || '') : '';
+        const recentScenes = g.log.filter(x => x && x.type === 'scene' && x.location !== 'GM Note (Out of Character)').slice(-2).reverse();
+        const sceneText = recentScenes.map(s => String(s.text || '')).join('\n');
         if (sceneText) {
           const stop = new Set(['buy','order','purchase','pay','for','off','settle','rent','hire','the','a','an','some','get','grab','have','bowl','cup','of','my','to','at','with','and','from','your','this','that','tab','bill']);
-          const words = low.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !stop.has(w));
+          const numWords = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+          const words = low.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !stop.has(w) && !numWords[w]);
+          const matchedPricePositions = new Set();
+          let totalPrice = 0;
           for (const w of words) {
-            const re = new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b[^.\n]{0,32}?(\\d{1,4})\\s*(?:gold|g|coins?|ryo)\\b`, 'i');
+            const escW = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const re = new RegExp(`\\b${escW}\\b[^.\n]{0,32}?(\\d{1,4})\\s*(?:gold|g|coins?|ryo|yen|credits?|dollars?|silver|copper)\\b`, 'i');
             const m = sceneText.match(re);
             if (m) {
               const ctx = m[0].toLowerCase();
-              if (/\b(reward|earn|payout|receive|paid you|you have|left|remaining)\b/.test(ctx)) continue;
-              const p = Math.max(0, parseInt(m[1], 10));
-              if (p > 0) return { price: p, displayLabel: label };
+              if (/\b(reward|earn|payout|receive|paid you|you have|left|remaining|total)\b/.test(ctx)) continue;
+              const pricePos = (m.index || 0) + m[0].lastIndexOf(m[1]);
+              if (matchedPricePositions.has(pricePos)) continue;
+              matchedPricePositions.add(pricePos);
+              const unitPrice = Math.max(0, parseInt(m[1], 10));
+              if (unitPrice <= 0) continue;
+              // Detect explicit quantity right before this item word in the choice label (e.g. "2 ramen", "two dumplings", "3x kunai")
+              let qty = 1;
+              const qm = low.match(new RegExp(`\\b(\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\\s*(?:x|×)?\\s*(?:bowls?|cups?|plates?|sets?|packs?|of\\s+)*\\b${escW}\\b`, 'i'));
+              if (qm) {
+                qty = numWords[qm[1]] || Math.max(1, parseInt(qm[1], 10) || 1);
+              }
+              totalPrice += unitPrice * qty;
             }
           }
+          if (totalPrice > 0) return { price: totalPrice, displayLabel: label };
         }
       }
       return { price: 0, displayLabel: label };
@@ -7951,8 +7967,119 @@ ${openingText}`;
       }
     }
 
+    function getItemStatModifiers(item) {
+      const mods = {};
+      if (!item || typeof item !== 'object') return mods;
+      const add = (k, v) => {
+        const n = Math.round(Number(v) || 0);
+        if (!n) return;
+        mods[k] = (mods[k] || 0) + n;
+      };
+      // 1. Explicit statMods stored on item
+      if (item.statMods && typeof item.statMods === 'object') {
+        for (const [k, v] of Object.entries(item.statMods)) {
+          if (['might', 'cunning', 'lore', 'charm', 'maxHp'].includes(k)) add(k, v);
+        }
+        if (Object.keys(mods).length) return mods;
+      }
+      const name = String(item.name || '').toLowerCase();
+      const desc = String(item.desc || '').toLowerCase();
+      const type = String(item.type || '').toLowerCase();
+      const text = `${name} ${desc}`;
+      if (type === 'consumable' || type === 'key') return mods;
+
+      // 2. Parse explicit numeric buffs/debuffs in description (e.g. "+2 Strength", "-1 Agility", "+25 HP")
+      const descRules = [
+        { k: 'might', re: /([+-]\s*\d{1,2})\s*(?:strength|str|might|power|attack)\b/gi },
+        { k: 'cunning', re: /([+-]\s*\d{1,2})\s*(?:intelligence|int|cunning|magic|chakra|mana|sense)\b/gi },
+        { k: 'lore', re: /([+-]\s*\d{1,2})\s*(?:agility|agi|dex|dexterity|speed|reflex(?:es)?|evasion)\b/gi },
+        { k: 'charm', re: /([+-]\s*\d{1,2})\s*(?:charisma|cha|charm|persuasion|presence)\b/gi },
+        { k: 'maxHp', re: /([+-]\s*\d{1,3})\s*(?:max\s*hp|hp|health|durability|armor|def(?:ense)?)\b/gi },
+      ];
+      for (const r of descRules) {
+        let m;
+        while ((m = r.re.exec(desc)) !== null) {
+          add(r.k, parseInt(m[1].replace(/\s+/g, ''), 10));
+        }
+      }
+      if (Object.keys(mods).length) return mods;
+
+      // 3. Cosmetic / everyday items give NO buffs or debuffs (e.g. headband, plain clothes, ID, badge, casual shoes)
+      const isCosmeticOnly = /\b(headband|forehead protector|badge|id card|pass|t-?shirt|tee|jeans|shorts|pants|trousers|slacks|blazer|skirt|dress|sweater|hoodie|uniform|pajama|scarf|hat|cap|ribbon|locket|glasses|wallet|bag|backpack|canteen|watch|sneakers|sandals|plain|basic clothes|casual|linen shirt|cotton shirt|wool tunic|travel outfit)\b/i.test(name) &&
+        !/\b(weighted|heavy|armored|armor|plated|plate|kevlar|flak|combat suit|enchanted|cursed|magic|mystic|arcane|swift|stealth|shadow|legendary|epic|rare|royal|numbers|exosuit)\b/i.test(text);
+      if (isCosmeticOnly) return mods;
+
+      // 4. Meaningful gear archetypes (realistic trade-offs: heavy = more durability/power, less agility)
+      const isNumbersWeapon = /\bnumbers\s*(?:weapon|\d+)\b/i.test(text);
+      const isHeavyArmor = /\b(heavy armor|plate armor|steel armor|iron armor|full plate|breastplate|chainmail|bulky armor|power armor|heavy vest|riot gear|samurai armor)\b/i.test(text);
+      const isCombatSuit = /\b(defense force combat suit|biomechanical.*suit|combat suit|exosuit|nano[- ]?suit)\b/i.test(text);
+      const isLightArmor = !isHeavyArmor && !isCombatSuit && /\b(leather armor|kevlar|flak vest|flak jacket|padded armor|armored vest|armored coat|armored jacket|chain shirt|light armor|tactical vest|shinobi vest|chunin vest|jonin vest)\b/i.test(text);
+      const isWeighted = /\b(weighted|training weights?|ankle weights?|iron weights?)\b/i.test(text);
+      const isHeavyWeapon = /\b(greatsword|great sword|claymore|battle axe|warhammer|sledgehammer|heavy hammer|handheld cannon|cannon|heavy rifle|gatling|halberd|great axe|broadsword)\b/i.test(text);
+      const isAgileWeapon = !isHeavyWeapon && /\b(dagger|kunai|shuriken|senbon|twin blades?|dual blades?|short sword|tanto|rapier|scimitar|whip|claw|sai)\b/i.test(text);
+      const isStdWeapon = !isHeavyWeapon && !isAgileWeapon && (type === 'weapon' || /\b(sword|katana|blade|saber|bow|crossbow|rifle|pistol|gun|sidearm|shotgun|spear|staff|axe|mace|hammer|club)\b/i.test(text));
+      const isHeavyShield = /\b(tower shield|heavy shield|greatshield|riot shield|iron shield)\b/i.test(text);
+      const isShield = !isHeavyShield && /\b(shield|buckler)\b/i.test(text);
+      const isSwiftGear = /\b(stealth cloak|shadow cloak|swift boots?|sprint boots?|agile boots?|ninja boots?|tabi|assassin|cloak of)\b/i.test(text);
+      const isArcaneGear = /\b(enchanted|arcane|mystic|mana|chakra|cursed|grimoire|wand|mage robe|sorcerer robe|wizard robe|amulet|talisman|ring of|scroll case)\b/i.test(text);
+      const isPrestigeGear = /\b(royal|noble|regal|ceremonial|lord's|queen's|king's|luxury coat|silk cloak|gilded)\b/i.test(text);
+
+      if (isNumbersWeapon) { add('might', 2); add('lore', 2); add('maxHp', 35); }
+      else if (isHeavyArmor) { add('maxHp', 25); add('lore', -2); }
+      else if (isCombatSuit) { add('might', 1); add('lore', 1); add('maxHp', 20); }
+      else if (isLightArmor) { add('maxHp', 15); }
+      if (isWeighted) { add('might', 1); add('lore', -2); }
+      if (isHeavyWeapon) { add('might', 2); add('lore', -1); }
+      else if (isAgileWeapon) { add('lore', 1); }
+      else if (isStdWeapon) { add('might', 1); }
+      if (isHeavyShield) { add('maxHp', 25); add('lore', -1); }
+      else if (isShield) { add('maxHp', 15); }
+      if (isSwiftGear) { add('lore', 1); }
+      if (isArcaneGear) { add('cunning', 1); }
+      if (isPrestigeGear) { add('charm', 1); }
+      return mods;
+    }
+
+    function formatItemStatMods(mods, worldId = '') {
+      if (!mods || typeof mods !== 'object') return [];
+      const sc = (typeof getStatSchema === 'function' && worldId) ? getStatSchema(worldId) : { might: { short: 'STR' }, cunning: { short: 'INT' }, lore: { short: 'AGI' }, charm: { short: 'CHA' } };
+      const labels = {
+        might: sc.might?.short || 'STR',
+        cunning: sc.cunning?.short || 'INT',
+        lore: sc.lore?.short || 'AGI',
+        charm: sc.charm?.short || 'CHA',
+        maxHp: 'HP'
+      };
+      const out = [];
+      for (const [k, v] of Object.entries(mods)) {
+        if (!v) continue;
+        out.push({ key: k, value: v, text: `${v > 0 ? '+' : ''}${v} ${labels[k] || k}` });
+      }
+      return out;
+    }
+
+    function getEquippedStatTotals(g) {
+      const totals = { might: 0, cunning: 0, lore: 0, charm: 0, maxHp: 0 };
+      if (!g || !Array.isArray(g.inventory)) return totals;
+      for (const it of g.inventory) {
+        if (!it || !it.equipped) continue;
+        const m = getItemStatModifiers(it);
+        for (const [k, v] of Object.entries(m)) {
+          if (k in totals) totals[k] += v;
+        }
+      }
+      return totals;
+    }
+
+    function renderGearModBadges(item, worldId = '') {
+      const list = formatItemStatMods(getItemStatModifiers(item), worldId);
+      if (!list.length) return '';
+      return list.map(m => `<span class="px-1.5 py-0.5 rounded text-[9px] font-semibold ${m.value > 0 ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25' : 'bg-rose-500/15 text-rose-300 border border-rose-500/25'}">${escapeHtml(m.text)}</span>`).join('');
+    }
+
     function computeCheckTier(char, attrKey, baseChallenge = 9, contextLabel = '') {
-      const stat = (char.attrs && char.attrs[attrKey]) || 6;
+      const _gearBonus = (typeof state !== 'undefined' && state.game && state.game.character === char) ? (getEquippedStatTotals(state.game)[attrKey] || 0) : 0;
+      const stat = Math.max(1, ((char.attrs && char.attrs[attrKey]) || 6) + _gearBonus);
       const levelBonus = ((char.level || 1) - 1) * 2;
       const skillScore = stat + levelBonus;
       const diff = skillScore - baseChallenge;
@@ -8527,14 +8654,15 @@ CURRENT STATE:
 - Protagonist: ${ch.name}${ch.nickname ? ` (prefers "${ch.nickname}")` : ''} | Lv.${ch.level} | Earned Rank: ${rankTitle} | Class/Role: ${ch.role} | Lineage/Bloodline: ${ch.lineage || 'Ordinary / Unspecified'} | Affinity: ${ch.affinity || 'Unawakened'}${getLineageTrait(ch.lineage) ? `\n- Hereditary Lineage Trait: ${getLineageTrait(ch.lineage).desc}` : ''}${customPS ? `\n- CHOSEN POWER SYSTEM (USE IN THIS WORLD): ${customPS.name} (from ${customPS.source}) — ${customPS.desc} Let the player learn, train, and use this power system naturally here; locals treat it as rare or unfamiliar. Keep all other world lore, NPCs, and places 100% native to this story.` : ''}${ch.customAbilityDesc ? `\n- CUSTOM ABILITY DETAILS: ${ch.affinity} — ${ch.customAbilityDesc}` : ''}
 - HP: ${ch.hp}/${ch.maxHp} | ${sc.energy}: ${ch.energy}/${ch.maxEnergy} | Stamina: ${(ensureStaminaState(g), ch.stamina)}/${ch.maxStamina} | Gold/Money: ${ch.gold}${(() => { const _m = getMilestoneBonuses(g); const parts = []; if (_m.energyTier > 0) parts.push(`${sc.energy} Control Lv.${_m.ecLv} (+${_m.energyDurationBonus} turn duration, -${Math.min(50, _m.energyTier * 10)}% cost)`); if (_m.staminaTier > 0) parts.push(`Stamina Lv.${_m.stLv} (Dex/Might rolls easier, -${Math.min(50, _m.staminaTier * 10)}% cost)`); if (_m.charTier > 0) parts.push(`Character Milestone Tier ${_m.charTier} (Lv.${_m.charLv})`); return parts.length ? `
 - Active Level Milestones: ${parts.join(' | ')}` : ''; })()}
-- Stats: ${sc.might.name} ${ch.attrs.might}, ${sc.cunning.name} ${ch.attrs.cunning}, ${sc.lore.name} ${ch.attrs.lore}, ${sc.charm.name} ${ch.attrs.charm}${(() => { const _ex = ensureExtraStats(g); return _ex.names && _ex.names.length ? `\n- World Stats: ${_ex.names.map(n => `${n} ${_ex.map[n]}`).join(', ')}` : ''; })()}
+- Stats: ${(() => { const _gt = getEquippedStatTotals(g); const _ef = (k) => { const b = ch.attrs[k] || 6; const d = _gt[k] || 0; return d ? `${Math.max(1, b + d)} (${d > 0 ? '+' : ''}${d} gear)` : `${b}`; }; return `${sc.might.name} ${_ef('might')}, ${sc.cunning.name} ${_ef('cunning')}, ${sc.lore.name} ${_ef('lore')}, ${sc.charm.name} ${_ef('charm')}${_gt.maxHp ? `, Durability/HP Bonus ${_gt.maxHp > 0 ? '+' : ''}${_gt.maxHp}` : ''}`; })()}${(() => { const _ex = ensureExtraStats(g); return _ex.names && _ex.names.length ? `\n- World Stats: ${_ex.names.map(n => `${n} ${_ex.map[n]}`).join(', ')}` : ''; })()}
 - Location: ${g.location}
 - Current In-Game Time: ${formatGameClock(g)} (${getTimeOfDayLabel(g)})
 - CLOCK CONTROL (CRITICAL): You have full control over the top-right in-game clock. Whenever the narrative time of day disagrees with Current In-Game Time (e.g. it is nighttime in the story while the clock says morning), after any time skip, or whenever the player asks you to fix/set the time, ALWAYS emit [TIME: Day N HH:MM AM/PM] (e.g. [TIME: Day 1 9:00 PM] or [TIME: 9:00 PM]) on a trailing line so the clock updates accurately.
 - Daily Schedule & Pacing: ${getDailyScheduleContext(g).promptLine}
 - NPC Positions: ${npcPosText}
 - Active Task(s): ${activeTasksText}
-- Inventory: ${(g.inventory || []).map(i => (i.qty && i.qty > 1) ? `${i.name} (x${i.qty})` : i.name).join(', ') || 'None'}
+- Equipped Gear: ${(g.inventory || []).filter(i => i && i.equipped).map(i => i.name).join(', ') || 'None'}
+- Inventory: ${(g.inventory || []).map(i => { const base = (i.qty && i.qty > 1) ? `${i.name} (x${i.qty})` : i.name; return i.equipped ? `${base} [EQUIPPED]` : base; }).join(', ') || 'None'}
 ${buildStructuredMemoryDigest(g)}
 - Recent Confirmed Transactions (AUTHORITATIVE — DO NOT RE-CHARGE): ${getRecentTxLedgerText(g)}
 - NPCs & Relationships: ${codexText}
@@ -8547,6 +8675,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
 [BUTTONS: Action 1 | Action 2 | Action 3]
 - FORBIDDEN: Passive filler like "Wait for her to make the next move", "Watch and see what happens", or "Wait quietly". Always offer active, forward-moving choices or direct spoken dialogue.
 - PRICES ON BUYING CHOICES: ONLY include a price (e.g., "Order Miso Soup (-8 Gold)", "Buy Kunai Set (-15 Gold)") when the choice explicitly buys, orders, rents, or pays for a SPECIFIC named item/service. NEVER put a price on visiting, entering, browsing, leaving, or asking about a store (e.g., "Visit weapon shop" — NO price!).
+- MULTI-ITEM TOTALS (MATH ACCURACY): Whenever a choice or purchase buys multiple items or quantities at once, ALWAYS add every item's exact unit price (qty × unit price for each item summed together—e.g., 2 × 12 + 6 = 30 Gold), double-check the math, list the itemized total briefly, and put the EXACT combined total in both the choice button (-30 Gold) and [GOLD: -30].
 - STORE BROWSING & ITEM INSPECTIONS (CRITICAL):
   - When the player asks to browse a store's wares, see what a vendor has for sale, or checks a shop menu, ALWAYS reply with a clean bulleted list of 4–6 setting-appropriate items for sale—each with **Exact Item Name**, a brief 1-line description, and its **fair scaled price in Gold** (e.g., "- **Tempest Kunai Set** — Balanced steel blades forged in Konoha. **18 Gold**"). Do NOT charge anything yet.
   - When the player asks about a specific item (what it is, its background, stats, etc.) before buying, provide a clear inspection covering: **Origin/Background** (who made it, prior owner/history), **Damage / Stats**, **Buffs / Debuffs**, and **Exact Price in Gold**. Do NOT emit [GOLD: -N] or [ITEM:] until the player actually confirms buying it.
@@ -8987,17 +9116,28 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         );
         const _alreadyPreConfirmed = Boolean(g._preConfirmedGoldTx && g._preConfirmedGoldTx.kind === (isBuyCtx ? 'buy' : 'sell') && Math.abs((g.turn || 0) - (g._preConfirmedGoldTx.turn || 0)) <= 1);
         if (adjDelta && !isRepeatCharge && !isRepeatPayout && !_alreadyPreConfirmed) {
-          if (isBuyCtx || isSellCtx) {
-            const consumedNow = isActionConsumingNow(lastActionRaw, clean);
+          if (isSellCtx) {
             const itemNames = (Array.isArray(meta.items) && meta.items.length) ? meta.items.map(x => x.name).join(', ') : '';
             meta._deferredTx = {
-              kind: isBuyCtx ? 'buy' : 'sell',
+              kind: 'sell',
               amount: Math.abs(adjDelta),
-              label: itemNames ? `${isBuyCtx ? 'Buy' : 'Sell'} ${itemNames}?` : `${isBuyCtx ? 'Pay for' : 'Sell for'} "${lastActionRaw.slice(0, 60)}"?`,
-              items: isBuyCtx && Array.isArray(meta.items) ? meta.items.slice() : [],
-              consumedImmediately: consumedNow,
+              label: itemNames ? `Sell ${itemNames}?` : `Sell for "${lastActionRaw.slice(0, 60)}"?`,
+              items: [],
+              consumedImmediately: false,
               g
             };
+          } else if (isBuyCtx) {
+            const curGold = Math.max(0, Number(g.character.gold) || 0);
+            const buyCost = Math.abs(adjDelta);
+            if (curGold < buyCost) {
+              meta._blockedInsufficientFunds = true;
+              changes.push(`Not enough Gold (need ${buyCost}, have ${curGold})`);
+            } else {
+              g.character.gold = curGold - buyCost;
+              changes.push(`-${buyCost} Gold`);
+              recordGoldTransaction(g, 'buy', buyCost, lastActionRaw || 'Purchase', g.character.gold);
+              g._lastGoldTx = { delta: -buyCost, turn: g.turn || 0 };
+            }
           } else {
             const curGold = Math.max(0, Number(g.character.gold) || 0);
             const nextGold = Math.max(0, curGold + adjDelta);
@@ -9029,7 +9169,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
             }
             continue;
           }
-          if (meta._deferredTx && meta._deferredTx.kind === 'buy') continue;
+          if (meta._blockedInsufficientFunds) continue;
           const _lastP = (Array.isArray(g.log) ? ([...g.log].reverse().find(x => x && x.type === 'player' && !x.pendingRollNotice)?.text || '') : '');
           if (isConsumableItemObj(it) && isActionConsumingNow(_lastP, clean)) {
             changes.push(`Consumed: ${it.name}`);
@@ -9440,10 +9580,12 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const isSmallSupply = /\b(bandage|ration pill|herb|ink|paper|chalk|torch|rope|candle|basic oil|soap|match)\b/.test(combined);
         const isLodging = /\b(inn|room|bed|night’s stay|night's stay|lodging|motel|hostel)\b/.test(combined);
         const isCommonGear = /\b(kunai|shuriken|senbon|wire|pouch|cloak|sandals?|boots?|vest|gloves?|wooden sword|basic dagger|iron knife|canteen|backpack)\b/.test(combined);
-        const isMultiOrder = /\b(dozen|pack of|bulk|for everyone|for all|rounds?)\b/.test(combined);
-        // If the vendor or choice explicitly quoted this exact reasonable price, keep it EXACTLY in sync!
+        const isMultiOrder = /\b(both|each|total|altogether|combined|set of|dozen|pack of|bundle|bulk|for everyone|for all|rounds?|two|three|four|five|six|seven|eight|nine|ten|\d+\s*(?:x|×))\b/.test(combined) || /\band\b/.test(a);
+        // If the vendor or choice explicitly quoted this exact price (or it's a multi-item total), keep it EXACTLY in sync!
         const _explicitQuoteRe = new RegExp(`\\b${abs}\\s*(?:gold|g|coins?|ryo)\\b`, 'i');
         const _isExplicitlyQuoted = _explicitQuoteRe.test(quoteCombined);
+        if (isMultiOrder && _isExplicitlyQuoted) return delta;
+        if (isMultiOrder && abs <= 250) return delta;
         if (isFoodOrDrink && !isHighValueGear) {
           const softCap = isLuxuryFood ? 65 : isHeartyFood ? 25 : isSnackOrDrink ? 15 : 18;
           const quoteMax = isLuxuryFood ? 100 : isHeartyFood ? 40 : 35;
@@ -9571,15 +9713,12 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const _txTurn = tx.preConfirm ? (g.turn || 0) + 1 : (g.turn || 0);
         g._lastGoldTx = { delta: -tx.amount, turn: _txTurn };
         recordGoldTransaction(g, 'buy', tx.amount, tx.label || 'Purchase', g.character.gold);
+        const lastScene = Array.isArray(g.log) ? [...g.log].reverse().find(e => e && e.type === 'scene') : null;
         if (tx.preConfirm) {
           g._preConfirmedGoldTx = { kind: 'buy', amount: tx.amount, label: tx.label || 'Purchase', turn: _txTurn };
-        } else {
-          // Attach chip to latest scene
-          const lastScene = Array.isArray(g.log) ? [...g.log].reverse().find(e => e && e.type === 'scene') : null;
-          if (lastScene) {
-            if (!Array.isArray(lastScene.changes)) lastScene.changes = [];
-            lastScene.changes.push(`-${tx.amount} Gold`);
-          }
+        } else if (lastScene) {
+          if (!Array.isArray(lastScene.changes)) lastScene.changes = [];
+          lastScene.changes.push(`-${tx.amount} Gold`);
         }
         if (Array.isArray(tx.items) && tx.items.length && !tx.consumedImmediately) {
           if (!Array.isArray(g.inventory)) g.inventory = [];
@@ -9638,6 +9777,10 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         .slice(-4)
         .map(e => String(e.text || '').toLowerCase());
       const recentWordSets = recentPlayerTexts.map(contentWords);
+      const prevOfferedTexts = (Array.isArray(g.aiChoices) ? g.aiChoices : [])
+        .map(c => String((c && c.label) || c || '').toLowerCase().trim())
+        .filter(Boolean);
+      const prevOfferedSets = prevOfferedTexts.map(contentWords);
       const justPromisedPayback = recentPlayerTexts.some(t => /\bpay\b.{0,20}\bback\b|\bowe\b|\bpay later\b|\brepay\b/.test(t));
 
       const kept = [];
@@ -9649,12 +9792,25 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const cSet = contentWords(low);
         const dupRecentPayback = justPromisedPayback && /\b(promise|swear|assure|reassure|tell|remind)\b.{0,28}\b(pay|repay|owe)\b|\bpay\b.{0,20}\bback\b.{0,12}\b(soon|later)\b/.test(low);
         const dupRecent = recentWordSets.some(rSet => isTooSimilar(cSet, rSet));
+        const dupPrevOffered = prevOfferedTexts.includes(low) || prevOfferedSets.some(pSet => isTooSimilar(cSet, pSet));
         const dupWithinTurn = keptSets.some(kSet => isTooSimilar(cSet, kSet));
-        if (dupRecentPayback || dupRecent || dupWithinTurn) continue;
+        if (dupRecentPayback || dupRecent || dupPrevOffered || dupWithinTurn) continue;
         kept.push(ch);
         keptSets.push(cSet);
       }
-      return kept.length ? kept : [choices[choices.length - 1]];
+      // If filtering removed everything, fall back only to non-duplicate-within-turn choices
+      if (kept.length) return kept;
+      const nonSelfDup = [];
+      const nsSets = [];
+      for (const ch of choices) {
+        const label = String((ch && ch.label) || ch || '').trim();
+        if (!label) continue;
+        const cSet = contentWords(label);
+        if (nsSets.some(s => isTooSimilar(cSet, s))) continue;
+        nonSelfDup.push(ch);
+        nsSets.push(cSet);
+      }
+      return nonSelfDup.length ? nonSelfDup : [choices[choices.length - 1]];
     }
 
     function handleLiveAIResponse(g, aiText, fallbackFn, rollInfo = null) {
@@ -9755,14 +9911,14 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           const adjDelta = sanitizeGoldDeltaForContext(-rawAmt, lpLower, cleanBody, g);
           const dup = g._lastGoldTx && g._lastGoldTx.delta === adjDelta && ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 1);
           if (adjDelta < 0 && !dup) {
-            meta._deferredTx = {
-              kind: 'buy',
-              amount: Math.abs(adjDelta),
-              label: `Pay for "${lastPlayerText.slice(0, 60)}"?`,
-              items: [],
-              consumedImmediately: isActionConsumingNow(lastPlayerText, cleanBody),
-              g
-            };
+            const curGold = Math.max(0, Number(g.character.gold) || 0);
+            const buyCost = Math.abs(adjDelta);
+            if (curGold >= buyCost) {
+              g.character.gold = curGold - buyCost;
+              metaChanges.push(`-${buyCost} Gold`);
+              recordGoldTransaction(g, 'buy', buyCost, lastPlayerText || 'Purchase', g.character.gold);
+              g._lastGoldTx = { delta: -buyCost, turn: g.turn || 0 };
+            }
           }
         } else if (gainM) {
           const amt = parseInt(gainM[1], 10);
@@ -12745,8 +12901,10 @@ ${charListText}`;
         affEl.classList.add('hidden');
       }
       document.getElementById('stat-gold').textContent = ch.gold;
-      document.getElementById('stat-hp-text').textContent = `${ch.hp} / ${ch.maxHp}`;
-      document.getElementById('stat-hp-bar').style.width = `${(ch.hp / ch.maxHp) * 100}%`;
+      const _gearT = getEquippedStatTotals(g);
+      const _effMaxHp = Math.max(10, (ch.maxHp || 100) + (_gearT.maxHp || 0));
+      document.getElementById('stat-hp-text').textContent = _gearT.maxHp ? `${ch.hp} / ${_effMaxHp} (${_gearT.maxHp > 0 ? '+' : ''}${_gearT.maxHp})` : `${ch.hp} / ${ch.maxHp}`;
+      document.getElementById('stat-hp-bar').style.width = `${Math.min(100, (ch.hp / _effMaxHp) * 100)}%`;
       ensureProficiencyState(ch);
       document.getElementById('stat-en-text').textContent = `${ch.energy} / ${ch.maxEnergy}`;
       document.getElementById('stat-en-bar').style.width = `${(ch.energy / ch.maxEnergy) * 100}%`;
@@ -12766,10 +12924,17 @@ ${charListText}`;
       document.getElementById('attr-label-cunning').textContent = schema.cunning.name;
       document.getElementById('attr-label-lore').textContent = schema.lore.name;
       document.getElementById('attr-label-charm').textContent = schema.charm.name;
-      document.getElementById('attr-might').textContent = ch.attrs.might;
-      document.getElementById('attr-cunning').textContent = ch.attrs.cunning;
-      document.getElementById('attr-lore').textContent = ch.attrs.lore;
-      document.getElementById('attr-charm').textContent = ch.attrs.charm;
+      const _fmtAttr = (k) => {
+        const base = ch.attrs[k] || 6;
+        const mod = _gearT[k] || 0;
+        const eff = Math.max(1, base + mod);
+        if (!mod) return String(base);
+        return `${eff} (${mod > 0 ? '+' : ''}${mod})`;
+      };
+      document.getElementById('attr-might').textContent = _fmtAttr('might');
+      document.getElementById('attr-cunning').textContent = _fmtAttr('cunning');
+      document.getElementById('attr-lore').textContent = _fmtAttr('lore');
+      document.getElementById('attr-charm').textContent = _fmtAttr('charm');
       const statPts = ch.statPoints || 0;
       const statBadge = document.getElementById('stat-points-badge');
       if (statBadge) {
@@ -13380,6 +13545,96 @@ ${charListText}`;
       if (statsPanel) statsPanel.classList.add('hidden');
       body.classList.remove('hidden');
 
+      if (state.activeTab === 'outfits') {
+        ensureStartingClothing(g);
+        ensureOutfitsState(g);
+        const inv = Array.isArray(g.inventory) ? g.inventory : [];
+        const eq = inv.filter(it => it && it.equipped);
+        const eqMods = {};
+        for (const it of eq) {
+          const m = getItemStatModifiers(it);
+          for (const [k, v] of Object.entries(m)) {
+            if (v) eqMods[k] = (eqMods[k] || 0) + v;
+          }
+        }
+        const eqModBadges = formatItemStatMods(eqMods, g.worldId).map(m =>
+          `<span class="px-1.5 py-0.5 rounded text-[9px] font-semibold ${m.positive ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'}">${escapeHtml(m.text)}</span>`
+        ).join('');
+        const eqChips = eq.length
+          ? eq.map(it => `<span class="px-2 py-0.5 rounded-full text-[10px] bg-white/[0.06] text-gray-200 border border-white/[0.1] truncate max-w-full">${escapeHtml(it.name)}</span>`).join('')
+          : '<span class="text-[11px] text-gray-500">Nothing currently equipped.</span>';
+        const presets = g.outfits;
+        const presetsHtml = presets.length
+          ? presets.map(outfit => {
+              const { items, missingNames } = resolveOutfitItems(g, outfit);
+              const active = isOutfitActive(g, outfit);
+              const mods = getOutfitStatMods(g, outfit);
+              const modBadges = formatItemStatMods(mods, g.worldId).map(m =>
+                `<span class="px-1.5 py-0.5 rounded text-[9px] font-semibold ${m.positive ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'}">${escapeHtml(m.text)}</span>`
+              ).join('');
+              const isRenaming = state.renamingOutfitId === outfit.id;
+              const itemChips = [
+                ...items.map(it => `<span class="px-2 py-0.5 rounded-full text-[10px] ${it.equipped ? 'bg-amber-500/15 text-amber-200 border border-amber-400/40' : 'bg-white/[0.06] text-gray-200 border border-white/[0.1]'}">${escapeHtml(it.name)}${it.equipped ? ' • Equipped' : ''}</span>`),
+                ...missingNames.map(nm => `<span class="px-2 py-0.5 rounded-full text-[10px] bg-rose-500/10 text-rose-300/80 border border-rose-500/25 line-through">${escapeHtml(nm)}</span>`)
+              ].join('') || '<span class="text-[11px] text-gray-500">No matching items in inventory.</span>';
+              return `
+                <div class="p-3 rounded-2xl bg-void border ${active ? 'border-amber-400/50 shadow-sm' : 'border-edge'} space-y-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                      ${isRenaming ? `
+                        <div class="flex items-center gap-1.5">
+                          <input type="text" data-outfit-rename-input="${escapeHtml(outfit.id)}" maxlength="36" value="${escapeHtml(outfit.name)}" class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-surface border border-amber-400/50 text-xs text-white focus:outline-none focus:border-amber-400" />
+                          <button type="button" data-outfit-rename-save="${escapeHtml(outfit.id)}" class="px-2 py-1 rounded-lg bg-amber-500 text-void text-[10px] font-bold shrink-0">Save</button>
+                          <button type="button" data-outfit-rename-cancel="1" class="px-2 py-1 rounded-lg bg-white/[0.08] text-gray-300 text-[10px] shrink-0">Cancel</button>
+                        </div>
+                      ` : `
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="text-xs font-bold text-white break-words">${escapeHtml(outfit.name)}</span>
+                          ${active ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/35">Active</span>' : ''}
+                          ${modBadges}
+                        </div>
+                      `}
+                    </div>
+                    ${!isRenaming ? `
+                      <button type="button" data-outfit-delete="${escapeHtml(outfit.id)}" class="p-1.5 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors shrink-0" title="Delete Outfit" aria-label="Delete Outfit">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                      </button>
+                    ` : ''}
+                  </div>
+                  <div class="flex flex-wrap gap-1">${itemChips}</div>
+                  ${missingNames.length ? `<div class="text-[10px] text-rose-300/80">Missing from inventory: ${missingNames.length} item${missingNames.length > 1 ? 's' : ''}.</div>` : ''}
+                  <div class="flex items-center gap-1.5 pt-0.5">
+                    <button type="button" data-outfit-equip="${escapeHtml(outfit.id)}" ${active || !items.length ? 'disabled' : ''} class="flex-1 py-1.5 px-2.5 rounded-lg text-[10px] font-bold transition-colors ${active ? 'bg-amber-500/15 text-amber-300/80 border border-amber-400/25 cursor-default' : (!items.length ? 'bg-white/[0.05] text-gray-500 border border-white/[0.06] cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-400 text-void')}">${active ? 'Equipped' : 'Equip Outfit'}</button>
+                    <button type="button" data-outfit-update="${escapeHtml(outfit.id)}" ${!eq.length ? 'disabled' : ''} class="py-1.5 px-2.5 rounded-lg text-[10px] font-semibold bg-white/[0.07] hover:bg-white/[0.12] disabled:opacity-40 text-gray-200 border border-white/[0.1] transition-colors" title="Overwrite with currently equipped items">Update</button>
+                    <button type="button" data-outfit-rename="${escapeHtml(outfit.id)}" class="py-1.5 px-2.5 rounded-lg text-[10px] font-semibold bg-white/[0.07] hover:bg-white/[0.12] text-gray-200 border border-white/[0.1] transition-colors">Rename</button>
+                  </div>
+                </div>
+              `;
+            }).join('')
+          : '<div class="p-4 rounded-2xl bg-void/60 border border-dashed border-white/[0.1] text-center text-xs text-gray-400">No outfit presets yet. Equip your gear and save a preset above for quick one-tap swapping.</div>';
+        body.innerHTML = `
+          <div class="space-y-3">
+            <div class="p-3 rounded-2xl bg-void/80 border border-amber-500/25 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-300">Currently Equipped</span>
+                <div class="flex flex-wrap gap-1 justify-end">${eqModBadges}</div>
+              </div>
+              <div class="flex flex-wrap gap-1">${eqChips}</div>
+              <div class="flex items-center gap-1.5 pt-1">
+                <input id="outfit-new-name" type="text" maxlength="36" placeholder="Outfit name (e.g., Stealth, Heavy Tank)..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface/90 border border-edge text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400" />
+                <button id="btn-save-outfit" type="button" ${!eq.length ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-void text-[11px] font-bold shrink-0 transition-colors">Save</button>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between px-0.5">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Saved Outfits (${presets.length})</span>
+              </div>
+              ${presetsHtml}
+            </div>
+          </div>`;
+        return;
+      }
+
       if (state.activeTab === 'inventory') {
         ensureStartingClothing(g);
         const activeFilter = state.inventoryFilter || 'all';
@@ -13402,12 +13657,20 @@ ${charListText}`;
 
         if (activeFilter === 'equipped') {
           const eq = inv.filter(it => it && it.equipped);
+          const _wCount = eq.filter(it => getEquipSlot(it) === 'weapon').length;
+          const _aCount = eq.filter(it => getEquipSlot(it) === 'accessory').length;
           const groups = [
-            { label: 'Weapons', items: eq.filter(it => getInventoryCategory(it) === 'weapon') },
-            { label: 'Armor & Body', items: eq.filter(it => getInventoryCategory(it) !== 'weapon' && ['body', 'offhand'].includes(getEquipSlot(it))) },
-            { label: 'Head & Hands', items: eq.filter(it => getInventoryCategory(it) !== 'weapon' && ['head', 'hands'].includes(getEquipSlot(it))) },
-            { label: 'Feet', items: eq.filter(it => getInventoryCategory(it) !== 'weapon' && getEquipSlot(it) === 'feet') },
-            { label: 'Accessories', items: eq.filter(it => getInventoryCategory(it) !== 'weapon' && getEquipSlot(it) === 'accessory') }
+            { label: `Weapons (${_wCount}/${EQUIP_SLOT_LIMITS.weapon})`, items: eq.filter(it => getEquipSlot(it) === 'weapon') },
+            { label: 'Offhand', items: eq.filter(it => getEquipSlot(it) === 'offhand') },
+            { label: 'Head', items: eq.filter(it => getEquipSlot(it) === 'head') },
+            { label: 'Torso', items: eq.filter(it => getEquipSlot(it) === 'torso' || getEquipSlot(it) === 'body') },
+            { label: 'Back', items: eq.filter(it => getEquipSlot(it) === 'back') },
+            { label: 'Arms', items: eq.filter(it => getEquipSlot(it) === 'arms') },
+            { label: 'Hands', items: eq.filter(it => getEquipSlot(it) === 'hands') },
+            { label: 'Waist', items: eq.filter(it => getEquipSlot(it) === 'waist') },
+            { label: 'Legs', items: eq.filter(it => getEquipSlot(it) === 'legs') },
+            { label: 'Feet', items: eq.filter(it => getEquipSlot(it) === 'feet') },
+            { label: `Accessories (${_aCount}/${EQUIP_SLOT_LIMITS.accessory})`, items: eq.filter(it => getEquipSlot(it) === 'accessory') }
           ].filter(gr => gr.items.length > 0);
           const usedIds = new Set(groups.flatMap(gr => gr.items.map(x => x.id)));
           const others = eq.filter(it => !usedIds.has(it.id));
@@ -13419,7 +13682,7 @@ ${charListText}`;
                   ${gr.items.map(item => `
                     <div class="p-2.5 rounded-xl bg-void border border-amber-400/35 flex items-start justify-between gap-2">
                       <div class="min-w-0">
-                        <div class="text-xs font-semibold text-white">${escapeHtml(item.name)}</div>
+                        <div class="text-xs font-semibold text-white flex flex-wrap items-center gap-1.5">${escapeHtml(item.name)}${renderGearModBadges(item, g.worldId)}</div>
                         <div class="text-[11px] text-gray-400 mt-0.5 leading-snug">${escapeHtml(item.desc || 'Equipped gear.')}</div>
                       </div>
                       <button type="button" data-equip-item="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-lg text-[10px] font-semibold shrink-0 bg-white/[0.08] hover:bg-white/[0.14] text-gray-200 border border-white/[0.12]">Unequip</button>
@@ -13453,7 +13716,9 @@ ${charListText}`;
               <div class="text-xs font-semibold text-white flex flex-wrap items-center gap-1.5">
                 <span class="break-words">${escapeHtml(item.name)}</span>
                 <span class="px-1.5 py-0.5 rounded text-[9px] ${cat === 'spell' ? 'bg-purple-500/20 text-purple-200' : 'bg-white/[0.06] text-gray-400'}">${catLabel}</span>
+                ${isEquippable ? `<span class="px-1.5 py-0.5 rounded text-[9px] bg-sky-500/10 text-sky-300 border border-sky-500/25">${escapeHtml(getEquipSlotLabel(getEquipSlot(item)))}</span>` : ''}
                 ${item.equipped ? '<span class="px-1.5 py-0.5 rounded text-[9px] bg-amber-500/20 text-amber-300 font-semibold">Equipped</span>' : ''}
+                ${renderGearModBadges(item, g.worldId)}
                 ${spCostBadges}
               </div>
               <div class="text-[11px] text-gray-400 mt-0.5 leading-snug">${escapeHtml(displayDesc)}</div>
@@ -13669,7 +13934,7 @@ ${charListText}`;
       if (changed) g.inventory = deduped;
 
       const hasStarter = g.inventory.some(it => String(it?.id || '').startsWith('starter_clothing_') || (it?.type === 'clothing' && it?.name === outfit.name));
-      const hasBodyGear = g.inventory.some(it => getInventoryCategory(it) === 'equipment' && getEquipSlot(it) === 'body');
+      const hasBodyGear = g.inventory.some(it => getInventoryCategory(it) === 'equipment' && ['torso', 'body'].includes(getEquipSlot(it)));
       if (!hasStarter && !hasBodyGear) {
         g.inventory.unshift({
           id: 'starter_clothing_' + (g.worldId || 'custom'),
@@ -13698,23 +13963,62 @@ ${charListText}`;
       return 'item';
     }
 
+    const EQUIP_SLOT_LIMITS = {
+      weapon: 3,
+      offhand: 1,
+      head: 1,
+      torso: 1,
+      back: 1,
+      arms: 1,
+      hands: 1,
+      waist: 1,
+      legs: 1,
+      feet: 1,
+      accessory: 4
+    };
+
+    const EQUIP_SLOT_LABELS = {
+      weapon: 'Weapon',
+      offhand: 'Offhand',
+      head: 'Head',
+      torso: 'Torso',
+      body: 'Torso',
+      back: 'Back',
+      arms: 'Arms',
+      hands: 'Hands',
+      waist: 'Waist',
+      legs: 'Legs',
+      feet: 'Feet',
+      accessory: 'Accessory'
+    };
+
+    function getEquipSlotLabel(slot) {
+      return EQUIP_SLOT_LABELS[slot] || 'Torso';
+    }
+
     function getEquipSlot(item) {
       const cat = getInventoryCategory(item);
       if (cat === 'weapon') return 'weapon';
-      const t = String(item?.type || '').toLowerCase();
-      if (t === 'clothing' || t === 'outfit' || String(item?.id || '').startsWith('starter_clothing_')) return 'body';
       const nameTxt = String(item?.name || '').toLowerCase();
       const descTxt = String(item?.desc || '').toLowerCase();
       const matchSlot = (s) => {
-        if (/\b(helmet|helm|hat|hood|mask|headband|glasses|goggles|crown)\b/.test(s)) return 'head';
-        if (/\b(boots|shoes|greaves|sandals|sneakers|trainers)\b/.test(s)) return 'feet';
-        if (/\b(gloves|gauntlets|bracer|bracers)\b/.test(s)) return 'hands';
-        if (/\b(ring|amulet|pendant|necklace|charm|trinket|watch)\b/.test(s)) return 'accessory';
-        if (/\b(shield)\b/.test(s)) return 'offhand';
-        if (/\b(jacket|coat|cloak|tunic|robe|robes|shirt|vest|uniform|suit|haori|shihakusho|gi|blazer|hoodie|armor|armour|outfit|trousers|pants|shorts|jeans|slacks|overcoat|flannel|jersey|kit|tracksuit|tee)\b/.test(s)) return 'body';
+        if (/\b(shield|buckler|targe)\b/.test(s)) return 'offhand';
+        if (/\b(helmet|helm|hat|hood|mask|headband|glasses|goggles|crown|visor|circlet|cap|beanie)\b/.test(s)) return 'head';
+        if (/\b(cloak|cape|mantle|scarf|shawl|wings|backpack|pack|quiver|poncho)\b/.test(s)) return 'back';
+        if (/\b(pauldron|pauldrons|shoulder(?:s| armor| armour| guard| guards| pads?)|vambrace|vambraces|arm guard|arm guards|arm armor|arm armour|armplate|armplates|sleeves?|elbow guard|elbow guards)\b/.test(s)) return 'arms';
+        if (/\b(gloves?|gauntlets?|bracers?|hand wraps?|mittens?|knuckles?)\b/.test(s)) return 'hands';
+        if (/\b(belt|sash|holster|utility belt|waistguard|obi|bandolier|girdle)\b/.test(s)) return 'waist';
+        if (/\b(greaves?|leg armor|leg armour|leg guards?|cuisses?|tassets?|trousers|pants|shorts|jeans|slacks|leggings?|hakama|skirt|kilt|thigh guard|knee pads?|shin guards?)\b/.test(s)) return 'legs';
+        if (/\b(boots?|shoes?|sandals?|sneakers?|trainers?|sabatons?|footwear)\b/.test(s)) return 'feet';
+        if (/\b(ring|amulet|pendant|necklace|charm|trinket|watch|earrings?|bracelet|badge|medal|talisman|insignia|id card|dog tags?)\b/.test(s)) return 'accessory';
+        if (/\b(chestplate|cuirass|breastplate|flak jacket|bulletproof vest|jacket|coat|tunic|robe|robes|shirt|vest|uniform|suit|haori|shihakusho|gi|blazer|hoodie|armor|armour|outfit|overcoat|flannel|jersey|kit|tracksuit|tee|plate|mail|brigandine|harness)\b/.test(s)) return 'torso';
         return null;
       };
-      return matchSlot(nameTxt) || matchSlot(descTxt) || 'body';
+      const matched = matchSlot(nameTxt) || matchSlot(descTxt);
+      if (matched) return matched;
+      const t = String(item?.type || '').toLowerCase();
+      if (t === 'clothing' || t === 'outfit' || String(item?.id || '').startsWith('starter_clothing_')) return 'torso';
+      return 'torso';
     }
 
     function toggleEquipItem(itemId) {
@@ -13727,17 +14031,180 @@ ${charListText}`;
         showToast(`Unequipped ${item.name}`);
       } else {
         const slot = getEquipSlot(item);
-        g.inventory.forEach(other => {
-          if (other !== item && other.equipped && getEquipSlot(other) === slot) {
-            other.equipped = false;
-          }
-        });
+        const limit = EQUIP_SLOT_LIMITS[slot] || 1;
+        const equippedInSlot = g.inventory.filter(other => other !== item && other.equipped && getEquipSlot(other) === slot);
+        const replaced = [];
+        while (equippedInSlot.length >= limit) {
+          const toRemove = equippedInSlot.shift();
+          toRemove.equipped = false;
+          replaced.push(toRemove.name);
+        }
         item.equipped = true;
-        showToast(`Equipped ${item.name}`);
+        const slotLabel = getEquipSlotLabel(slot);
+        const newSlotCount = g.inventory.filter(x => x && x.equipped && getEquipSlot(x) === slot).length;
+        const _eqMods = formatItemStatMods(getItemStatModifiers(item), g.worldId).map(m => m.text).join(', ');
+        const slotMeta = limit > 1 ? `${slotLabel} ${newSlotCount}/${limit}` : slotLabel;
+        const parts = [slotMeta];
+        if (_eqMods) parts.push(_eqMods);
+        if (replaced.length) parts.push(`replaced ${replaced[0]}`);
+        showToast(`Equipped ${item.name} (${parts.join(' • ')})`);
       }
       SoundFX.click();
+      renderPlay();
       renderSidebarTab();
       saveSession();
+    }
+
+    function ensureOutfitsState(g) {
+      if (!g) return [];
+      if (!Array.isArray(g.outfits)) g.outfits = [];
+      return g.outfits;
+    }
+
+    function resolveOutfitItems(g, outfit) {
+      const inv = Array.isArray(g?.inventory) ? g.inventory : [];
+      const ids = Array.isArray(outfit?.itemIds) ? outfit.itemIds : [];
+      const names = Array.isArray(outfit?.itemNames) ? outfit.itemNames : [];
+      const items = [];
+      const missingNames = [];
+      const usedIds = new Set();
+      for (let i = 0; i < Math.max(ids.length, names.length); i++) {
+        const id = ids[i];
+        const nm = names[i];
+        let found = id ? inv.find(x => x && x.id === id) : null;
+        if (!found && nm) {
+          const nLow = String(nm).trim().toLowerCase();
+          found = inv.find(x => x && !usedIds.has(x.id) && String(x.name || '').trim().toLowerCase() === nLow);
+        }
+        if (found && !usedIds.has(found.id)) {
+          usedIds.add(found.id);
+          items.push(found);
+        } else if (nm) {
+          missingNames.push(nm);
+        }
+      }
+      return { items, missingNames };
+    }
+
+    function getOutfitStatMods(g, outfit) {
+      const { items } = resolveOutfitItems(g, outfit);
+      const totals = {};
+      for (const it of items) {
+        const mods = getItemStatModifiers(it);
+        for (const [k, v] of Object.entries(mods)) {
+          if (v) totals[k] = (totals[k] || 0) + v;
+        }
+      }
+      return totals;
+    }
+
+    function isOutfitActive(g, outfit) {
+      const inv = Array.isArray(g?.inventory) ? g.inventory : [];
+      const eqIds = inv.filter(it => it && it.equipped).map(it => it.id).sort();
+      const { items, missingNames } = resolveOutfitItems(g, outfit);
+      if (missingNames.length > 0 || !items.length) return false;
+      const presetIds = items.map(it => it.id).sort();
+      if (eqIds.length !== presetIds.length) return false;
+      return eqIds.every((id, idx) => id === presetIds[idx]);
+    }
+
+    function saveCurrentOutfitPreset(rawName) {
+      const g = state.game;
+      if (!g || !Array.isArray(g.inventory)) return;
+      ensureOutfitsState(g);
+      const eq = g.inventory.filter(it => it && it.equipped);
+      if (!eq.length) {
+        showToast('Equip at least one item before saving an outfit.', 'info');
+        return;
+      }
+      const cleanName = String(rawName || '').trim().slice(0, 36) || `Outfit ${g.outfits.length + 1}`;
+      g.outfits.unshift({
+        id: 'outfit_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+        name: cleanName,
+        itemIds: eq.map(it => it.id),
+        itemNames: eq.map(it => it.name),
+        createdAt: Date.now()
+      });
+      SoundFX.click();
+      showToast(`Saved outfit "${cleanName}"`, 'success');
+      saveSession();
+      renderSidebarTab();
+    }
+
+    function equipOutfitPreset(outfitId) {
+      const g = state.game;
+      if (!g || !Array.isArray(g.inventory)) return;
+      ensureOutfitsState(g);
+      const outfit = g.outfits.find(o => o && o.id === outfitId);
+      if (!outfit) return;
+      const { items, missingNames } = resolveOutfitItems(g, outfit);
+      if (!items.length) {
+        showToast(`No items from "${outfit.name}" are in your inventory.`, 'error');
+        return;
+      }
+      g.inventory.forEach(it => { if (it) it.equipped = false; });
+      for (const it of items) {
+        it.equipped = true;
+      }
+      const modText = formatItemStatMods(getOutfitStatMods(g, outfit), g.worldId).map(m => m.text).join(', ');
+      const missingNote = missingNames.length ? ` • ${missingNames.length} missing` : '';
+      SoundFX.click();
+      showToast(modText ? `Equipped "${outfit.name}" (${modText})${missingNote}` : `Equipped "${outfit.name}"${missingNote}`, 'success');
+      saveSession();
+      renderPlay();
+      renderSidebarTab();
+    }
+
+    function updateOutfitPreset(outfitId) {
+      const g = state.game;
+      if (!g || !Array.isArray(g.inventory)) return;
+      ensureOutfitsState(g);
+      const outfit = g.outfits.find(o => o && o.id === outfitId);
+      if (!outfit) return;
+      const eq = g.inventory.filter(it => it && it.equipped);
+      if (!eq.length) {
+        showToast('Equip at least one item to update this outfit.', 'info');
+        return;
+      }
+      outfit.itemIds = eq.map(it => it.id);
+      outfit.itemNames = eq.map(it => it.name);
+      SoundFX.click();
+      showToast(`Updated "${outfit.name}" with current gear`, 'success');
+      saveSession();
+      renderSidebarTab();
+    }
+
+    function renameOutfitPreset(outfitId, rawName) {
+      const g = state.game;
+      if (!g) return;
+      ensureOutfitsState(g);
+      const outfit = g.outfits.find(o => o && o.id === outfitId);
+      if (!outfit) return;
+      const cleanName = String(rawName || '').trim().slice(0, 36);
+      if (!cleanName) {
+        showToast('Outfit name cannot be empty.', 'info');
+        return;
+      }
+      outfit.name = cleanName;
+      state.renamingOutfitId = null;
+      SoundFX.click();
+      showToast(`Renamed outfit to "${cleanName}"`, 'success');
+      saveSession();
+      renderSidebarTab();
+    }
+
+    function deleteOutfitPreset(outfitId) {
+      const g = state.game;
+      if (!g) return;
+      ensureOutfitsState(g);
+      const idx = g.outfits.findIndex(o => o && o.id === outfitId);
+      if (idx < 0) return;
+      const removed = g.outfits.splice(idx, 1)[0];
+      if (state.renamingOutfitId === outfitId) state.renamingOutfitId = null;
+      SoundFX.click();
+      showToast(`Deleted outfit "${removed.name}"`, 'info');
+      saveSession();
+      renderSidebarTab();
     }
 
     function useInventoryItem(itemId) {
@@ -15314,6 +15781,17 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
       });
 
       // Editable per-NPC nickname in Codex tab
+      document.getElementById('sidebar-tab-body')?.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        if (e.target && e.target.id === 'outfit-new-name') {
+          e.preventDefault();
+          saveCurrentOutfitPreset(e.target.value);
+        } else if (e.target && e.target.dataset && e.target.dataset.outfitRenameInput) {
+          e.preventDefault();
+          renameOutfitPreset(e.target.dataset.outfitRenameInput, e.target.value);
+        }
+      });
+
       document.getElementById('sidebar-tab-body')?.addEventListener('change', e => {
         const inp = e.target.closest('[data-npc-nickname-idx]');
         if (!inp || !state.game || !Array.isArray(state.game.codex)) return;
@@ -15585,7 +16063,7 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
         state.activeTab = 'codex';
         document.querySelectorAll('.sidebar-tab').forEach(t => {
           const active = t.dataset.tab === 'codex';
-          t.className = `sidebar-tab py-2.5 border-b-2 transition-colors ${active ? 'text-amber-400 border-amber-400' : 'text-gray-400 hover:text-gray-200 border-transparent'}`;
+          t.className = `sidebar-tab py-1.5 px-1 rounded-full transition-colors truncate ${active ? 'bg-amber-500 text-void shadow-sm' : 'bg-void/70 text-gray-300 border border-white/[0.08] hover:text-white'}`;
         });
         renderSidebarTab();
         SoundFX.click();
@@ -15634,13 +16112,43 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
           state.activeTab = tab.dataset.tab;
           document.querySelectorAll('.sidebar-tab').forEach(t => {
             const active = t.dataset.tab === state.activeTab;
-            t.className = `sidebar-tab py-2.5 border-b-2 transition-colors ${active ? 'text-amber-400 border-amber-400' : 'text-gray-400 hover:text-gray-200 border-transparent'}`;
+            t.className = `sidebar-tab py-1.5 px-1 rounded-full transition-colors truncate ${active ? 'bg-amber-500 text-void shadow-sm' : 'bg-void/70 text-gray-300 border border-white/[0.08] hover:text-white'}`;
           });
           renderSidebarTab();
         });
       });
 
       document.getElementById('sidebar-tab-body').addEventListener('click', e => {
+        if (e.target.closest('#btn-save-outfit')) {
+          const inp = document.getElementById('outfit-new-name');
+          saveCurrentOutfitPreset(inp ? inp.value : '');
+          return;
+        }
+        const eqOutfitBtn = e.target.closest('[data-outfit-equip]');
+        if (eqOutfitBtn) { equipOutfitPreset(eqOutfitBtn.dataset.outfitEquip); return; }
+        const updOutfitBtn = e.target.closest('[data-outfit-update]');
+        if (updOutfitBtn) { updateOutfitPreset(updOutfitBtn.dataset.outfitUpdate); return; }
+        const renOutfitBtn = e.target.closest('[data-outfit-rename]');
+        if (renOutfitBtn) {
+          state.renamingOutfitId = renOutfitBtn.dataset.outfitRename;
+          renderSidebarTab();
+          setTimeout(() => document.querySelector(`[data-outfit-rename-input="${renOutfitBtn.dataset.outfitRename}"]`)?.focus(), 30);
+          return;
+        }
+        const renSaveBtn = e.target.closest('[data-outfit-rename-save]');
+        if (renSaveBtn) {
+          const id = renSaveBtn.dataset.outfitRenameSave;
+          const inp = document.querySelector(`[data-outfit-rename-input="${id}"]`);
+          renameOutfitPreset(id, inp ? inp.value : '');
+          return;
+        }
+        if (e.target.closest('[data-outfit-rename-cancel]')) {
+          state.renamingOutfitId = null;
+          renderSidebarTab();
+          return;
+        }
+        const delOutfitBtn = e.target.closest('[data-outfit-delete]');
+        if (delOutfitBtn) { deleteOutfitPreset(delOutfitBtn.dataset.outfitDelete); return; }
         const invFilterBtn = e.target.closest('[data-inv-filter]');
         if (invFilterBtn) {
           state.inventoryFilter = invFilterBtn.dataset.invFilter;
