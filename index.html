@@ -12312,10 +12312,24 @@ ${charListText}`;
             actionForm.style.top = `${topPx}px`;
             actionForm.style.bottom = 'auto';
           } else {
-            // iOS standalone Home Screen Web App often reports full height while the keyboard is open.
-            // Anchor cleanly right below the top header so the keyboard can NEVER cover what you're typing!
-            actionForm.style.top = 'calc(env(safe-area-inset-top, 0px) + 68px)';
+            // Place right above the iOS keyboard + accessory bar (~54% down screen) so story & choices stay visible above it!
+            const safeAboveKb = Math.max(120, Math.round(window.innerHeight * 0.54 - fh - 8));
+            actionForm.style.top = `${safeAboveKb}px`;
             actionForm.style.bottom = 'auto';
+          }
+          // Add scroll room below the choices so you can scroll and see all choices clearly above the message box
+          if (viewPlay) {
+            viewPlay.style.setProperty('padding-bottom', '60dvh', 'important');
+          }
+          if (shell && actionDock) {
+            const formTop = actionForm.getBoundingClientRect().top;
+            const choicesEl = document.getElementById('choices-container');
+            if (choicesEl) {
+              const chBottom = choicesEl.getBoundingClientRect().bottom;
+              if (chBottom > formTop - 10) {
+                shell.scrollTop += Math.ceil(chBottom - (formTop - 14));
+              }
+            }
           }
         };
 
@@ -12372,7 +12386,7 @@ ${charListText}`;
             shell.style.top = `${Math.max(0, Math.round(vv.offsetTop))}px`;
             shell.style.height = `${Math.max(200, Math.round(vv.height) - 8)}px`;
             shell.style.bottom = 'auto';
-            if (viewPlay) viewPlay.style.setProperty('padding-bottom', '20px', 'important');
+            if (viewPlay && !isDockedFloating) viewPlay.style.setProperty('padding-bottom', '20px', 'important');
             if (spacer) spacer.style.display = 'none';
             if (scrollBtn) scrollBtn.style.bottom = `${Math.max(84, kbHeight + 92)}px`;
             if (!lastKbOpen) {
