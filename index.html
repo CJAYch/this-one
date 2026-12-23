@@ -8839,7 +8839,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         }
         const adjDelta = sanitizeGoldDeltaForContext(_rawGold, lastActionStr, clean, g);
         const isBuyCtx = adjDelta < 0 && /\b(buy|purchase|pay|paid|settle|repay|tab|debt|spend|order|rent|hire|bribe|ticket|meal|ramen|drink|food|room|shop|merchant|vendor|store|cost|charge)\b/.test(`${lastActionStr} ${clean.toLowerCase()}`);
-        const isSellCtx = adjDelta > 0 && /\b(sell|sold|trade|pawn|buy it|buys it)\b/.test(`${lastActionStr} ${clean.toLowerCase()}`);
+        const isSellCtx = adjDelta > 0 && /\b(sell|sold|selling|trade|pawn)\b/.test(lastActionStr);
         const isRepeatCharge = adjDelta < 0 && g._lastGoldTx && g._lastGoldTx.delta === adjDelta &&
           ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 2) &&
           !/\b(buy|purchase|pay|paid|settle|repay|tab|debt|spend|order|tip|bribe|rent|another|again|second|fee|cost|ticket|meal|drink|room)\b/.test(lastActionStr);
@@ -8852,9 +8852,10 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         // Strict allow-list for positive Gold payouts so the AI cannot randomly hand out gold
         const _combinedGoldTxt = `${lastActionStr} ${clean.toLowerCase()}`;
         const _isRefToPastPay = /\b(already paid|earlier payment|from earlier|remember the|for the \d+\s*(?:gold|g|coins?)|paid you earlier|previously paid)\b/.test(clean.toLowerCase());
+        const _playerClaimsEarnAction = /\b(turn(?:ed|ing)?\s+in|hand(?:ed|ing)?\s+in|deliver(?:ed|ing)?|report(?:ed|ing)?\s+back|collect(?:ed|ing)?\s+(?:the\s+)?(?:reward|pay|wage|bounty|gold|coins?|ryo|loot)|claim(?:ed|ing)?\s+(?:the\s+)?(?:reward|bounty|prize)|loot(?:ed|ing)?|open(?:ed|ing)?\s+(?:the\s+)?chest|pick(?:ed|ing)?\s+up\s+(?:the\s+)?(?:gold|coins?|ryo|purse)|repay|repaid|pay(?:s|ing)?\s+me\s+back|sell|sold|trade|pawn)\b/.test(lastActionStr);
         const _hasLegitEarnReason = _justCompletedQuest || isSellCtx || (
-          !_isRefToPastPay &&
-          /\b(reward|wage|payout|earned|salary|stipend|allowance|bounty|prize|winnings?|loot|chest|treasure|purse|found\s+(?:a\s+)?\d*\s*(?:gold|coins?|ryo)|picked up\s+(?:a\s+)?\d*\s*(?:gold|coins?|ryo)|handed you\s+(?:a\s+)?\d*\s*(?:gold|coins?|ryo)|pays you|paid you|gives you\s+(?:a\s+)?\d*\s*(?:gold|coins?|ryo)|slips you\s+(?:a\s+)?\d*\s*(?:gold|coins?|ryo)|repaid|paid back)\b/.test(_combinedGoldTxt)
+          !_isRefToPastPay && _playerClaimsEarnAction &&
+          !/\b(will pay|would pay|offers?|offering|promises?|promising|if you|once you|when you|upon completion)\b/.test(clean.toLowerCase())
         );
         const isRepeatPayout = adjDelta > 0 && (
           !_hasLegitEarnReason ||
@@ -9611,7 +9612,8 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const isSellAction = /\b(sell|sold|trade|pawn)\b/.test(lpLower);
         const payM = isBuyAction ? cleanBody.match(/\b(?:you (?:pay|spend|hand over|lose|fork over|give up)|charges?(?:\s+you)?|costs?(?:\s+you)?)\s+\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)?/i) : null;
         const sellM = isSellAction ? cleanBody.match(/\b(?:sell|sold|trade|pawn|buys?\s+it|pays?\s+you)\b[^.\n]{0,40}?\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)/i) : null;
-        const gainM = sellM || cleanBody.match(/\b(?:hands?|gives?|pays?|awards?|earns?|receive[sd]?)\s+(?:you\s+)?\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)/i);
+        const _questDoneThisTurn = Array.isArray(meta.completeQuests) && meta.completeQuests.length > 0 && !meta._blockedPhantomQuest;
+        const gainM = sellM || (_questDoneThisTurn ? cleanBody.match(/\b(?:hands?|gives?|pays?|awards?|earns?|receive[sd]?)\s+(?:you\s+)?\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)/i) : null);
         if (payM && !isSellAction) {
           const rawAmt = parseInt(payM[1], 10);
           const adjDelta = sanitizeGoldDeltaForContext(-rawAmt, lpLower, cleanBody, g);
