@@ -6504,6 +6504,31 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       return 'fantasy';
     }
 
+    function getSettingVocabularyGuide(worldId, genre = '') {
+      const id = String(worldId || '').toLowerCase();
+      const key = getSettingCultureKey(id, genre);
+      if (id === 'crimson_train') {
+        return 'Taisho-era Japan: use "ryokan (traditional inn)" or "hatago (roadside inn)" (NOT bare "inn"/"motel"), "izakaya (bar/pub)" or "soba shop" / "teahouse" (NOT "tavern"), "dango stall (sweet dumpling stall)", "wisteria house", "swordsmith" / "blacksmith", and "doctor’s clinic" (NOT "apothecary").';
+      }
+      const guides = {
+        shinobi: 'Japanese shinobi village era: use "ryokan (traditional inn)" or "hot-spring inn" (NOT bare "inn"/"motel"), "izakaya (bar/pub)" or "sake bar" (NOT "tavern"), "ramen stand" / "teahouse" / "dango shop (sweet dumpling shop)" (NOT "bakery"/"bistro"), "shinobi tool shop" (NOT "general store"), "hospital" / "clinic" (NOT "apothecary"), and "training ground" / "mission desk" (NOT "guild hall").',
+        japanese: 'Modern Japan: use "business hotel" / "capsule hotel" / "ryokan (traditional inn)" (NOT "tavern"), "izakaya (bar/pub)" / "bar" (NOT "tavern"/"alehouse"), "konbini (convenience store)" / "ramen shop" / "café" / "diner" (NOT "market stall"), "hospital" / "clinic" (NOT "apothecary"), "apartment" / "dorm" (NOT "cottage"), and "koban (police box)" / "police station" (NOT "guardhouse").',
+        korean_hunter: 'Modern South Korea: use "hotel" / "motel" / "jjimjilbang (bathhouse/spa)" (NOT "inn"), "pojangmacha (street food tent/bar)" / "bar" / "pub" (NOT "tavern"/"alehouse"), "convenience store" / "café" / "diner", "hospital" / "clinic" (NOT "apothecary"), "apartment" / "officetel (studio apartment)", and "Association office" / "guild office".',
+        cyberpunk: 'Futuristic/sci-fi urban setting: use "capsule hotel" / "motel" / "megablock" (NOT "inn"), "bar" / "dive bar" / "club" / "lounge" (NOT "tavern"/"alehouse"), "noodle stall" / "diner" / "bodega", "clinic" / "ripperdoc" / "pharmacy" (NOT "apothecary"), and "station" / "metro hub".',
+        modern: 'Contemporary modern setting: use "motel" / "hotel" / "B&B" (NOT "inn"/"ryokan"), "bar" / "pub" / "lounge" (NOT "tavern"/"alehouse"), "diner" / "café" / "restaurant" / "convenience store" / "corner shop", "hospital" / "clinic" / "pharmacy" (NOT "apothecary"), and "apartment" / "house" (NOT "cottage").',
+        walled_european: 'Historic European city setting: use "boarding house" / "lodging house" / "hotel" (or "inn" only in rural districts), "pub" / "beer hall" / "tavern" / "café", "bakery" / "market square", "garrison HQ", and "infirmary" / "clinic".',
+        fma: 'Early-20th-century industrial European setting: use "hotel" / "boarding house" (NOT "tavern"), "pub" / "café" / "bar", "train station" / "bistro" / "market", "military HQ", and "hospital" / "clinic" (NOT "apothecary").',
+        norse: 'Viking Age Norse setting: use "longhouse" / "mead hall" / "guesthouse" / "farmstead" (NOT "hotel"/"motel"), "trading post" / "forge" / "dock" / "harbor", and "healer’s hut".',
+        one_piece_voyager: 'Nautical adventure setting: use "harbor bar" / "tavern" / "dockside inn", "shipyard" / "bounty office" / "port market" / "marine base", and "doctor’s clinic".',
+        avatar: 'East Asian–inspired pre-modern setting: use "teahouse" / "noodle shop" / "village inn" / "bathhouse" (NOT "motel"/"pub"), "dojo" / "temple" / "market square" / "harbor", and "herbalist" / "healer".',
+        arcane: 'Gaslamp/steampunk city setting: use "bar" / "pub" / "undercity lounge" / "boarding house" / "workshop" / "academy" / "clinic" / "black market" (avoid pure medieval "tavern"/"apothecary").',
+        dragon_ball: 'Modern-meets-martial-arts setting: use "hotel" / "motel" / "capsule house" (NOT "inn"), "bar" / "restaurant" / "diner" (NOT "tavern"), "dojo" / "hospital" / "convenience store".',
+        adventure: 'Whimsical fantasy setting: use world-native names (candy diners, treehouse rooms, kingdom cafés, wizard shops, market stalls).',
+        fantasy: 'Classic fantasy setting: use "tavern" / "inn" / "alehouse" / "apothecary" / "blacksmith" / "guild hall" / "market square" / "shrine".'
+      };
+      return guides[key] || guides.fantasy;
+    }
+
     function generateSettingName(kind = 'character', worldId = '', genre = '') {
       const key = getSettingCultureKey(worldId, genre);
       const pool = SETTING_NAME_POOLS[key] || SETTING_NAME_POOLS.fantasy;
@@ -8644,6 +8669,7 @@ PLAYER FREEDOM & OFF-SCRIPT SIDE PATHS:
 - The player owns the direction of the story. If they choose to stray from the main goal, skip a planned hook, or pursue their own idea, FOLLOW THEIR LEAD naturally—never railroad them back to the main plot.
 - Feel free to generate new side tasks/quests tailored to what the player wants to do (errands, odd jobs, training goals, exploration, crafting, local mysteries, bounties, hangouts) using [QUEST: Title | Objective].
 - If no canon location fits what the player is doing, invent a grounded, setting-appropriate new location and log it with [LOCATION: New Location] and [CODEX: New Location | place | 1-sentence description].
+- ERA- & CULTURE-ACCURATE VENUES (CRITICAL): Always match venue/building terminology to the world's era and culture—never default to generic medieval fantasy terms like "tavern", "inn", "alehouse", or "apothecary" unless the world is actually medieval fantasy. Whenever you use a non-English cultural term (e.g., "izakaya", "ryokan", "konbini", "jjimjilbang", "pojangmacha", "koban"), ALWAYS include its brief English meaning in parentheses right next to it (e.g., "izakaya (bar/pub)", "ryokan (traditional inn)") so the player always knows what it means. ${getSettingVocabularyGuide(g.worldId, g.genre || '')}
 - Main-story quests remain quietly active in the background so the player can return whenever they choose—only pause or pivot in-scene when the player decides to go another way.
 EVENT, TRIAL & QUEST CONTINUITY:
 - While the player is actively participating in a test, exam, mission, job, or trial (see Active Task(s) below), stay consistent with its objective and rules until it reaches a clear pass/fail/completion outcome—do NOT arbitrarily swap it out unless the player chooses to walk away or change direction.
