@@ -6778,7 +6778,7 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
 
       // Start without free weapons — players earn weapons during the story, but always start clothed!
       const inv = JSON.parse(JSON.stringify(template.inventory || template.starterItems || [])).filter(i => i.type !== 'weapon');
-      if (!inv.some(it => getInventoryCategory(it) === 'equipment' && ['torso', 'body'].includes(getEquipSlot(it)))) {
+      if (!inv.some(it => getInventoryCategory(it) === 'equipment' && ['torso', 'underlayer', 'body'].includes(getEquipSlot(it)))) {
         const _outfit = getStarterClothingForWorld(template.id);
         inv.unshift({ id: 'starter_clothing_' + template.id, name: _outfit.name, type: 'clothing', desc: _outfit.desc, equipped: true });
       }
@@ -8168,9 +8168,16 @@ ${openingText}`;
       if ((rawLbl.endsWith('?') || /^(?:shoot|damn|dang|crap|whoa|wow|oh|aw|hey|yo|wait|ugh|huh|nah|yeah|yup|nope)[,!?\s]/i.test(rawLbl)) && !hasExplicitSkill && !hasExplicitRisk) {
         return null;
       }
-      // Casual conversation / chatting / discussing topics (even about taijutsu, jutsu, or fights) -> NO roll
-      const isCasualConversation = /\b(chat(?:ting)?(?:\s+with|\s+to|\s+about)?|talk(?:ing)?\s+(?:with|to|about)|discuss(?:ing)?|convers(?:e|ing)|catch(?:ing)?\s+up(?:\s+with)?|hang(?:ing)?\s+out(?:\s+with)?|speak(?:ing)?\s+(?:with|to|about)|ask(?:ing)?\s+(?:[a-z'’-]+\s+){0,2}(?:about|for advice|how|why|what)|joke(?:d|ing)?\s+with|compliment(?:ing)?|mention(?:ing)?|bring(?:ing)?\s+up|share\s+stories|swap\s+stories)\b/.test(lbl);
-      const hasActiveActionVerb = /\b(cast|perform|demonstrate|show off|unleash|launch|activate|channel|mold|weave|attack|strike|fight|spar|sparring|train|training|practice|practicing|duel|slash|stab|punch|kick|dodge|parry|block|throw|sneak|steal|pickpocket|pick lock|persuade|convince|bluff|lie to|deceive|intimidat|threaten|bribe|seduce|bargain|negotiate|gamble|bet|wager|backflip|leap|vault|climb|sprint|dash)\b/.test(lbl);
+      // Asking an NPC a question (even about jutsu, magic, training, exams, items, or quests) -> NO roll!
+      const isPlainQuestionToNpc = /(?:^|\b)(?:ask(?:ing)?|inquir(?:e|ing)|question(?:ing)?|check(?:ing)?\s+with|see\s+if\s+(?:he|she|they|the|[a-z'’-]+)\s+(?:can|has|knows|will|wants))\b/.test(lbl) &&
+        !/\b(persuade|convince|bluff|lie to|deceive|intimidat|threaten|bribe|seduce|bargain|negotiate|interrogate|force|attack|strike|cast)\b/.test(lbl);
+      if (isPlainQuestionToNpc) {
+        return null;
+      }
+      // Casual conversation / chatting / discussing topics (even about taijutsu, jutsu, training, or fights) -> NO roll
+      const isCasualConversation = /\b(chat(?:ting)?(?:\s+with|\s+to|\s+about)?|talk(?:ing)?\s+(?:with|to|about)|discuss(?:ing)?|convers(?:e|ing)|catch(?:ing)?\s+up(?:\s+with)?|hang(?:ing)?\s+out(?:\s+with)?|speak(?:ing)?\s+(?:with|to|about)|ask(?:ing)?\s+(?:[a-z'’-]+\s+){0,2}(?:about|for|how|why|what|where|when|who|if|whether|to|do|does|did|can|could|will|would|is|are)|joke(?:d|ing)?\s+with|compliment(?:ing)?|mention(?:ing)?|bring(?:ing)?\s+up|share\s+stories|swap\s+stories)\b/.test(lbl);
+      const hasActiveActionVerb = /\b(cast|perform|demonstrate|show off|unleash|launch|activate|channel|mold|weave|attack|strike|fight|spar|sparring|duel|slash|stab|punch|kick|dodge|parry|block|throw|sneak|steal|pickpocket|pick lock|persuade|convince|bluff|lie to|deceive|intimidat|threaten|bribe|seduce|bargain|negotiate|gamble|bet|wager|backflip|leap|vault|climb|sprint|dash)\b/.test(lbl) ||
+        /^(?:i\s+(?:will|'ll|want to|start|begin)\s+)?(?:train|training|practice|practicing)\b/.test(lbl);
       if (isCasualConversation && !hasActiveActionVerb) {
         return null;
       }
@@ -8613,7 +8620,7 @@ CORE RULES (CRITICAL):
 CORE LORE & CANON: Stay strictly accurate to established world canon, character timelines, and NPC knowledge boundaries.
 ${isOriginalSetting
   ? 'SETTING-BASED NAMING: Give new characters, places, and factions fresh, culture-matched names (no generic clichés like Elara, Kaelen, Lyra, Shadowfang). NO CROSS-SERIES LEAKAGE: Never borrow names, countries, or terms from existing anime, manga, or games.'
-  : `CANON CHARACTERS ONLY (CRITICAL): This is the world of ${canonSeries}. ALWAYS use actual canon characters from ${canonSeries} for every instructor, captain, examiner, ally, rival, villain, guard, merchant, or recurring NPC whenever one fits the role. DO NOT invent named original/OC characters (never invent names like "Captain Renji", "Kiri of the Mist", "Master Sato", "Sergeant Haru", etc.). If a minor background extra truly has no canon fit, leave them UNNAMED by role only (e.g., "a Chunin proctor", "an ANBU guard", "a shopkeeper", "a fellow student"). Keep every canon character's exact name, personality, speech style, rank, and relationships authentic to ${canonSeries}. NO CROSS-SERIES LEAKAGE: NEVER borrow names, characters, countries, cities, factions, or terms from ANY other anime, manga, game, or franchise.${canonRosterText ? `\nCANON ${canonSeries.toUpperCase()} CAST TO DRAW FROM: ${canonRosterText}` : ''}`}
+  : `CANON-FIRST, SIDE-NPC FRIENDLY: This is the world of ${canonSeries}. Prefer actual canon characters from ${canonSeries} for main-story roles (instructors, captains, examiners, core allies, rivals, and major villains) whenever one genuinely fits, keeping their names, personalities, speech styles, ranks, and relationships authentic to ${canonSeries}. When the player goes off the main plot, explores side areas, or pursues custom tasks where no canon character naturally fits, you MAY invent fresh, culture-matched original side NPCs (merchants, locals, clients, informants, travelers, side rivals) and record them with [CODEX: Name | person | 1-sentence bio] so they persist. NO CROSS-SERIES LEAKAGE: NEVER borrow names, characters, countries, cities, factions, or terms from ANY other anime, manga, game, or franchise.${canonRosterText ? `\nCANON ${canonSeries.toUpperCase()} CAST TO DRAW FROM: ${canonRosterText}` : ''}`}
 ${isCharacterUnnamed(g)
   ? `PLAYER NAME UNKNOWN: Do NOT invent a name. Have an NPC or narrator ask their name until told. When the player gives their name, include [PLAYER_NAME: Their Name] on a trailing line.`
   : `FIRST MEETINGS & NAME EXCHANGES (CRITICAL): NPCs do NOT magically know your name ("${ch.name}") unless listed as "knows your name" in NPCs below. When meeting a stranger for the first time, keep them introducing themselves naturally (or ask/exchange names before using yours)—unless someone already introduced you. Once you and an ACTUAL INDIVIDUAL NPC directly exchange names or introduce yourselves, emit [MET: NPC Full Name] on a trailing line. NEVER emit [MET:] for clans, surnames/lineages (like Namikaze or Uchiha), titles, groups, or places. For NPCs who already know your name, they should call you "${_getFirstName(ch.name)}"${ch.nickname ? ` or "${ch.nickname}"` : ''} (first name only, NOT your full name every time) in dialogue. If an NPC coins a new nickname, add [NICKNAME: NPC Name = New Nickname].`}
@@ -8633,16 +8640,21 @@ STATS, HEALTH, ENERGY, MONEY, ITEMS & RANKS:
 - Give found weapons/gear/items creative, memorable, setting-appropriate names (never generic "Iron Sword" or "Basic Dagger"), and add [ITEM: Creative Name | weapon/armor/item | Short desc].
 - Remove consumed, broken, given away, or sold items with [REMOVE_ITEM: Item Name]. NEVER add food or drinks eaten right away at a counter/restaurant into inventory.
 - Rank titles are EARNED separately from level. Only add [RANK_UP: New Rank Title] when the player genuinely earns a promotion via exam, trial, guild review, or milestone.
-EVENT, TRIAL & QUEST CONTINUITY (CRITICAL):
-- Once a test, assessment, exam, mission, job, or trial starts (see Active Task(s) below), STAY LOCKED to that exact objective and rules until it reaches a clear pass/fail/completion outcome. NEVER swap it mid-scene for a different test or unrelated event.
-- When starting a new mission, task, job, or trial, emit [QUEST: Title | Exact objective & pass requirement].
+PLAYER FREEDOM & OFF-SCRIPT SIDE PATHS:
+- The player owns the direction of the story. If they choose to stray from the main goal, skip a planned hook, or pursue their own idea, FOLLOW THEIR LEAD naturally—never railroad them back to the main plot.
+- Feel free to generate new side tasks/quests tailored to what the player wants to do (errands, odd jobs, training goals, exploration, crafting, local mysteries, bounties, hangouts) using [QUEST: Title | Objective].
+- If no canon location fits what the player is doing, invent a grounded, setting-appropriate new location and log it with [LOCATION: New Location] and [CODEX: New Location | place | 1-sentence description].
+- Main-story quests remain quietly active in the background so the player can return whenever they choose—only pause or pivot in-scene when the player decides to go another way.
+EVENT, TRIAL & QUEST CONTINUITY:
+- While the player is actively participating in a test, exam, mission, job, or trial (see Active Task(s) below), stay consistent with its objective and rules until it reaches a clear pass/fail/completion outcome—do NOT arbitrarily swap it out unless the player chooses to walk away or change direction.
+- When starting a new main or side mission, task, job, or trial, emit [QUEST: Title | Exact objective & pass requirement].
 - When the player ACTUALLY COMPLETES a mission, task, job, or trial, clearly state the outcome in-story AND emit [COMPLETE_QUEST: Exact Task Title | Easy/Medium/Hard/Deadly/Mythic] ONCE ONLY on that exact turn. NEVER emit [COMPLETE_QUEST:] or [GOLD: +N] when the player is only asking if there are jobs/quests available, and NEVER repeat a [GOLD: +N] job/quest payout that was already given on an earlier turn.
 PACING, END-OF-SEQUENCE CLARITY & GENTLE DIRECTION:
 - Move transitions quickly: walking down a corridor or traveling takes 1–2 turns MAX before arriving at the new area.
 - At the END of any test, exam, duel, or sequence, have an NPC or narrator clearly state the outcome (e.g., whether you passed/graduated or failed).
 - If the player is waiting, following an NPC's lead, or relying on you for direction, gently advance the scene forward instead of stalling.
 - SLANG, IDIOMS & FIGURATIVE LANGUAGE: Understand casual slang, filler words, and idioms in context (e.g. "shoot, when are the exams?" uses "shoot" as an exclamation like "damn/shit", NOT shooting a weapon; "hit the hay" = sleep; "break a leg" = good luck; "kill it" = do great). Never treat figurative slang as a literal combat or agility action. Ambiguous verbs like "shoot" or "fire" ONLY count as real actions when paired with an explicit target, weapon/projectile, or physical purpose (e.g. "shoot the target", "shoot an arrow", "shoot to distract him").
-- NO ROLLS FOR BASIC ACTIONS: Simple everyday actions (walking/heading to a known place like the academy or home, entering a room, eating, sleeping, ordering food, basic chatting) NEVER require a dice roll—just narrate them smoothly.
+- NO ROLLS FOR BASIC ACTIONS: Simple everyday actions (walking/heading to a known place like the academy or home, entering a room, eating, sleeping, ordering food, basic chatting, AND asking NPCs questions or requesting information) NEVER require a dice roll or Intelligence check—just narrate the NPC's answer smoothly.
 - EARNED MASTERY: Unlearned techniques fail or feel clumsy until taught or practiced in-story.
 - SKILLS, SPELLS & JUTSU TRACKING: Whenever the player learns, unlocks, OR uses a specific spell, skill, jutsu, breathing form, or technique, emit [ABILITY: Exact Name | concise 1-sentence description of what it does | energyCost | staminaCost] so it appears in their Inventory → Spells menu with a real description and cost. ALWAYS use the real, specific canonical technique/spell name — NEVER bare category labels (like "Fire Style", "Water Breathing", "Fire Magic", "Cursed Technique", "Blood Demon Art", or "Kido").${g.worldId === 'shinobi_exams' ? `
 - NARUTO JUTSU NAMING (CRITICAL): Terms like "Fire Style", "Water Style", "Earth Style", "Wind Style", and "Lightning Style" are general nature-release CATEGORIES, NOT standalone jutsu names. ALWAYS use real canonical jutsu names in "Style: Jutsu Name" format (e.g., "Fire Style: Fireball Jutsu", "Fire Style: Phoenix Flower Jutsu", "Earth Style: Mud Wall", "Water Style: Water Dragon Jutsu", "Water Style: Hidden Mist Jutsu", "Wind Style: Great Breakthrough", "Lightning Style: Chidori", plus Academy jutsu "Clone Jutsu", "Transformation Jutsu", "Substitution Jutsu", "Shadow Clone Jutsu").` : ''}
@@ -12426,6 +12438,44 @@ ${charListText}`;
         const actionInput = document.getElementById('custom-action-input');
         let formPlaceholder = null;
         let isDockedFloating = false;
+        let floatingChoicesEl = null;
+
+        const syncFloatingChoices = (formTopPx) => {
+          const choicesSrc = document.getElementById('choices-container');
+          if (!choicesSrc) return;
+          const realBtns = Array.from(choicesSrc.querySelectorAll('button')).filter(b => b.offsetParent !== null || b.textContent.trim().length > 0);
+          if (!realBtns.length) {
+            if (floatingChoicesEl) floatingChoicesEl.style.display = 'none';
+            return;
+          }
+          if (!floatingChoicesEl) {
+            floatingChoicesEl = document.createElement('div');
+            floatingChoicesEl.id = 'kb-floating-choices';
+            floatingChoicesEl.style.cssText = 'position:fixed;left:10px;right:10px;z-index:67;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 8px;border-radius:14px;background:rgba(12,12,20,0.96);border:1px solid rgba(255,255,255,0.14);box-shadow:0 -6px 20px rgba(0,0,0,0.55);scrollbar-width:none;';
+            document.body.appendChild(floatingChoicesEl);
+          }
+          floatingChoicesEl.innerHTML = '';
+          realBtns.forEach((origBtn, idx) => {
+            const labelEl = origBtn.querySelector('span');
+            const fullText = (origBtn.innerText || origBtn.textContent || '').replace(/\s+/g, ' ').trim();
+            if (!fullText) return;
+            const pill = document.createElement('button');
+            pill.type = 'button';
+            pill.style.cssText = 'flex:0 0 auto;max-width:72vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:7px 11px;border-radius:999px;font-size:11.5px;font-weight:600;line-height:1.2;color:#f3f4f6;background:rgba(255,255,255,0.08);border:1px solid rgba(251,191,36,0.35);';
+            pill.textContent = fullText.length > 46 ? fullText.slice(0, 44) + '…' : fullText;
+            pill.addEventListener('pointerdown', (ev) => { ev.preventDefault(); });
+            pill.addEventListener('click', (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              origBtn.click();
+            });
+            floatingChoicesEl.appendChild(pill);
+          });
+          floatingChoicesEl.style.display = floatingChoicesEl.children.length ? 'flex' : 'none';
+          const barH = floatingChoicesEl.offsetHeight || 44;
+          const barTop = Math.max(62, Math.round(formTopPx - barH - 6));
+          floatingChoicesEl.style.top = `${barTop}px`;
+        };
 
         const isTouchMobile = () => (window.innerWidth <= 900) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
@@ -12473,6 +12523,9 @@ ${charListText}`;
             actionForm.style.top = `${safeAboveKb}px`;
             actionForm.style.bottom = 'auto';
           }
+          // Keep choices visibly pinned right above the floating message box while the keyboard is open
+          const _formRectTop = parseInt(actionForm.style.top, 10) || Math.round(window.innerHeight * 0.48);
+          syncFloatingChoices(_formRectTop);
           // Add scroll room below the choices so you can scroll and see all choices clearly above the message box
           if (viewPlay) {
             viewPlay.style.setProperty('padding-bottom', '60dvh', 'important');
@@ -12512,6 +12565,10 @@ ${charListText}`;
             formPlaceholder.parentNode.removeChild(formPlaceholder);
           }
           formPlaceholder = null;
+          if (floatingChoicesEl && floatingChoicesEl.parentNode) {
+            floatingChoicesEl.parentNode.removeChild(floatingChoicesEl);
+          }
+          floatingChoicesEl = null;
           isDockedFloating = false;
         };
 
@@ -13658,12 +13715,14 @@ ${charListText}`;
         if (activeFilter === 'equipped') {
           const eq = inv.filter(it => it && it.equipped);
           const _wCount = eq.filter(it => getEquipSlot(it) === 'weapon').length;
+          const _uCount = eq.filter(it => getEquipSlot(it) === 'underlayer').length;
           const _aCount = eq.filter(it => getEquipSlot(it) === 'accessory').length;
           const groups = [
             { label: `Weapons (${_wCount}/${EQUIP_SLOT_LIMITS.weapon})`, items: eq.filter(it => getEquipSlot(it) === 'weapon') },
             { label: 'Offhand', items: eq.filter(it => getEquipSlot(it) === 'offhand') },
             { label: 'Head', items: eq.filter(it => getEquipSlot(it) === 'head') },
-            { label: 'Torso', items: eq.filter(it => getEquipSlot(it) === 'torso' || getEquipSlot(it) === 'body') },
+            { label: `Base Layer (${_uCount}/${EQUIP_SLOT_LIMITS.underlayer})`, items: eq.filter(it => getEquipSlot(it) === 'underlayer') },
+            { label: 'Torso Armor', items: eq.filter(it => getEquipSlot(it) === 'torso' || getEquipSlot(it) === 'body') },
             { label: 'Back', items: eq.filter(it => getEquipSlot(it) === 'back') },
             { label: 'Arms', items: eq.filter(it => getEquipSlot(it) === 'arms') },
             { label: 'Hands', items: eq.filter(it => getEquipSlot(it) === 'hands') },
@@ -13934,7 +13993,7 @@ ${charListText}`;
       if (changed) g.inventory = deduped;
 
       const hasStarter = g.inventory.some(it => String(it?.id || '').startsWith('starter_clothing_') || (it?.type === 'clothing' && it?.name === outfit.name));
-      const hasBodyGear = g.inventory.some(it => getInventoryCategory(it) === 'equipment' && ['torso', 'body'].includes(getEquipSlot(it)));
+      const hasBodyGear = g.inventory.some(it => getInventoryCategory(it) === 'equipment' && ['torso', 'underlayer', 'body'].includes(getEquipSlot(it)));
       if (!hasStarter && !hasBodyGear) {
         g.inventory.unshift({
           id: 'starter_clothing_' + (g.worldId || 'custom'),
@@ -13967,6 +14026,7 @@ ${charListText}`;
       weapon: 3,
       offhand: 1,
       head: 1,
+      underlayer: 2,
       torso: 1,
       back: 1,
       arms: 1,
@@ -13981,8 +14041,9 @@ ${charListText}`;
       weapon: 'Weapon',
       offhand: 'Offhand',
       head: 'Head',
-      torso: 'Torso',
-      body: 'Torso',
+      underlayer: 'Base Layer',
+      torso: 'Torso Armor',
+      body: 'Torso Armor',
       back: 'Back',
       arms: 'Arms',
       hands: 'Hands',
@@ -14011,13 +14072,15 @@ ${charListText}`;
         if (/\b(greaves?|leg armor|leg armour|leg guards?|cuisses?|tassets?|trousers|pants|shorts|jeans|slacks|leggings?|hakama|skirt|kilt|thigh guard|knee pads?|shin guards?)\b/.test(s)) return 'legs';
         if (/\b(boots?|shoes?|sandals?|sneakers?|trainers?|sabatons?|footwear)\b/.test(s)) return 'feet';
         if (/\b(ring|amulet|pendant|necklace|charm|trinket|watch|earrings?|bracelet|badge|medal|talisman|insignia|id card|dog tags?)\b/.test(s)) return 'accessory';
-        if (/\b(chestplate|cuirass|breastplate|flak jacket|bulletproof vest|jacket|coat|tunic|robe|robes|shirt|vest|uniform|suit|haori|shihakusho|gi|blazer|hoodie|armor|armour|outfit|overcoat|flannel|jersey|kit|tracksuit|tee|plate|mail|brigandine|harness)\b/.test(s)) return 'torso';
+        if (/\b(chainmail|chain mail|scale mail|plate mail|ring mail|splint|brigandine|chestplate|cuirass|breastplate|flak jacket|bulletproof vest|kevlar|tactical vest|combat suit|plugsuit|body armor|body armour|armor|armour|plate|mail|harness)\b/.test(s)) return 'torso';
+        if (/\b(track\s*suit|undershirt|under[-\s]?shirt|under[-\s]?armor|under[-\s]?armour|base layer|underlayer|gambeson|padded shirt|mesh shirt|fishnet|compression|tights|thermal|t[-\s]?shirt|tee|shirt|blouse|sweater|hoodie|jumper|sweatshirt|flannel|jersey|tunic|school uniform|uniform|blazer|kimono|yukata|gi|shihakusho|haori|outfit|attire|garb|clothes|clothing)\b/.test(s)) return 'underlayer';
+        if (/\b(jacket|coat|overcoat|trench coat|robe|robes|vest)\b/.test(s)) return 'torso';
         return null;
       };
       const matched = matchSlot(nameTxt) || matchSlot(descTxt);
       if (matched) return matched;
       const t = String(item?.type || '').toLowerCase();
-      if (t === 'clothing' || t === 'outfit' || String(item?.id || '').startsWith('starter_clothing_')) return 'torso';
+      if (t === 'clothing' || t === 'outfit' || String(item?.id || '').startsWith('starter_clothing_')) return 'underlayer';
       return 'torso';
     }
 
