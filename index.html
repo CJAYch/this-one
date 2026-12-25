@@ -1252,6 +1252,47 @@
     </div>
   </div>
 
+  <!-- Gambling Bet Confirmation Modal -->
+  <div id="bet-confirm-modal" class="hidden fixed inset-0 z-[71] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl bg-[#131318] border border-amber-500/40 shadow-2xl p-5 space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-violet-500/20 text-violet-300 border border-violet-400/35">Wager</span>
+        <span id="bet-confirm-win-badge" class="text-sm font-bold text-emerald-300 tabular-nums">Win: +10 Gold</span>
+      </div>
+      <div class="space-y-1">
+        <h3 class="text-base font-bold text-white">Confirm Your Bet</h3>
+        <p id="bet-confirm-desc" class="text-xs text-gray-300 leading-relaxed">Choose your wager before rolling for chance.</p>
+      </div>
+      <div class="space-y-1.5">
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Preset Wager</div>
+        <div id="bet-preset-grid" class="grid grid-cols-3 gap-1.5"></div>
+      </div>
+      <div class="space-y-1">
+        <label for="bet-custom-input" class="block text-[10px] font-semibold uppercase tracking-wider text-gray-400">Custom Bet (Gold)</label>
+        <input id="bet-custom-input" type="number" inputmode="numeric" min="1" step="1" class="w-full h-10 px-3 rounded-xl bg-void border border-white/[0.12] text-sm font-semibold text-white tabular-nums focus:outline-none focus:border-amber-400" placeholder="Enter Gold amount..." />
+      </div>
+      <div class="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 space-y-1.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-gray-400">Your Gold</span>
+          <span id="bet-confirm-have" class="font-semibold text-amber-200 tabular-nums">0 Gold</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-gray-400">If You Win (1:1)</span>
+          <span id="bet-confirm-win-bal" class="font-semibold text-emerald-300 tabular-nums">0 → 0 Gold</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-gray-400">If You Lose</span>
+          <span id="bet-confirm-lose-bal" class="font-semibold text-rose-300 tabular-nums">0 → 0 Gold</span>
+        </div>
+      </div>
+      <p id="bet-confirm-warning" class="hidden text-[11px] text-rose-300 font-medium"></p>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="btn-bet-cancel" type="button" class="h-11 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-sm font-semibold text-gray-200 transition-colors">Cancel</button>
+        <button id="btn-bet-confirm" type="button" class="h-11 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/50 text-sm font-semibold text-amber-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Bet &amp; Roll</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast-container" class="fixed right-4 z-50 flex flex-col gap-2 pointer-events-none" style="bottom: calc(var(--qw-bottom-reserve) + 12px);"></div>
 
@@ -4234,9 +4275,89 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       return `${base}__${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
     }
 
+    function trimGameLogToRecentTurns(g, maxTurns = 200) {
+      if (!g || !Array.isArray(g.log) || g.log.length === 0) return;
+      let sceneCount = 0;
+      let cutIdx = 0;
+      for (let i = g.log.length - 1; i >= 0; i--) {
+        const entry = g.log[i];
+        if (entry && entry.type === 'scene' && entry.location !== 'GM Note (Out of Character)') {
+          sceneCount++;
+          if (sceneCount > maxTurns) {
+            cutIdx = i + 1;
+            break;
+          }
+        }
+      }
+      // Also enforce a hard entry ceiling in case of many non-scene entries
+      const maxEntries = maxTurns * 2;
+      if (g.log.length - cutIdx > maxEntries) {
+        cutIdx = Math.max(cutIdx, g.log.length - maxEntries);
+      }
+      if (cutIdx > 0) {
+        // Archive key facts from trimmed turns into permanent compact memory so the GM never forgets!
+        const dropped = g.log.slice(0, cutIdx);
+        if (!g.archivedMemory || typeof g.archivedMemory !== 'object') {
+          g.archivedMemory = { locations: [], events: [], highlights: [] };
+        }
+        if (!Array.isArray(g.archivedMemory.locations)) g.archivedMemory.locations = [];
+        if (!Array.isArray(g.archivedMemory.events)) g.archivedMemory.events = [];
+        if (!Array.isArray(g.archivedMemory.highlights)) g.archivedMemory.highlights = [];
+        const locSet = new Set(g.archivedMemory.locations.map(x => String(x || '').toLowerCase()));
+        const evSet = new Set(g.archivedMemory.events.map(x => String(x || '').toLowerCase()));
+        const hiSet = new Set(g.archivedMemory.highlights.map(x => String(x || '').toLowerCase()));
+        let lastPlayerLine = '';
+        for (const entry of dropped) {
+          if (!entry) continue;
+          if (entry.type === 'player' && !entry.pendingRollNotice) {
+            lastPlayerLine = String(entry.text || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+            continue;
+          }
+          if (entry.type !== 'scene' || entry.location === 'GM Note (Out of Character)') continue;
+          const loc = String(entry.location || '').trim();
+          if (loc && !/^(GM Note|Action Blocked)$/i.test(loc) && !locSet.has(loc.toLowerCase())) {
+            locSet.add(loc.toLowerCase());
+            g.archivedMemory.locations.push(loc);
+          }
+          if (Array.isArray(entry.changes)) {
+            for (const ch of entry.changes) {
+              const s = String(ch || '').trim();
+              if (!s || evSet.has(s.toLowerCase())) continue;
+              if (/^(Learned:|Found:|Bought:|Consumed:|Removed:|Moved to |Rank Up|Completed:|New Quest|MILESTONE|Level \d+|Name set:)/i.test(s) || /→|Lv\.\d+!|Bet (?:Won|Lost)/i.test(s)) {
+                evSet.add(s.toLowerCase());
+                g.archivedMemory.events.push(s);
+              }
+            }
+          }
+          // Compact 1-line narrative summary for this trimmed turn
+          const rawTxt = String(entry.text || '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+          if (rawTxt) {
+            const firstSent = (rawTxt.match(/[^.!?]+[.!?]?/) || [rawTxt])[0].trim().slice(0, 140);
+            const chTag = (Array.isArray(entry.changes) && entry.changes.length) ? ` [${entry.changes.slice(0, 3).join('; ')}]` : '';
+            const line = `${loc ? loc + ': ' : ''}${lastPlayerLine ? 'You: "' + lastPlayerLine + '" → ' : ''}${firstSent}${chTag}`;
+            const key = line.toLowerCase();
+            if (!hiSet.has(key)) {
+              hiSet.add(key);
+              g.archivedMemory.highlights.push(line);
+            }
+          }
+          lastPlayerLine = '';
+        }
+        g.log = g.log.slice(cutIdx);
+        if (Array.isArray(g.history)) {
+          g.history.forEach(snap => {
+            if (snap && typeof snap.logLength === 'number') {
+              snap.logLength = Math.max(0, snap.logLength - cutIdx);
+            }
+          });
+        }
+      }
+    }
+
     function saveSession() {
       if (!state.game) return;
       try {
+        trimGameLogToRecentTurns(state.game, 200);
         state.game.lastSavedAt = Date.now();
         const slotKey = state.game.saveId || state.game.worldId;
         state.game.saveId = slotKey;
@@ -7593,7 +7714,7 @@ ${openingText}`;
           !/\b(buy|purchase|order|rent|hire|pay(?:\s+for|\s+off)?|settle)\b/i.test(low)) {
         return { price: 0, displayLabel: _stripAnyInlinePrice(label) };
       }
-      const hasBuyVerb = /\b(buy|purchase|order|rent|hire|pay(?:\s+for|\s+off)?|settle)\b/i.test(low);
+      const hasBuyVerb = /\b(buy|purchase|order|rent|hire|pay(?:\s+for|\s+off)?|settle|i'?ll take|i want to buy|let me get|grab me)\b/i.test(low);
       // 1. Explicit inline negative/parenthesized price inside the button label (e.g. "Order Miso Soup (-8 Gold)")
       const inlineMatch = label.match(/\s*\(\s*-?\s*(\d{1,4})\s*(?:gold|g|coins?|ryo)\s*\)/i) ||
                           label.match(/\s*[-–—]?\s*-(\d{1,4})\s*(?:gold|g|coins?|ryo)\b/i) ||
@@ -7617,7 +7738,7 @@ ${openingText}`;
           let totalPrice = 0;
           for (const w of words) {
             const escW = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const re = new RegExp(`\\b${escW}\\b[^.\n]{0,32}?(\\d{1,4})\\s*(?:gold|g|coins?|ryo|yen|credits?|dollars?|silver|copper)\\b`, 'i');
+            const re = new RegExp(`\\b${escW}\\b[^\n]{0,90}?(\\d{1,4})\\s*(?:gold|g|coins?|ryo|yen|credits?|dollars?|silver|copper)\\b`, 'i');
             const m = sceneText.match(re);
             if (m) {
               const ctx = m[0].toLowerCase();
@@ -8313,6 +8434,14 @@ ${openingText}`;
         inventory: JSON.parse(JSON.stringify(g.inventory)),
         quests: JSON.parse(JSON.stringify(g.quests)),
         codex: JSON.parse(JSON.stringify(g.codex)),
+        outfits: Array.isArray(g.outfits) ? JSON.parse(JSON.stringify(g.outfits)) : [],
+        goldLedger: Array.isArray(g.goldLedger) ? JSON.parse(JSON.stringify(g.goldLedger)) : [],
+        aiChoices: Array.isArray(g.aiChoices) ? JSON.parse(JSON.stringify(g.aiChoices)) : [],
+        gameDay: g.gameDay,
+        gameTimeMinutes: g.gameTimeMinutes,
+        _lastGoldTx: g._lastGoldTx ? JSON.parse(JSON.stringify(g._lastGoldTx)) : null,
+        _lastQuestPayoutTurn: g._lastQuestPayoutTurn,
+        _recentItemGrants: g._recentItemGrants ? JSON.parse(JSON.stringify(g._recentItemGrants)) : {},
         logLength: g.log.length
       });
       if (g.history.length > 20) g.history.shift();
@@ -8335,6 +8464,16 @@ ${openingText}`;
       g.inventory = snap.inventory;
       g.quests = snap.quests;
       g.codex = snap.codex;
+      if (Array.isArray(snap.outfits)) g.outfits = snap.outfits;
+      if (Array.isArray(snap.goldLedger)) g.goldLedger = snap.goldLedger;
+      if (Array.isArray(snap.aiChoices)) g.aiChoices = snap.aiChoices;
+      if (snap.gameDay !== undefined) g.gameDay = snap.gameDay;
+      if (snap.gameTimeMinutes !== undefined) g.gameTimeMinutes = snap.gameTimeMinutes;
+      g._lastGoldTx = snap._lastGoldTx || null;
+      g._lastQuestPayoutTurn = snap._lastQuestPayoutTurn;
+      g._recentItemGrants = snap._recentItemGrants || {};
+      delete g._preConfirmedGoldTx;
+      delete g._activeGamblingBet;
       g.log = g.log.slice(0, snap.logLength);
       SoundFX.click();
       showToast('Choice reset — pick a new action');
@@ -8545,8 +8684,13 @@ ${openingText}`;
       if (!g) return '';
       const lines = [];
 
-      // 1) Visited Locations
+      // 1) Visited Locations (including permanently archived turns beyond 200)
       const locSet = new Set();
+      if (g.archivedMemory && Array.isArray(g.archivedMemory.locations)) {
+        for (const loc of g.archivedMemory.locations) {
+          if (loc) locSet.add(String(loc).trim());
+        }
+      }
       if (Array.isArray(g.codex)) {
         for (const c of g.codex) {
           if (c && c.kind === 'place' && c.name) locSet.add(c.name.trim());
@@ -8569,8 +8713,14 @@ ${openingText}`;
         lines.push(`- Known Abilities/Techniques: ${abs.slice(0, 20).join(', ')}`);
       }
 
-      // 3) Key Events & Milestones from story log
+      // 3) Key Events & Milestones (archived turns + active story log)
       const events = [];
+      if (g.archivedMemory && Array.isArray(g.archivedMemory.events)) {
+        for (const s of g.archivedMemory.events) {
+          const cleanEv = String(s || '').trim();
+          if (cleanEv) events.push(cleanEv);
+        }
+      }
       if (Array.isArray(g.log)) {
         for (const e of g.log) {
           if (!e || e.type !== 'scene' || !Array.isArray(e.changes)) continue;
@@ -8601,6 +8751,23 @@ ${openingText}`;
       }
       if (quotes.length) {
         lines.push(`- Notable Recent Dialogue (remember who said what): ${quotes.slice(-10).join(' | ')}`);
+      }
+      // 4) Compact archive of turns older than the 200-turn log window (permanent memory!)
+      if (g.archivedMemory && Array.isArray(g.archivedMemory.highlights) && g.archivedMemory.highlights.length) {
+        const hiList = g.archivedMemory.highlights;
+        const maxChars = 6000;
+        let used = 0;
+        const picked = [];
+        for (let i = hiList.length - 1; i >= 0; i--) {
+          const row = String(hiList[i] || '').trim();
+          if (!row) continue;
+          if (used + row.length > maxChars) break;
+          picked.unshift(row);
+          used += row.length + 3;
+        }
+        if (picked.length) {
+          lines.push(`- Earlier Story Archive (${hiList.length} older turn(s) remembered — DO NOT FORGET): ${picked.join(' | ')}`);
+        }
       }
 
       return lines.join('\n');
@@ -8714,6 +8881,11 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
 - FORBIDDEN: Passive filler like "Wait for her to make the next move", "Watch and see what happens", or "Wait quietly". Always offer active, forward-moving choices or direct spoken dialogue.
 - PRICES ON BUYING CHOICES: ONLY include a price (e.g., "Order Miso Soup (-8 Gold)", "Buy Kunai Set (-15 Gold)") when the choice explicitly buys, orders, rents, or pays for a SPECIFIC named item/service. NEVER put a price on visiting, entering, browsing, leaving, or asking about a store (e.g., "Visit weapon shop" — NO price!).
 - MULTI-ITEM TOTALS (MATH ACCURACY): Whenever a choice or purchase buys multiple items or quantities at once, ALWAYS add every item's exact unit price (qty × unit price for each item summed together—e.g., 2 × 12 + 6 = 30 Gold), double-check the math, list the itemized total briefly, and put the EXACT combined total in both the choice button (-30 Gold) and [GOLD: -30].
+- GAMBLING & WAGER MATH (CRITICAL): Never deduct a bet before the outcome is decided. On the exact turn a bet/gamble resolves, emit [GOLD:] with the EXACT net result:
+  • Loss of W Gold → [GOLD: -W] (exact amount wagered).
+  • Even-money (1:1) win of W Gold → [GOLD: +W] (net profit gained, NOT +2W).
+  • Higher-odds or pot win (e.g. 2:1, 3:2, multi-player pot) → [GOLD: +NetProfit] (total payout minus your own wager).
+  • Tie / push → [GOLD: 0] (omit tag). Always state the exact wager and net win/loss clearly in prose.
 - STORE BROWSING & ITEM INSPECTIONS (CRITICAL):
   - When the player asks to browse a store's wares, see what a vendor has for sale, or checks a shop menu, ALWAYS reply with a clean bulleted list of 4–6 setting-appropriate items for sale—each with **Exact Item Name**, a brief 1-line description, and its **fair scaled price in Gold** (e.g., "- **Tempest Kunai Set** — Balanced steel blades forged in Konoha. **18 Gold**"). Do NOT charge anything yet.
   - When the player asks about a specific item (what it is, its background, stats, etc.) before buying, provide a clear inspection covering: **Origin/Background** (who made it, prior owner/history), **Damage / Stats**, **Buffs / Debuffs**, and **Exact Price in Gold**. Do NOT emit [GOLD: -N] or [ITEM:] until the player actually confirms buying it.
@@ -9123,9 +9295,10 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           }
         }
         const adjDelta = sanitizeGoldDeltaForContext(_rawGold, lastActionStr, clean, g);
-        const isBuyCtx = adjDelta < 0 && /\b(buy|purchase|pay|paid|settle|repay|tab|debt|spend|order|rent|hire|bribe|ticket|meal|ramen|drink|food|room|shop|merchant|vendor|store|cost|charge)\b/.test(`${lastActionStr} ${clean.toLowerCase()}`);
+        const isGambleCtx = /\b(gambl(?:e|ed|ing)|bet(?:s|ting)?|wager(?:s|ed|ing)?|stake|ante|pot|dice|roll dice|coin flip|flip a coin|cards?|poker|blackjack|roulette|slots?|raffle|lottery|odds|high[-\s]?low|heads or tails|double or nothing)\b/.test(`${lastActionStr} ${clean.toLowerCase()}`);
+        const isBuyCtx = adjDelta < 0 && !isGambleCtx && /\b(buy|purchase|pay|paid|settle|repay|tab|debt|spend|order|rent|hire|bribe|ticket|meal|ramen|drink|food|room|shop|merchant|vendor|store|cost|charge)\b/.test(`${lastActionStr} ${clean.toLowerCase()}`);
         const isSellCtx = adjDelta > 0 && /\b(sell|sold|selling|trade|pawn)\b/.test(lastActionStr);
-        const isRepeatCharge = adjDelta < 0 && g._lastGoldTx && g._lastGoldTx.delta === adjDelta &&
+        const isRepeatCharge = adjDelta < 0 && !isGambleCtx && g._lastGoldTx && g._lastGoldTx.delta === adjDelta &&
           ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 2) &&
           !/\b(buy|purchase|pay|paid|settle|repay|tab|debt|spend|order|tip|bribe|rent|another|again|second|fee|cost|ticket|meal|drink|room)\b/.test(lastActionStr);
         const _askingForJobs = /\b(?:are there|any|got any|have any|need|looking for|what)\b.{0,24}\b(?:jobs?|quests?|work|tasks?|missions?|errands?)\b/i.test(lastActionRaw) &&
@@ -9138,7 +9311,9 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const _combinedGoldTxt = `${lastActionStr} ${clean.toLowerCase()}`;
         const _isRefToPastPay = /\b(already paid|earlier payment|from earlier|remember the|for the \d+\s*(?:gold|g|coins?)|paid you earlier|previously paid)\b/.test(clean.toLowerCase());
         const _playerClaimsEarnAction = /\b(turn(?:ed|ing)?\s+in|hand(?:ed|ing)?\s+in|deliver(?:ed|ing)?|report(?:ed|ing)?\s+back|collect(?:ed|ing)?\s+(?:the\s+)?(?:reward|pay|wage|bounty|gold|coins?|ryo|loot)|claim(?:ed|ing)?\s+(?:the\s+)?(?:reward|bounty|prize)|loot(?:ed|ing)?|open(?:ed|ing)?\s+(?:the\s+)?chest|pick(?:ed|ing)?\s+up\s+(?:the\s+)?(?:gold|coins?|ryo|purse)|repay|repaid|pay(?:s|ing)?\s+me\s+back|sell|sold|trade|pawn)\b/.test(lastActionStr);
-        const _hasLegitEarnReason = _justCompletedQuest || isSellCtx || (
+        const _gambleWinOutcome = isGambleCtx && /\b(win|won|wins|victory|beat|beats|landed on|matches|hit|jackpot|payout|pays? out|double|triple|takes? the pot|win the pot|pocket(?:s|ed)? the|collect(?:s|ed)? the pot|succeeds?|right call|called it|lucky)\b/.test(clean.toLowerCase()) &&
+          !/\b(lose|lost|loses|bust|busted|wrong call|missed|falls? short|no win|tie|push|draw)\b/.test(clean.toLowerCase());
+        const _hasLegitEarnReason = _justCompletedQuest || isSellCtx || _gambleWinOutcome || (
           !_isRefToPastPay && _playerClaimsEarnAction &&
           !/\b(will pay|would pay|offers?|offering|promises?|promising|if you|once you|when you|upon completion)\b/.test(clean.toLowerCase())
         );
@@ -9146,14 +9321,15 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           !_hasLegitEarnReason ||
           _askingForJobs ||
           _isPureMoveTurn ||
-          (_recentQuestPayout && !_justCompletedQuest && !isSellCtx && !/\b(loot|treasure|chest)\b/.test(lastActionStr)) ||
-          (g._lastGoldTx && g._lastGoldTx.delta === adjDelta &&
+          (_recentQuestPayout && !_justCompletedQuest && !isSellCtx && !_gambleWinOutcome && !/\b(loot|treasure|chest)\b/.test(lastActionStr)) ||
+          (!_gambleWinOutcome && g._lastGoldTx && g._lastGoldTx.delta === adjDelta &&
             ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 2) &&
             !_justCompletedQuest &&
             !/\b(sell|sold|another|second|loot|treasure|chest)\b/.test(lastActionStr))
         );
+        const _activeBetNow = Boolean(g._activeGamblingBet && Math.abs((g.turn || 0) - (g._activeGamblingBet.turn || 0)) <= 1);
         const _alreadyPreConfirmed = Boolean(g._preConfirmedGoldTx && g._preConfirmedGoldTx.kind === (isBuyCtx ? 'buy' : 'sell') && Math.abs((g.turn || 0) - (g._preConfirmedGoldTx.turn || 0)) <= 1);
-        if (adjDelta && !isRepeatCharge && !isRepeatPayout && !_alreadyPreConfirmed) {
+        if (adjDelta && !isRepeatCharge && !isRepeatPayout && !_alreadyPreConfirmed && !_activeBetNow) {
           if (isSellCtx) {
             const itemNames = (Array.isArray(meta.items) && meta.items.length) ? meta.items.map(x => x.name).join(', ') : '';
             meta._deferredTx = {
@@ -9549,9 +9725,9 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       const lower = text.toLowerCase();
       // 1) Check explicit gold cost mentioned in a buy/pay/order action
       const _justPrePaid = Boolean(g._preConfirmedGoldTx && g._preConfirmedGoldTx.kind === 'buy' && Math.abs((g.turn || 0) - (g._preConfirmedGoldTx.turn || 0)) <= 1);
-      const isPayIntent = /\b(buy|purchase|pay|order|rent|hire|bribe|spend)\b/.test(lower);
+      const isPayIntent = /\b(buy|purchase|pay|order|rent|hire|bribe|spend|bet|wager|gamble|stake|ante)\b/.test(lower);
       if (isPayIntent && !_justPrePaid) {
-        const priceM = lower.match(/\b(?:for|pay|spend|cost(?:ing)?)\s+\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|g\b)/i);
+        const priceM = lower.match(/\b(?:for|pay|spend|cost(?:ing)?|bet(?:ting)?|wager(?:ing)?|stake|ante|risk(?:ing)?)\s+\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|g\b)/i);
         if (priceM) {
           const needed = parseInt(priceM[1], 10);
           const have = Math.max(0, Number(ch.gold) || 0);
@@ -9607,8 +9783,8 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       const quoteCombined = `${combined} ${prevSceneText}`;
       if (delta < 0) {
         const abs = Math.abs(delta);
-        // Never cap paying off an accumulated tab, debt, fine, rent owed, or bill!
-        const isTabOrDebt = /\b(tab|debt|owe[ds]?|repay|pay back|paid back|pay off|settle|bill|balance|dues?|fine|penalty|tax)\b/.test(combined);
+        // Never cap paying off an accumulated tab, debt, fine, rent owed, bill, or gambling wager!
+        const isTabOrDebt = /\b(tab|debt|owe[ds]?|repay|pay back|paid back|pay off|settle|bill|balance|dues?|fine|penalty|tax|gambl(?:e|ed|ing)|bet(?:s|ting)?|wager(?:s|ed|ing)?|stake|ante|double or nothing)\b/.test(combined);
         if (isTabOrDebt) return delta;
         const isHighValueGear = /\b(legendary|mythic|epic|s-rank|a-rank|sacred|cursed tool|rare|magic sword|enchanted|forbidden scroll|secret scroll|artifact|katana|blade|armor|gun|cyberware|ship|boat|house|estate|ring of)\b/.test(combined);
         const isLuxuryFood = /\b(feast|banquet|royal|gourmet|luxury|multi-?course|celebration dinner|wagyu|fine dining|expensive sake|vintage)\b/.test(combined);
@@ -9747,6 +9923,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           if (typeof showToast === 'function') showToast('Not enough Gold.', 'error');
           return;
         }
+        if (tx.preConfirm && typeof pushTurnSnapshot === 'function') pushTurnSnapshot();
         g.character.gold = curGold - tx.amount;
         const _txTurn = tx.preConfirm ? (g.turn || 0) + 1 : (g.turn || 0);
         g._lastGoldTx = { delta: -tx.amount, turn: _txTurn };
@@ -9793,7 +9970,134 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
     document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('btn-tx-cancel')?.addEventListener('click', () => resolvePendingTx(false));
       document.getElementById('btn-tx-confirm')?.addEventListener('click', () => resolvePendingTx(true));
+      document.getElementById('btn-bet-cancel')?.addEventListener('click', () => resolvePendingBet(false));
+      document.getElementById('btn-bet-confirm')?.addEventListener('click', () => resolvePendingBet(true));
+      document.getElementById('bet-custom-input')?.addEventListener('input', () => updateBetModalPreview());
+      document.getElementById('bet-custom-input')?.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); resolvePendingBet(true); }
+      });
     });
+
+    let _pendingBet = null;
+
+    function isGamblingActionText(rawText) {
+      const s = String(rawText || '').toLowerCase().trim();
+      if (!s) return false;
+      if (/\b(ask|about|watch|observe|leave|walk away|decline|refuse|stop|check rules|how to play)\b/.test(s) && !/\b(bet|wager|gamble|stake|ante|double or nothing|play (?:dice|cards?|poker|blackjack|roulette|slots?)|flip a coin|coin flip|roll dice)\b/.test(s)) {
+        return false;
+      }
+      return /\b(gambl(?:e|ing)|bet(?:ting)?\s+(?:\d|on|some|my|all|gold|coins?|ryo)|^bet\b|wager(?:ing)?|all[-\s]?in|stake\s+\d|ante\s+up|double or nothing|coin flip|flip a coin|heads or tails|roll (?:the )?dice|play (?:dice|cards?|poker|blackjack|roulette|slots?)|high[-\s]?low)\b/.test(s);
+    }
+
+    function extractBetAmountFromText(rawText, maxGold = 0) {
+      const s = String(rawText || '').toLowerCase();
+      if (/\b(all[-\s]?in|everything|all my (?:gold|money|coins?|ryo))\b/.test(s)) return Math.max(1, maxGold);
+      const m = s.match(/\b(?:bet(?:ting)?|wager(?:ing)?|stake|ante|risk(?:ing)?|put(?:ting)?\s+(?:up|down))\s+\$?(\d{1,6})\b/) ||
+                s.match(/\b(\d{1,6})\s*(?:gold|g|coins?|ryo|yen|credits?|dollars?)\b/);
+      if (m) return Math.max(0, parseInt(m[1], 10));
+      return 0;
+    }
+
+    function updateBetModalPreview() {
+      if (!_pendingBet || !_pendingBet.g || !_pendingBet.g.character) return;
+      const curGold = Math.max(0, Number(_pendingBet.g.character.gold) || 0);
+      const inp = document.getElementById('bet-custom-input');
+      const amt = Math.floor(Number(inp ? inp.value : 0) || 0);
+      const valid = amt >= 1 && amt <= curGold;
+      const winBadge = document.getElementById('bet-confirm-win-badge');
+      const haveEl = document.getElementById('bet-confirm-have');
+      const winBal = document.getElementById('bet-confirm-win-bal');
+      const loseBal = document.getElementById('bet-confirm-lose-bal');
+      const warnEl = document.getElementById('bet-confirm-warning');
+      const btnOk = document.getElementById('btn-bet-confirm');
+      if (winBadge) winBadge.textContent = amt > 0 ? `Win: +${amt} Gold` : 'Pick Wager';
+      if (haveEl) haveEl.textContent = `${curGold} Gold`;
+      if (winBal) winBal.textContent = `${curGold} → ${curGold + Math.max(0, amt)} Gold (+${Math.max(0, amt)})`;
+      if (loseBal) loseBal.textContent = `${curGold} → ${Math.max(0, curGold - Math.max(0, amt))} Gold (-${Math.max(0, amt)})`;
+      if (warnEl) {
+        if (curGold <= 0) {
+          warnEl.textContent = 'You have 0 Gold to wager.';
+          warnEl.classList.remove('hidden');
+        } else if (amt > curGold) {
+          warnEl.textContent = `Not enough Gold (max bet is ${curGold} Gold).`;
+          warnEl.classList.remove('hidden');
+        } else if (amt < 1) {
+          warnEl.textContent = 'Enter a bet of at least 1 Gold.';
+          warnEl.classList.remove('hidden');
+        } else {
+          warnEl.textContent = '';
+          warnEl.classList.add('hidden');
+        }
+      }
+      if (btnOk) {
+        btnOk.disabled = !valid;
+        btnOk.textContent = valid ? `Bet ${amt} Gold & Roll` : 'Bet & Roll';
+      }
+      document.querySelectorAll('#bet-preset-grid [data-bet-preset]').forEach(btn => {
+        const pv = Number(btn.dataset.betPreset);
+        const active = pv === amt;
+        btn.className = `h-9 rounded-xl text-xs font-bold tabular-nums border transition-colors ${active ? 'bg-amber-500 text-void border-amber-400' : 'bg-white/[0.06] text-gray-200 border-white/[0.1] hover:bg-white/[0.12]'} disabled:opacity-35 disabled:cursor-not-allowed`;
+      });
+    }
+
+    function openBetConfirmModal(bet) {
+      _pendingBet = bet;
+      const modal = document.getElementById('bet-confirm-modal');
+      if (!modal || !bet || !bet.g || !bet.g.character) {
+        if (bet && typeof bet.onConfirm === 'function') bet.onConfirm(bet.suggestedAmount || 10);
+        return;
+      }
+      const curGold = Math.max(0, Number(bet.g.character.gold) || 0);
+      const descEl = document.getElementById('bet-confirm-desc');
+      if (descEl) descEl.textContent = bet.label || 'Choose your wager before rolling for chance.';
+      const presetsRaw = [5, 10, 25, 50, 100];
+      const presets = presetsRaw.map(v => ({ label: `${v} G`, val: v }));
+      if (curGold > 0) presets.push({ label: `Max (${curGold})`, val: curGold });
+      const grid = document.getElementById('bet-preset-grid');
+      if (grid) {
+        grid.innerHTML = presets.map(p =>
+          `<button type="button" data-bet-preset="${p.val}" ${p.val > curGold ? 'disabled' : ''} class="h-9 rounded-xl text-xs font-bold tabular-nums border transition-colors bg-white/[0.06] text-gray-200 border-white/[0.1] hover:bg-white/[0.12] disabled:opacity-35 disabled:cursor-not-allowed">${p.label}</button>`
+        ).join('');
+        grid.querySelectorAll('[data-bet-preset]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const inp = document.getElementById('bet-custom-input');
+            if (inp) inp.value = btn.dataset.betPreset;
+            updateBetModalPreview();
+          });
+        });
+      }
+      const defaultAmt = bet.suggestedAmount > 0 && bet.suggestedAmount <= curGold
+        ? bet.suggestedAmount
+        : (curGold >= 10 ? 10 : curGold);
+      const inp = document.getElementById('bet-custom-input');
+      if (inp) {
+        inp.max = String(curGold);
+        inp.value = defaultAmt > 0 ? String(defaultAmt) : '';
+      }
+      updateBetModalPreview();
+      modal.classList.remove('hidden');
+    }
+
+    function resolvePendingBet(confirmed) {
+      const modal = document.getElementById('bet-confirm-modal');
+      if (modal) modal.classList.add('hidden');
+      const bet = _pendingBet;
+      _pendingBet = null;
+      if (!bet || !bet.g || !bet.g.character) return;
+      if (!confirmed) {
+        if (typeof showToast === 'function') showToast('Bet cancelled.', 'info');
+        return;
+      }
+      const curGold = Math.max(0, Number(bet.g.character.gold) || 0);
+      const inp = document.getElementById('bet-custom-input');
+      const amt = Math.floor(Number(inp ? inp.value : 0) || 0);
+      if (amt < 1 || amt > curGold) {
+        if (typeof showToast === 'function') showToast('Invalid bet amount.', 'error');
+        return;
+      }
+      bet.g._activeGamblingBet = { amount: amt, turn: (bet.g.turn || 0) + 1, label: bet.label || 'Gambling bet' };
+      if (typeof bet.onConfirm === 'function') bet.onConfirm(amt);
+    }
 
     function filterRepeatedChoices(choices, g) {
       if (!Array.isArray(choices) || choices.length <= 1 || !g) return choices;
@@ -9932,12 +10236,32 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         if (g.log[i].type === 'player' && !g.log[i].pendingRollNotice) { lastPlayerText = g.log[i].text || ''; break; }
       }
       const lpLower = lastPlayerText.toLowerCase();
+      const _activeBet = (g._activeGamblingBet && Math.abs((g.turn || 0) - (g._activeGamblingBet.turn || 0)) <= 1) ? g._activeGamblingBet : null;
+      if (_activeBet && rollInfo && typeof rollInfo.passed === 'boolean') {
+        const betAmt = Math.max(0, Math.round(Number(_activeBet.amount) || 0));
+        const curGold = Math.max(0, Number(g.character.gold) || 0);
+        if (betAmt > 0) {
+          if (rollInfo.passed) {
+            g.character.gold = curGold + betAmt;
+            metaChanges.push(`+${betAmt} Gold (Bet Won)`);
+            recordGoldTransaction(g, 'received', betAmt, `Won bet: ${_activeBet.label || 'Gambling'}`, g.character.gold);
+            g._lastGoldTx = { delta: betAmt, turn: g.turn || 0 };
+          } else {
+            const actualLoss = Math.min(curGold, betAmt);
+            g.character.gold = Math.max(0, curGold - actualLoss);
+            metaChanges.push(`-${actualLoss} Gold (Bet Lost)`);
+            recordGoldTransaction(g, 'buy', actualLoss, `Lost bet: ${_activeBet.label || 'Gambling'}`, g.character.gold);
+            g._lastGoldTx = { delta: -actualLoss, turn: g.turn || 0 };
+          }
+        }
+        delete g._activeGamblingBet;
+      }
       const _preTx = (g._preConfirmedGoldTx && Math.abs((g.turn || 0) - (g._preConfirmedGoldTx.turn || 0)) <= 1) ? g._preConfirmedGoldTx : null;
       if (_preTx && _preTx.kind === 'buy') {
         metaChanges.push(`-${_preTx.amount} Gold`);
         delete g._preConfirmedGoldTx;
       }
-      if (!meta.goldDelta && !_preTx) {
+      if (!meta.goldDelta && !_preTx && !_activeBet) {
         const isBuyAction = /\b(buy|purchase|pay|spend|order|tip|bribe|rent|donate|wager|bet|hand over|give)\b/.test(lpLower);
         const isSellAction = /\b(sell|sold|trade|pawn)\b/.test(lpLower);
         const payM = isBuyAction ? cleanBody.match(/\b(?:you (?:pay|spend|hand over|lose|fork over|give up)|charges?(?:\s+you)?|costs?(?:\s+you)?)\s+\$?(\d{1,6})\s*(?:gold|coins?|ryo|yen|credits?|dollars?|silver|copper|g\b)?/i) : null;
@@ -10224,6 +10548,20 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       let choice = choices[choiceIdx];
       if (!choice) return;
 
+      if (!skipTxConfirm && !choice.isCommand && typeof isGamblingActionText === 'function' && isGamblingActionText(choice.label)) {
+        const curGold = Math.max(0, Number(g.character.gold) || 0);
+        const suggested = extractBetAmountFromText(choice.label, curGold);
+        openBetConfirmModal({
+          label: choice.label,
+          suggestedAmount: suggested,
+          g,
+          onConfirm: (amt) => {
+            const labelWithBet = /\b\d+\s*(?:gold|g|coins?|ryo)\b/i.test(choice.label) ? choice.label : `${choice.label} (${amt} Gold bet)`;
+            executeCustomAction(labelWithBet, true, { attr: choice.attr || 'cunning', tag: choice.tag || 'Intelligence', dc: choice.dc || 10 }, true);
+          }
+        });
+        return;
+      }
       if (!skipTxConfirm && !choice.isCommand && typeof extractChoiceGoldPrice === 'function') {
         const _gpPre = extractChoiceGoldPrice(choice.label, g);
         if (_gpPre && _gpPre.price > 0) {
@@ -10266,7 +10604,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       if (choice.isAIChoice && isLiveAIAvailable()) {
         const hasCheck = Boolean(choiceRequiresD100(choice));
         const forcedCheck = hasCheck ? { attr: choice.attr || 'cunning', tag: choice.tag || '', dc: choice.dc || 11 } : null;
-        executeCustomAction(choice.label, true, forcedCheck);
+        executeCustomAction(choice.label, true, forcedCheck, true);
         return;
       }
 
@@ -10543,7 +10881,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       state.pendingRollAction = null;
     }
 
-    function executeCustomAction(rawText, skipRollConfirm = false, forcedCheck = null) {
+    function executeCustomAction(rawText, skipRollConfirm = false, forcedCheck = null, skipTxConfirm = false) {
       const g = state.game;
       const text = rawText.trim();
       if (!text || !g || g.status !== 'playing' || state.isThinking) return;
@@ -10563,8 +10901,43 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         }
       }
 
-      // Pre-action gate for insufficient funds / energy / stamina (skip OOC & stat checks)
+      // Pre-action purchase confirmation for typed buy/order actions matching prices in the store
       const _isOocOrStat = (text.startsWith('(') && text.endsWith(')')) || /^(?:ooc|gm|correction|fix|\/gm|\/note|\/fix)\s*:?\s+/i.test(text) || /^(check stats|stats|my stats|status|show stats)[.?!]*$/i.test(text);
+      const _alreadyBetThisTurn = Boolean(g._activeGamblingBet && Math.abs((g.turn || 0) - (g._activeGamblingBet.turn || 0)) <= 1);
+      if (!skipTxConfirm && !_isOocOrStat && !_isDirectCorrection && !_alreadyBetThisTurn && typeof isGamblingActionText === 'function' && isGamblingActionText(text)) {
+        const curGold = Math.max(0, Number(g.character.gold) || 0);
+        const suggested = extractBetAmountFromText(text, curGold);
+        openBetConfirmModal({
+          label: text,
+          suggestedAmount: suggested,
+          g,
+          onConfirm: (amt) => {
+            const textWithBet = /\b\d+\s*(?:gold|g|coins?|ryo)\b/i.test(text) ? text : `${text} (${amt} Gold bet)`;
+            executeCustomAction(textWithBet, true, forcedCheck || { attr: 'cunning', tag: 'Intelligence', dc: 10 }, true);
+          }
+        });
+        return;
+      }
+      const _alreadyPrePaidThisTurn = Boolean(g._preConfirmedGoldTx && g._preConfirmedGoldTx.kind === 'buy' && Math.abs((g.turn || 0) - (g._preConfirmedGoldTx.turn || 0)) <= 1);
+      if (!skipTxConfirm && !_isOocOrStat && !_isDirectCorrection && !_alreadyPrePaidThisTurn && typeof extractChoiceGoldPrice === 'function') {
+        const _gpTyped = extractChoiceGoldPrice(text, g);
+        if (_gpTyped && _gpTyped.price > 0) {
+          openTxConfirmModal({
+            kind: 'buy',
+            amount: _gpTyped.price,
+            label: `Pay for "${_gpTyped.displayLabel || text}"?`,
+            items: [],
+            consumedImmediately: false,
+            preConfirm: true,
+            g,
+            onConfirm: () => {
+              executeCustomAction(rawText, skipRollConfirm, forcedCheck, true);
+            }
+          });
+          return;
+        }
+      }
+      // Pre-action gate for insufficient funds / energy / stamina (skip OOC & stat checks)
       if (!_isOocOrStat) {
         const aff = checkActionAffordability(g, text);
         if (!aff.ok) {
