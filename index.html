@@ -1240,6 +1240,10 @@
         <h3 id="tx-confirm-title" class="text-base font-bold text-white">Confirm Purchase</h3>
         <p id="tx-confirm-desc" class="text-xs text-gray-300 leading-relaxed">Complete this transaction?</p>
       </div>
+      <div id="tx-adjust-row" class="hidden space-y-1">
+        <label for="tx-adjust-input" class="block text-[10px] font-semibold uppercase tracking-wider text-gray-400">Correct Amount (Gold)</label>
+        <input id="tx-adjust-input" type="number" inputmode="numeric" min="0" step="1" class="w-full h-9 px-3 rounded-xl bg-void border border-white/[0.12] text-sm font-semibold text-white tabular-nums focus:outline-none focus:border-amber-400" />
+      </div>
       <div class="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 flex items-center justify-between text-xs">
         <span class="text-gray-400">Your Gold</span>
         <span id="tx-confirm-balance" class="font-semibold text-amber-200 tabular-nums">50 → 44 Gold</span>
@@ -8435,7 +8439,7 @@ ${openingText}`;
         quests: JSON.parse(JSON.stringify(g.quests)),
         codex: JSON.parse(JSON.stringify(g.codex)),
         outfits: Array.isArray(g.outfits) ? JSON.parse(JSON.stringify(g.outfits)) : [],
-        goldLedger: Array.isArray(g.goldLedger) ? JSON.parse(JSON.stringify(g.goldLedger)) : [],
+        txLedger: Array.isArray(g.txLedger) ? JSON.parse(JSON.stringify(g.txLedger)) : [],
         aiChoices: Array.isArray(g.aiChoices) ? JSON.parse(JSON.stringify(g.aiChoices)) : [],
         gameDay: g.gameDay,
         gameTimeMinutes: g.gameTimeMinutes,
@@ -8465,7 +8469,7 @@ ${openingText}`;
       g.quests = snap.quests;
       g.codex = snap.codex;
       if (Array.isArray(snap.outfits)) g.outfits = snap.outfits;
-      if (Array.isArray(snap.goldLedger)) g.goldLedger = snap.goldLedger;
+      if (Array.isArray(snap.txLedger)) g.txLedger = snap.txLedger;
       if (Array.isArray(snap.aiChoices)) g.aiChoices = snap.aiChoices;
       if (snap.gameDay !== undefined) g.gameDay = snap.gameDay;
       if (snap.gameTimeMinutes !== undefined) g.gameTimeMinutes = snap.gameTimeMinutes;
@@ -8827,7 +8831,7 @@ STATS, HEALTH, ENERGY, MONEY, ITEMS & RANKS:
 - Deduct or restore health whenever the player takes damage or heals: [HP: -N] or [HP: +N].
 - Deduct or restore ${sc.energy} ONLY for energy/magic/jutsu/spell techniques (e.g. Clone Jutsu, Fireball, Chidori): [ENERGY: -N] or [ENERGY: +N]. Physical attacks, taijutsu (like Leaf Whirlwind), acrobatics, running, and exercises (handstands, pushups, squats, laps) use STAMINA, NOT ${sc.energy}. Asking to take a break, resting, eating, and chatting cost 0.
 - Apply permanent stat gains or losses from breakthroughs, training rewards, buffs, or curses: [STAT: might/cunning/lore/charm/maxhp/maxenergy +N or -N].
-- TRUST THE TRANSACTION LEDGER (CRITICAL): Before asking the player to pay for anything or having an NPC get angry about an unpaid bill, ALWAYS check "Recent Confirmed Transactions" below. If a purchase is listed there as PAID, the player ALREADY paid for it—NEVER re-charge them or claim they did not pay.
+- TRUST THE TRANSACTION LEDGER (CRITICAL): Before asking the player to pay for anything, buy-in, table entry, ticket, room, fee, or having an NPC get angry about an unpaid bill, ALWAYS check "Recent Confirmed Transactions" below. If that purchase/buy-in is listed there as PAID (even on the very previous turn), the player ALREADY paid for it—NEVER emit [GOLD: -N] again, NEVER re-charge them, and NEVER claim they did not pay.
 - Track NEW money gained or spent with [GOLD: +Amount] or [GOLD: -Amount] on a trailing line ONCE ONLY on the exact turn the transaction happens (ALWAYS emit [GOLD: -Amount] when paying off a tab, debt, or bill!). NEVER repeat a charge or quest payout when the player moves to a new location or on later turns. SCALED PRICING & PAYOUTS: Snacks/tea/drinks = 1–4G; standard meal/ramen/bento = 4–10G; hearty meal/platter/dinner = 10–22G; luxury feast/banquet = 25–65G; small supplies = 3–10G; inn/night = 10–25G; common gear = 12–35G; uncommon = 40–90G; rare = 100–250G; epic/legendary = 300+G; selling pays 50–70%. QUEST PAYOUTS BY DIFFICULTY: Easy/D-rank/chores = 15–35G; Medium/C-rank/escort = 45–90G; Hard/B-rank/combat = 110–220G; Deadly/A-rank = 250–500G; Mythic/S-rank = 600–1200G.
 - Give found weapons/gear/items creative, memorable, setting-appropriate names (never generic "Iron Sword" or "Basic Dagger"), and add [ITEM: Creative Name | weapon/armor/item | Short desc].
 - Remove consumed, broken, given away, or sold items with [REMOVE_ITEM: Item Name]. NEVER add food or drinks eaten right away at a counter/restaurant into inventory.
@@ -8852,7 +8856,7 @@ PACING, END-OF-SEQUENCE CLARITY & GENTLE DIRECTION:
 - SKILLS, SPELLS & JUTSU TRACKING: Whenever the player learns, unlocks, OR uses a specific spell, skill, jutsu, breathing form, or technique, emit [ABILITY: Exact Name | concise 1-sentence description of what it does | energyCost | staminaCost] so it appears in their Inventory → Spells menu with a real description and cost. ALWAYS use the real, specific canonical technique/spell name — NEVER bare category labels (like "Fire Style", "Water Breathing", "Fire Magic", "Cursed Technique", "Blood Demon Art", or "Kido").${g.worldId === 'shinobi_exams' ? `
 - NARUTO JUTSU NAMING (CRITICAL): Terms like "Fire Style", "Water Style", "Earth Style", "Wind Style", and "Lightning Style" are general nature-release CATEGORIES, NOT standalone jutsu names. ALWAYS use real canonical jutsu names in "Style: Jutsu Name" format (e.g., "Fire Style: Fireball Jutsu", "Fire Style: Phoenix Flower Jutsu", "Earth Style: Mud Wall", "Water Style: Water Dragon Jutsu", "Water Style: Hidden Mist Jutsu", "Wind Style: Great Breakthrough", "Lightning Style: Chidori", plus Academy jutsu "Clone Jutsu", "Transformation Jutsu", "Substitution Jutsu", "Shadow Clone Jutsu").` : ''}
 HIGHLIGHTING: Wrap at most 2–3 genuinely STORY-IMPORTANT **locations**, **named people**, **key items**, or **abilities** in **double asterisks**. Do NOT highlight casual dialogue words, clan names referenced in passing, or minor background details.
-PLAYER AUTHORITY & GM CORRECTIONS (TOP PRIORITY): The player is in charge of the game. ONLY when the player's latest message explicitly gives you direction, tells you something is wrong, corrects a fact (payment, item, location, relationship, dialogue, or mistake), or directs a fix—you may briefly acknowledge it and continue with the corrected reality without arguing or keeping an NPC mad over the mistake. On normal gameplay choices where no GM correction or direction was given, jump straight into the story with NO meta-apology or parenthetical self-correction.
+PLAYER AUTHORITY & GM CORRECTIONS (TOP PRIORITY): The player is in charge of the game. ONLY when the player's latest message explicitly gives you direction, tells you something is wrong, corrects a fact (payment, item, location, relationship, dialogue, or mistake), or directs a fix—you may briefly acknowledge it and continue with the corrected reality without arguing or keeping an NPC mad over the mistake. If the player corrects an incorrect Gold charge, overcharge, or purse balance (in normal chat or parentheses), immediately apologize briefly and emit [SET_GOLD: exactCorrectTotal] (or [GOLD: +refundAmount]) to update their purse accurately. On normal gameplay choices where no GM correction or direction was given, jump straight into the story with NO meta-apology or parenthetical self-correction.
 MEMORY CONTINUITY (CRITICAL): Track and respect EVERY remembered character, item, ability, location, event, and line of dialogue listed below—never contradict or forget past conversations, promises, prices, or where people were left.
 OUT-OF-CHARACTER GM: If the player writes in (parentheses), reply out-of-character in parentheses and STOP without advancing the story.
 CURRENT STATE:
@@ -8874,7 +8878,7 @@ ${buildStructuredMemoryDigest(g)}
 - Flexible Story Plot Guide: ${storyArcText}
 - Director Reminders: ${notesText}${memText ? `\nSTORY MEMORY: ${memText}` : ''}${customPromptText ? `\nSTORY OVERRIDE: ${customPromptText}` : ''}${cardsBlock ? `\nACTIVE AI CARDS:\n${cardsBlock}` : ''}
 TRAILING METADATA TAGS (only when applicable, each on its own line before [BUTTONS]):
-[TIME: Day N HH:MM AM/PM] | [RENAME_CODEX: Old => New | desc] | [DELETE_CODEX: Name] | [RENAME_ITEM: Old => New | desc] | [RENAME_ABILITY: Old => New | desc] | [DELETE_ABILITY: Name] | [LOCATION: New Location] | [QUEST: Title | Objective] | [COMPLETE_QUEST: Title | Easy/Medium/Hard/Deadly/Mythic] | [HP: +N or -N] | [ENERGY: +N or -N] | [GOLD: +N or -N] | [STAT: stat +N or -N] | [ABILITY: Name | desc | energyCost | staminaCost] | [ITEM: Name | type | desc] | [REMOVE_ITEM: Name] | [CODEX: Name | person/place/item | 1-sentence bio (who they are, role, personality & where from)] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
+[TIME: Day N HH:MM AM/PM] | [RENAME_CODEX: Old => New | desc] | [DELETE_CODEX: Name] | [RENAME_ITEM: Old => New | desc] | [RENAME_ABILITY: Old => New | desc] | [DELETE_ABILITY: Name] | [LOCATION: New Location] | [QUEST: Title | Objective] | [COMPLETE_QUEST: Title | Easy/Medium/Hard/Deadly/Mythic] | [HP: +N or -N] | [ENERGY: +N or -N] | [GOLD: +N or -N] | [SET_GOLD: N] | [STAT: stat +N or -N] | [ABILITY: Name | desc | energyCost | staminaCost] | [ITEM: Name | type | desc] | [REMOVE_ITEM: Name] | [CODEX: Name | person/place/item | 1-sentence bio (who they are, role, personality & where from)] | [MET: NPC Name] | [RELATION: NPC = Attitude | note] | [NPC_LOC: NPC = Location] | [RANK_UP: New Rank]
 REQUIRED END FORMAT:
 End normal responses on ONE single line with 3 concise, concrete actions (2–8 words) that PUSH THE SCENE FORWARD:
 [BUTTONS: Action 1 | Action 2 | Action 3]
@@ -8985,6 +8989,11 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       clean = clean.replace(/\[STAT:\s*([a-z_]+)\s*([+-]?\s*\d+)\]/gi, (_, st, amt) => {
         const n = parseInt(String(amt).replace(/\s+/g, ''), 10);
         if (st && !Number.isNaN(n) && n !== 0) meta.statDeltas.push({ stat: st.toLowerCase(), delta: n });
+        return '';
+      });
+      clean = clean.replace(/\[SET_GOLD:\s*(\d+)\]/gi, (_, amt) => {
+        const n = parseInt(String(amt).replace(/\s+/g, ''), 10);
+        if (!Number.isNaN(n)) meta.setGold = Math.max(0, n);
         return '';
       });
       clean = clean.replace(/\[GOLD:\s*([+-]?\s*\d+)\]/gi, (_, amt) => {
@@ -9259,8 +9268,21 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           }
         }
       }
-      // Fallback: if player explicitly paid off a tab/debt/bill and the AI forgot [GOLD: -N], infer the amount from text
       const _lastPayRaw = (Array.isArray(g.log) ? ([...g.log].reverse().find(x => x && x.type === 'player' && !x.pendingRollNotice)?.text || '') : '');
+      const _isGoldCorrectionTurn = /\b(refund|overcharg|charged me twice|double[- ]?charg|wrong amount|incorrect amount|took too much|give (?:me )?back|should (?:be|have)|correct my (?:gold|purse|money)|fix my (?:gold|purse|money)|update my (?:gold|purse|money)|set my (?:gold|purse|money)|only (?:paid|cost|spent)|not \d+\s*(?:gold|g|coins?|ryo))\b/i.test(_lastPayRaw) ||
+        (_lastPayRaw.trim().startsWith('(') && _lastPayRaw.trim().endsWith(')') && /\b(gold|purse|money|ryo|coins?|refund|charge|paid|deduct|set)\b/i.test(_lastPayRaw));
+      if (typeof meta.setGold === 'number' && !Number.isNaN(meta.setGold) && _isGoldCorrectionTurn) {
+        const curG = Math.max(0, Number(g.character.gold) || 0);
+        const targetG = Math.max(0, Math.round(meta.setGold));
+        const diff = targetG - curG;
+        g.character.gold = targetG;
+        changes.push(`Purse updated: ${curG} → ${targetG} Gold`);
+        if (diff !== 0) {
+          recordGoldTransaction(g, diff > 0 ? 'received' : 'buy', Math.abs(diff), 'GM purse correction', targetG);
+        }
+        meta.goldDelta = 0;
+      }
+      // Fallback: if player explicitly paid off a tab/debt/bill and the AI forgot [GOLD: -N], infer the amount from text
       if (!meta.goldDelta && /\b(pay(?:ing|s)?\s+(?:off|back)|paid\s+(?:off|back)|settle|clear(?:ing)?\s+my\s+tab|hand(?:ed|ing)?\s+(?:him|her|them|teuchi).{0,16}\b(?:gold|coins?|ryo|money))\b/i.test(_lastPayRaw)) {
         const amtMatch = (`${_lastPayRaw} ${clean}`).match(/\b(\d{1,4})\s*(?:gold|g|coins?|ryo)\b/i);
         if (amtMatch) meta.goldDelta = -Math.max(1, parseInt(amtMatch[1], 10));
@@ -9298,9 +9320,32 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const isGambleCtx = /\b(gambl(?:e|ed|ing)|bet(?:s|ting)?|wager(?:s|ed|ing)?|stake|ante|pot|dice|roll dice|coin flip|flip a coin|cards?|poker|blackjack|roulette|slots?|raffle|lottery|odds|high[-\s]?low|heads or tails|double or nothing)\b/.test(`${lastActionStr} ${clean.toLowerCase()}`);
         const isBuyCtx = adjDelta < 0 && !isGambleCtx && /\b(buy|purchase|pay|paid|settle|repay|tab|debt|spend|order|rent|hire|bribe|ticket|meal|ramen|drink|food|room|shop|merchant|vendor|store|cost|charge)\b/.test(`${lastActionStr} ${clean.toLowerCase()}`);
         const isSellCtx = adjDelta > 0 && /\b(sell|sold|selling|trade|pawn)\b/.test(lastActionStr);
-        const isRepeatCharge = adjDelta < 0 && !isGambleCtx && g._lastGoldTx && g._lastGoldTx.delta === adjDelta &&
-          ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 2) &&
-          !/\b(buy|purchase|pay|paid|settle|repay|tab|debt|spend|order|tip|bribe|rent|another|again|second|fee|cost|ticket|meal|drink|room)\b/.test(lastActionStr);
+        const _explicitAnother = /\b(another|again|second|third|one more|extra|additional|double down|next round|new round|new hand|re[- ]?buy|rebuy|buy more|order more)\b/i.test(lastActionStr);
+        const _curTurnCheck = g.turn || 0;
+        const _dupInLedger = adjDelta < 0 && !_explicitAnother && (() => {
+          const absAmt = Math.abs(adjDelta);
+          const ledger = Array.isArray(g.txLedger) ? g.txLedger : [];
+          const stopW = new Set(['the','and','for','with','into','from','that','this','have','want','will','pay','paid','buy','bought','gold','coin','coins','ryo','some','more','get','take','use','try','sit','stay']);
+          const actWords = new Set(String(lastActionStr || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !stopW.has(w)));
+          const aiWords = new Set(String(clean || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !stopW.has(w)));
+          for (let i = ledger.length - 1; i >= 0 && i >= ledger.length - 6; i--) {
+            const tx = ledger[i];
+            if (!tx || tx.kind !== 'PAID' || tx.amount !== absAmt) continue;
+            const turnGap = Math.abs(_curTurnCheck - (Number(tx.turn) || 0));
+            // Same exact charge on the very next turn (e.g. VIP table buy-in charged twice) -> block unless player asked for "another/again/new round"
+            if (turnGap <= 1) return true;
+            // Same exact charge + shared item/venue word within 3 turns -> block
+            if (turnGap <= 3) {
+              const txWords = String(tx.label || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !stopW.has(w));
+              if (txWords.some(w => actWords.has(w) || aiWords.has(w))) return true;
+            }
+          }
+          return false;
+        })();
+        const isRepeatCharge = adjDelta < 0 && (
+          _dupInLedger ||
+          (!_explicitAnother && g._lastGoldTx && g._lastGoldTx.delta === adjDelta && (_curTurnCheck - (g._lastGoldTx.turn || 0) <= 1))
+        );
         const _askingForJobs = /\b(?:are there|any|got any|have any|need|looking for|what)\b.{0,24}\b(?:jobs?|quests?|work|tasks?|missions?|errands?)\b/i.test(lastActionRaw) &&
           !/\b(?:finish(?:ed)?|complet(?:ed)?|done|turn(?:ed)? in|hand(?:ed)? in|deliver(?:ed)?|report back)\b/i.test(lastActionRaw);
         const _isPureMoveTurn = /^(?:i\s+(?:better|will|want to|need to|decide to|am going to|'m going to|'ll)\s+)?(?:head|walk|go|move|stroll|run|return|leave|exit|enter|travel|step)\b/i.test(lastActionRaw.trim()) &&
@@ -9313,11 +9358,11 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         const _playerClaimsEarnAction = /\b(turn(?:ed|ing)?\s+in|hand(?:ed|ing)?\s+in|deliver(?:ed|ing)?|report(?:ed|ing)?\s+back|collect(?:ed|ing)?\s+(?:the\s+)?(?:reward|pay|wage|bounty|gold|coins?|ryo|loot)|claim(?:ed|ing)?\s+(?:the\s+)?(?:reward|bounty|prize)|loot(?:ed|ing)?|open(?:ed|ing)?\s+(?:the\s+)?chest|pick(?:ed|ing)?\s+up\s+(?:the\s+)?(?:gold|coins?|ryo|purse)|repay|repaid|pay(?:s|ing)?\s+me\s+back|sell|sold|trade|pawn)\b/.test(lastActionStr);
         const _gambleWinOutcome = isGambleCtx && /\b(win|won|wins|victory|beat|beats|landed on|matches|hit|jackpot|payout|pays? out|double|triple|takes? the pot|win the pot|pocket(?:s|ed)? the|collect(?:s|ed)? the pot|succeeds?|right call|called it|lucky)\b/.test(clean.toLowerCase()) &&
           !/\b(lose|lost|loses|bust|busted|wrong call|missed|falls? short|no win|tie|push|draw)\b/.test(clean.toLowerCase());
-        const _hasLegitEarnReason = _justCompletedQuest || isSellCtx || _gambleWinOutcome || (
+        const _hasLegitEarnReason = _isGoldCorrectionTurn || _justCompletedQuest || isSellCtx || _gambleWinOutcome || (
           !_isRefToPastPay && _playerClaimsEarnAction &&
           !/\b(will pay|would pay|offers?|offering|promises?|promising|if you|once you|when you|upon completion)\b/.test(clean.toLowerCase())
         );
-        const isRepeatPayout = adjDelta > 0 && (
+        const isRepeatPayout = !_isGoldCorrectionTurn && adjDelta > 0 && (
           !_hasLegitEarnReason ||
           _askingForJobs ||
           _isPureMoveTurn ||
@@ -9340,18 +9385,19 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
               consumedImmediately: false,
               g
             };
-          } else if (isBuyCtx) {
-            const curGold = Math.max(0, Number(g.character.gold) || 0);
+          } else if (adjDelta < 0) {
+            // ALWAYS require user confirmation before the GM deducts ANY amount of Gold
             const buyCost = Math.abs(adjDelta);
-            if (curGold < buyCost) {
-              meta._blockedInsufficientFunds = true;
-              changes.push(`Not enough Gold (need ${buyCost}, have ${curGold})`);
-            } else {
-              g.character.gold = curGold - buyCost;
-              changes.push(`-${buyCost} Gold`);
-              recordGoldTransaction(g, 'buy', buyCost, lastActionRaw || 'Purchase', g.character.gold);
-              g._lastGoldTx = { delta: -buyCost, turn: g.turn || 0 };
-            }
+            const consumedNow = isActionConsumingNow(lastActionRaw, clean);
+            const itemNames = (Array.isArray(meta.items) && meta.items.length) ? meta.items.map(x => x.name).join(', ') : '';
+            meta._deferredTx = {
+              kind: 'buy',
+              amount: buyCost,
+              label: itemNames ? `${isBuyCtx ? 'Buy' : 'Pay for'} ${itemNames}?` : `${isBuyCtx ? 'Pay for' : 'Approve Gold deduction for'} "${String(lastActionRaw || 'Story event').slice(0, 60)}"?`,
+              items: Array.isArray(meta.items) ? meta.items.slice() : [],
+              consumedImmediately: consumedNow,
+              g
+            };
           } else {
             const curGold = Math.max(0, Number(g.character.gold) || 0);
             const nextGold = Math.max(0, curGold + adjDelta);
@@ -9359,7 +9405,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
             g.character.gold = nextGold;
             if (actualDelta !== 0) {
               changes.push(`${actualDelta > 0 ? '+' : ''}${actualDelta} Gold`);
-              recordGoldTransaction(g, actualDelta < 0 ? 'buy' : 'received', Math.abs(actualDelta), lastActionRaw || 'Story event', g.character.gold);
+              recordGoldTransaction(g, 'received', Math.abs(actualDelta), lastActionRaw || 'Story event', g.character.gold);
             }
             g._lastGoldTx = { delta: adjDelta, turn: g.turn || 0 };
             if (actualDelta > 0 && _justCompletedQuest) g._lastQuestPayoutTurn = g.turn || 0;
@@ -9383,7 +9429,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
             }
             continue;
           }
-          if (meta._blockedInsufficientFunds) continue;
+          if (meta._blockedInsufficientFunds || (meta._deferredTx && meta._deferredTx.kind === 'buy')) continue;
           const _lastP = (Array.isArray(g.log) ? ([...g.log].reverse().find(x => x && x.type === 'player' && !x.pendingRollNotice)?.text || '') : '');
           if (isConsumableItemObj(it) && isActionConsumingNow(_lastP, clean)) {
             changes.push(`Consumed: ${it.name}`);
@@ -9898,6 +9944,16 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
           warnEl.classList.add('hidden');
         }
       }
+      const adjRow = document.getElementById('tx-adjust-row');
+      const adjInp = document.getElementById('tx-adjust-input');
+      if (adjRow && adjInp) {
+        if (isBuy) {
+          adjRow.classList.remove('hidden');
+          adjInp.value = String(tx.amount);
+        } else {
+          adjRow.classList.add('hidden');
+        }
+      }
       if (btnOk) {
         btnOk.disabled = cannotAfford;
         btnOk.textContent = isBuy ? `Pay ${tx.amount} Gold` : `Sell for ${tx.amount} Gold`;
@@ -9969,6 +10025,33 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
 
     document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('btn-tx-cancel')?.addEventListener('click', () => resolvePendingTx(false));
+      document.getElementById('tx-adjust-input')?.addEventListener('input', (ev) => {
+        if (!_pendingTx || _pendingTx.kind !== 'buy' || !_pendingTx.g || !_pendingTx.g.character) return;
+        const val = Math.max(0, Math.floor(Number(ev.target.value) || 0));
+        _pendingTx.amount = val;
+        const curGold = Math.max(0, Number(_pendingTx.g.character.gold) || 0);
+        const nextGold = curGold - val;
+        const cannotAfford = val > curGold;
+        const amtEl = document.getElementById('tx-confirm-amount');
+        const balEl = document.getElementById('tx-confirm-balance');
+        const warnEl = document.getElementById('tx-confirm-warning');
+        const btnOk = document.getElementById('btn-tx-confirm');
+        if (amtEl) amtEl.textContent = `-${val} Gold`;
+        if (balEl) balEl.textContent = `${curGold} → ${Math.max(0, nextGold)} Gold`;
+        if (warnEl) {
+          if (cannotAfford) {
+            warnEl.textContent = `Not enough Gold (need ${val}, have ${curGold}).`;
+            warnEl.classList.remove('hidden');
+          } else {
+            warnEl.textContent = '';
+            warnEl.classList.add('hidden');
+          }
+        }
+        if (btnOk) {
+          btnOk.disabled = cannotAfford;
+          btnOk.textContent = `Pay ${val} Gold`;
+        }
+      });
       document.getElementById('btn-tx-confirm')?.addEventListener('click', () => resolvePendingTx(true));
       document.getElementById('btn-bet-cancel')?.addEventListener('click', () => resolvePendingBet(false));
       document.getElementById('btn-bet-confirm')?.addEventListener('click', () => resolvePendingBet(true));
@@ -10271,16 +10354,18 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         if (payM && !isSellAction) {
           const rawAmt = parseInt(payM[1], 10);
           const adjDelta = sanitizeGoldDeltaForContext(-rawAmt, lpLower, cleanBody, g);
-          const dup = g._lastGoldTx && g._lastGoldTx.delta === adjDelta && ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 1);
+          const _dupLedgerFallback = Array.isArray(g.txLedger) && g.txLedger.slice(-5).some(tx => tx && tx.kind === 'PAID' && tx.amount === Math.abs(adjDelta) && Math.abs((g.turn || 0) - (Number(tx.turn) || 0)) <= 2);
+          const dup = _dupLedgerFallback || (g._lastGoldTx && g._lastGoldTx.delta === adjDelta && ((g.turn || 0) - (g._lastGoldTx.turn || 0) <= 1));
           if (adjDelta < 0 && !dup) {
-            const curGold = Math.max(0, Number(g.character.gold) || 0);
             const buyCost = Math.abs(adjDelta);
-            if (curGold >= buyCost) {
-              g.character.gold = curGold - buyCost;
-              metaChanges.push(`-${buyCost} Gold`);
-              recordGoldTransaction(g, 'buy', buyCost, lastPlayerText || 'Purchase', g.character.gold);
-              g._lastGoldTx = { delta: -buyCost, turn: g.turn || 0 };
-            }
+            meta._deferredTx = {
+              kind: 'buy',
+              amount: buyCost,
+              label: `Approve Gold deduction for "${String(lastPlayerText || 'Story event').slice(0, 60)}"?`,
+              items: Array.isArray(meta.items) ? meta.items.slice() : [],
+              consumedImmediately: isActionConsumingNow(lastPlayerText, cleanBody),
+              g
+            };
           }
         } else if (gainM) {
           const amt = parseInt(gainM[1], 10);
@@ -10332,7 +10417,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       SoundFX.click();
       renderPlay();
       saveSession();
-      if (meta && meta._deferredTx && meta._deferredTx.kind === 'sell') {
+      if (meta && meta._deferredTx) {
         openTxConfirmModal(meta._deferredTx);
       }
       autoEnrichMissingCodexBios(g);
@@ -11110,7 +11195,7 @@ Rules:
               (_oocParsed.meta.abilities && _oocParsed.meta.abilities.length) ||
               (_oocParsed.meta.items && _oocParsed.meta.items.length) ||
               (_oocParsed.meta.statDeltas && _oocParsed.meta.statDeltas.length) ||
-              _oocParsed.meta.location || _oocParsed.meta.goldDelta
+              _oocParsed.meta.location || _oocParsed.meta.goldDelta || typeof _oocParsed.meta.setGold === 'number'
             );
             if (_hasMenuEdits) {
               const _oocMetaChanges = applyAIMetaTags(g, _oocParsed.meta, _oocText);
