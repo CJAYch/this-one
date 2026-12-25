@@ -1260,19 +1260,19 @@
   <div id="bet-confirm-modal" class="hidden fixed inset-0 z-[71] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
     <div class="w-full max-w-sm rounded-2xl bg-[#131318] border border-amber-500/40 shadow-2xl p-5 space-y-3.5">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-violet-500/20 text-violet-300 border border-violet-400/35">Wager</span>
+        <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-violet-500/20 text-violet-300 border border-violet-400/35">Buy-In Required</span>
         <span id="bet-confirm-win-badge" class="text-sm font-bold text-emerald-300 tabular-nums">Win: +10 Gold</span>
       </div>
       <div class="space-y-1">
-        <h3 class="text-base font-bold text-white">Confirm Your Bet</h3>
-        <p id="bet-confirm-desc" class="text-xs text-gray-300 leading-relaxed">Choose your wager before rolling for chance.</p>
+        <h3 class="text-base font-bold text-white">Confirm Buy-In</h3>
+        <p id="bet-confirm-desc" class="text-xs text-gray-300 leading-relaxed">A buy-in is required before starting any hand, bet, or wager.</p>
       </div>
       <div class="space-y-1.5">
         <div class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Preset Wager</div>
         <div id="bet-preset-grid" class="grid grid-cols-3 gap-1.5"></div>
       </div>
       <div class="space-y-1">
-        <label for="bet-custom-input" class="block text-[10px] font-semibold uppercase tracking-wider text-gray-400">Custom Bet (Gold)</label>
+        <label for="bet-custom-input" class="block text-[10px] font-semibold uppercase tracking-wider text-gray-400">Custom Buy-In (Gold)</label>
         <input id="bet-custom-input" type="number" inputmode="numeric" min="1" step="1" class="w-full h-10 px-3 rounded-xl bg-void border border-white/[0.12] text-sm font-semibold text-white tabular-nums focus:outline-none focus:border-amber-400" placeholder="Enter Gold amount..." />
       </div>
       <div class="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 space-y-1.5 text-xs">
@@ -1281,7 +1281,7 @@
           <span id="bet-confirm-have" class="font-semibold text-amber-200 tabular-nums">0 Gold</span>
         </div>
         <div class="flex items-center justify-between">
-          <span class="text-gray-400">If You Win (1:1)</span>
+          <span class="text-gray-400">If You Win</span>
           <span id="bet-confirm-win-bal" class="font-semibold text-emerald-300 tabular-nums">0 → 0 Gold</span>
         </div>
         <div class="flex items-center justify-between">
@@ -1292,7 +1292,7 @@
       <p id="bet-confirm-warning" class="hidden text-[11px] text-rose-300 font-medium"></p>
       <div class="grid grid-cols-2 gap-2.5 pt-1">
         <button id="btn-bet-cancel" type="button" class="h-11 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-sm font-semibold text-gray-200 transition-colors">Cancel</button>
-        <button id="btn-bet-confirm" type="button" class="h-11 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/50 text-sm font-semibold text-amber-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Bet &amp; Roll</button>
+        <button id="btn-bet-confirm" type="button" class="h-11 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/50 text-sm font-semibold text-amber-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Buy In &amp; Roll</button>
       </div>
     </div>
   </div>
@@ -8885,7 +8885,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
 - FORBIDDEN: Passive filler like "Wait for her to make the next move", "Watch and see what happens", or "Wait quietly". Always offer active, forward-moving choices or direct spoken dialogue.
 - PRICES ON BUYING CHOICES: ONLY include a price (e.g., "Order Miso Soup (-8 Gold)", "Buy Kunai Set (-15 Gold)") when the choice explicitly buys, orders, rents, or pays for a SPECIFIC named item/service. NEVER put a price on visiting, entering, browsing, leaving, or asking about a store (e.g., "Visit weapon shop" — NO price!).
 - MULTI-ITEM TOTALS (MATH ACCURACY): Whenever a choice or purchase buys multiple items or quantities at once, ALWAYS add every item's exact unit price (qty × unit price for each item summed together—e.g., 2 × 12 + 6 = 30 Gold), double-check the math, list the itemized total briefly, and put the EXACT combined total in both the choice button (-30 Gold) and [GOLD: -30].
-- GAMBLING & WAGER MATH (CRITICAL): Never deduct a bet before the outcome is decided. On the exact turn a bet/gamble resolves, emit [GOLD:] with the EXACT net result:
+- GAMBLING & WAGER MATH (CRITICAL): EVERY hand, bet, and wager REQUIRES a confirmed buy-in before it can start. If no buy-in has been confirmed/placed (or the player has no Gold for a buy-in), DO NOT deal cards, spin, roll, or start the wager—ask them to confirm a buy-in first. Never deduct a bet before the outcome is decided. On the exact turn a confirmed bet/gamble resolves, emit [GOLD:] with the EXACT net result:
   • Loss of W Gold → [GOLD: -W] (exact amount wagered).
   • Even-money (1:1) win of W Gold → [GOLD: +W] (net profit gained, NOT +2W).
   • Higher-odds or pot win (e.g. 2:1, 3:2, multi-player pot) → [GOLD: +NetProfit] (total payout minus your own wager).
@@ -9372,7 +9372,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
             !_justCompletedQuest &&
             !/\b(sell|sold|another|second|loot|treasure|chest)\b/.test(lastActionStr))
         );
-        const _activeBetNow = Boolean(g._activeGamblingBet && Math.abs((g.turn || 0) - (g._activeGamblingBet.turn || 0)) <= 1);
+        const _activeBetNow = Boolean(g._activeGamblingBet && g._activeGamblingBet.buyInConfirmed !== false && Number(g._activeGamblingBet.amount) >= 1 && Math.abs((g.turn || 0) - (g._activeGamblingBet.turn || 0)) <= 1);
         const _alreadyPreConfirmed = Boolean(g._preConfirmedGoldTx && g._preConfirmedGoldTx.kind === (isBuyCtx ? 'buy' : 'sell') && Math.abs((g.turn || 0) - (g._preConfirmedGoldTx.turn || 0)) <= 1);
         if (adjDelta && !isRepeatCharge && !isRepeatPayout && !_alreadyPreConfirmed && !_activeBetNow) {
           if (isSellCtx) {
@@ -10063,13 +10063,68 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
 
     let _pendingBet = null;
 
+    function getGamblingGameProfile(rawText) {
+      const s = String(rawText || '').toLowerCase();
+      if (/\b(roulette)\b/.test(s)) {
+        if (/\b(number|straight[-\s]?up|single number|zero|00|\b\d{1,2}\b)\b/.test(s) && !/\b(bet\s+\d|wager\s+\d|\d+\s*(?:gold|g|coins?|ryo))\b/.test(s)) {
+          return { game: 'Roulette (Number)', oddsLabel: '35:1', multiplier: 35, critMult: null, critMin: 999, dcBump: 5 };
+        }
+        if (/\b(dozen|column|1st 12|2nd 12|3rd 12)\b/.test(s)) {
+          return { game: 'Roulette (Dozen)', oddsLabel: '2:1', multiplier: 2, critMult: null, critMin: 999, dcBump: 2 };
+        }
+        return { game: 'Roulette (Even)', oddsLabel: '1:1', multiplier: 1, critMult: null, critMin: 999, dcBump: 0 };
+      }
+      if (/\b(blackjack|21)\b/.test(s)) {
+        return { game: 'Blackjack', oddsLabel: '1:1 (3:2 Nat)', multiplier: 1, critMult: 1.5, critMin: 96, critLabel: '3:2 Natural', dcBump: 0 };
+      }
+      if (/\b(poker|hold'?em|texas)\b/.test(s)) {
+        const headsUp = /\b(1v1|heads[-\s]?up|one[-\s]?on[-\s]?one|against him|against her|single opponent)\b/.test(s);
+        return headsUp
+          ? { game: 'Poker (1v1)', oddsLabel: '1:1', multiplier: 1, critMult: null, critMin: 999, dcBump: 0 }
+          : { game: 'Poker (Pot)', oddsLabel: '2:1', multiplier: 2, critMult: 3, critMin: 95, critLabel: '3:1 Full Pot', dcBump: 1 };
+      }
+      if (/\b(slots?|slot machine)\b/.test(s)) {
+        return { game: 'Slots', oddsLabel: '2:1 (10:1 Jackpot)', multiplier: 2, critMult: 10, critMin: 98, critLabel: '10:1 Jackpot', dcBump: 2 };
+      }
+      if (/\b(lottery|raffle|big draw)\b/.test(s)) {
+        return { game: 'Lottery / Raffle', oddsLabel: '10:1', multiplier: 10, critMult: null, critMin: 999, dcBump: 4 };
+      }
+      if (/\b(exact dice|exact number|roll a [1-6]|single die|snake eyes)\b/.test(s)) {
+        return { game: 'Exact Dice', oddsLabel: '5:1', multiplier: 5, critMult: null, critMin: 999, dcBump: 3 };
+      }
+      if (/\b(dice|craps|cho[-\s]?han)\b/.test(s)) {
+        if (/\b(sum|exact|7|seven|double)\b/.test(s)) {
+          return { game: 'Dice (Exact Sum)', oddsLabel: '4:1', multiplier: 4, critMult: null, critMin: 999, dcBump: 2 };
+        }
+        return { game: 'Dice (Even/Odd)', oddsLabel: '1:1', multiplier: 1, critMult: null, critMin: 999, dcBump: 0 };
+      }
+      if (/\b(coin flip|flip a coin|heads or tails)\b/.test(s)) {
+        return { game: 'Coin Flip', oddsLabel: '1:1', multiplier: 1, critMult: null, critMin: 999, dcBump: 0 };
+      }
+      if (/\b(high[-\s]?low|double or nothing)\b/.test(s)) {
+        return { game: 'High / Low', oddsLabel: '1:1', multiplier: 1, critMult: null, critMin: 999, dcBump: 0 };
+      }
+      return { game: 'Wager', oddsLabel: '1:1', multiplier: 1, critMult: null, critMin: 999, dcBump: 0 };
+    }
+
+    function calculateGamblingWinProfit(betAmt, profile, rollNum = 0) {
+      const amt = Math.max(0, Math.round(Number(betAmt) || 0));
+      const prof = profile || { game: 'Wager', oddsLabel: '1:1', multiplier: 1, critMult: null, critMin: 999 };
+      const isCrit = prof.critMult && Number(rollNum) >= (prof.critMin || 999);
+      const mult = isCrit ? prof.critMult : (prof.multiplier || 1);
+      const profit = Math.round(amt * mult);
+      const totalReturn = amt + profit;
+      const tag = isCrit && prof.critLabel ? `${prof.game} ${prof.critLabel}!` : `${prof.game} ${prof.oddsLabel.split(' ')[0]}`;
+      return { profit, totalReturn, multiplier: mult, isCrit, tag };
+    }
+
     function isGamblingActionText(rawText) {
       const s = String(rawText || '').toLowerCase().trim();
       if (!s) return false;
       if (/\b(ask|about|watch|observe|leave|walk away|decline|refuse|stop|check rules|how to play)\b/.test(s) && !/\b(bet|wager|gamble|stake|ante|double or nothing|play (?:dice|cards?|poker|blackjack|roulette|slots?)|flip a coin|coin flip|roll dice)\b/.test(s)) {
         return false;
       }
-      return /\b(gambl(?:e|ing)|bet(?:ting)?\s+(?:\d|on|some|my|all|gold|coins?|ryo)|^bet\b|wager(?:ing)?|all[-\s]?in|stake\s+\d|ante\s+up|double or nothing|coin flip|flip a coin|heads or tails|roll (?:the )?dice|play (?:dice|cards?|poker|blackjack|roulette|slots?)|high[-\s]?low)\b/.test(s);
+      return /\b(gambl(?:e|ing)|bet(?:ting)?\s+(?:\d|on|some|my|all|gold|coins?|ryo)|^bet\b|wager(?:ing)?|all[-\s]?in|stake\s+\d|ante\s+up|buy\s+in(?:to)?(?:\s+(?:a|the|another|new|next)\s+(?:hand|table|game|round))?|double or nothing|coin flip|flip a coin|heads or tails|roll (?:the )?dice|spin (?:the )?(?:wheel|slots?|roulette)|deal (?:me in|the cards|another hand)|(?:play|deal|start|join|new|next|another)\s+(?:a\s+|the\s+)?hand\b|hand of (?:cards?|poker|blackjack)|play (?:dice|cards?|poker|blackjack|roulette|slots?)|high[-\s]?low)\b/.test(s);
     }
 
     function extractBetAmountFromText(rawText, maxGold = 0) {
@@ -10093,19 +10148,21 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       const loseBal = document.getElementById('bet-confirm-lose-bal');
       const warnEl = document.getElementById('bet-confirm-warning');
       const btnOk = document.getElementById('btn-bet-confirm');
-      if (winBadge) winBadge.textContent = amt > 0 ? `Win: +${amt} Gold` : 'Pick Wager';
+      const prof = _pendingBet.profile || getGamblingGameProfile(_pendingBet.label || '');
+      const calc = calculateGamblingWinProfit(Math.max(0, amt), prof, 0);
+      if (winBadge) winBadge.textContent = amt > 0 ? `${prof.game} • ${prof.oddsLabel}` : `${prof.game} • ${prof.oddsLabel}`;
       if (haveEl) haveEl.textContent = `${curGold} Gold`;
-      if (winBal) winBal.textContent = `${curGold} → ${curGold + Math.max(0, amt)} Gold (+${Math.max(0, amt)})`;
+      if (winBal) winBal.textContent = `${curGold} → ${curGold + calc.profit} Gold (+${calc.profit}, ${calc.totalReturn} return)`;
       if (loseBal) loseBal.textContent = `${curGold} → ${Math.max(0, curGold - Math.max(0, amt))} Gold (-${Math.max(0, amt)})`;
       if (warnEl) {
         if (curGold <= 0) {
-          warnEl.textContent = 'You have 0 Gold to wager.';
+          warnEl.textContent = 'No Gold for a buy-in. Wager cannot start.';
           warnEl.classList.remove('hidden');
         } else if (amt > curGold) {
-          warnEl.textContent = `Not enough Gold (max bet is ${curGold} Gold).`;
+          warnEl.textContent = `Not enough Gold for this buy-in (max ${curGold} Gold).`;
           warnEl.classList.remove('hidden');
         } else if (amt < 1) {
-          warnEl.textContent = 'Enter a bet of at least 1 Gold.';
+          warnEl.textContent = 'A buy-in of at least 1 Gold is required before starting.';
           warnEl.classList.remove('hidden');
         } else {
           warnEl.textContent = '';
@@ -10114,7 +10171,7 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       }
       if (btnOk) {
         btnOk.disabled = !valid;
-        btnOk.textContent = valid ? `Bet ${amt} Gold & Roll` : 'Bet & Roll';
+        btnOk.textContent = valid ? `Buy In ${amt} Gold & Roll` : 'Buy-In Required';
       }
       document.querySelectorAll('#bet-preset-grid [data-bet-preset]').forEach(btn => {
         const pv = Number(btn.dataset.betPreset);
@@ -10127,10 +10184,17 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       _pendingBet = bet;
       const modal = document.getElementById('bet-confirm-modal');
       if (!modal || !bet || !bet.g || !bet.g.character) {
-        if (bet && typeof bet.onConfirm === 'function') bet.onConfirm(bet.suggestedAmount || 10);
+        _pendingBet = null;
+        if (typeof showToast === 'function') showToast('Buy-in required — wager not started.', 'error');
         return;
       }
       const curGold = Math.max(0, Number(bet.g.character.gold) || 0);
+      if (curGold < 1) {
+        _pendingBet = null;
+        if (typeof showToast === 'function') showToast('No Gold for a buy-in — wager not started.', 'error');
+        if (typeof SoundFX !== 'undefined' && SoundFX.fail) SoundFX.fail();
+        return;
+      }
       const descEl = document.getElementById('bet-confirm-desc');
       if (descEl) descEl.textContent = bet.label || 'Choose your wager before rolling for chance.';
       const presetsRaw = [5, 10, 25, 50, 100];
@@ -10168,17 +10232,19 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       _pendingBet = null;
       if (!bet || !bet.g || !bet.g.character) return;
       if (!confirmed) {
-        if (typeof showToast === 'function') showToast('Bet cancelled.', 'info');
+        if (typeof showToast === 'function') showToast('No buy-in placed — wager not started.', 'info');
         return;
       }
       const curGold = Math.max(0, Number(bet.g.character.gold) || 0);
       const inp = document.getElementById('bet-custom-input');
       const amt = Math.floor(Number(inp ? inp.value : 0) || 0);
       if (amt < 1 || amt > curGold) {
-        if (typeof showToast === 'function') showToast('Invalid bet amount.', 'error');
+        if (typeof showToast === 'function') showToast('A valid buy-in is required — wager not started.', 'error');
+        if (typeof SoundFX !== 'undefined' && SoundFX.fail) SoundFX.fail();
         return;
       }
-      bet.g._activeGamblingBet = { amount: amt, turn: (bet.g.turn || 0) + 1, label: bet.label || 'Gambling bet' };
+      const _prof = bet.profile || getGamblingGameProfile(bet.label || '');
+      bet.g._activeGamblingBet = { amount: amt, turn: (bet.g.turn || 0) + 1, label: bet.label || 'Gambling bet', profile: _prof, buyInConfirmed: true };
       if (typeof bet.onConfirm === 'function') bet.onConfirm(amt);
     }
 
@@ -10319,16 +10385,17 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         if (g.log[i].type === 'player' && !g.log[i].pendingRollNotice) { lastPlayerText = g.log[i].text || ''; break; }
       }
       const lpLower = lastPlayerText.toLowerCase();
-      const _activeBet = (g._activeGamblingBet && Math.abs((g.turn || 0) - (g._activeGamblingBet.turn || 0)) <= 1) ? g._activeGamblingBet : null;
+      const _activeBet = (g._activeGamblingBet && g._activeGamblingBet.buyInConfirmed !== false && Number(g._activeGamblingBet.amount) >= 1 && Math.abs((g.turn || 0) - (g._activeGamblingBet.turn || 0)) <= 1) ? g._activeGamblingBet : null;
       if (_activeBet && rollInfo && typeof rollInfo.passed === 'boolean') {
         const betAmt = Math.max(0, Math.round(Number(_activeBet.amount) || 0));
         const curGold = Math.max(0, Number(g.character.gold) || 0);
         if (betAmt > 0) {
           if (rollInfo.passed) {
-            g.character.gold = curGold + betAmt;
-            metaChanges.push(`+${betAmt} Gold (Bet Won)`);
-            recordGoldTransaction(g, 'received', betAmt, `Won bet: ${_activeBet.label || 'Gambling'}`, g.character.gold);
-            g._lastGoldTx = { delta: betAmt, turn: g.turn || 0 };
+            const winCalc = calculateGamblingWinProfit(betAmt, _activeBet.profile || getGamblingGameProfile(_activeBet.label || ''), rollInfo.roll || 0);
+            g.character.gold = curGold + winCalc.profit;
+            metaChanges.push(`+${winCalc.profit} Gold (${winCalc.tag} • ${winCalc.totalReturn} return)`);
+            recordGoldTransaction(g, 'received', winCalc.profit, `Won ${winCalc.tag}: ${_activeBet.label || 'Gambling'}`, g.character.gold);
+            g._lastGoldTx = { delta: winCalc.profit, turn: g.turn || 0 };
           } else {
             const actualLoss = Math.min(curGold, betAmt);
             g.character.gold = Math.max(0, curGold - actualLoss);
@@ -10635,14 +10702,20 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
 
       if (!skipTxConfirm && !choice.isCommand && typeof isGamblingActionText === 'function' && isGamblingActionText(choice.label)) {
         const curGold = Math.max(0, Number(g.character.gold) || 0);
+        if (curGold < 1) {
+          if (typeof showToast === 'function') showToast('Buy-in required: you need at least 1 Gold to start a wager.', 'error');
+          if (typeof SoundFX !== 'undefined' && SoundFX.fail) SoundFX.fail();
+          return;
+        }
         const suggested = extractBetAmountFromText(choice.label, curGold);
         openBetConfirmModal({
           label: choice.label,
           suggestedAmount: suggested,
           g,
           onConfirm: (amt) => {
-            const labelWithBet = /\b\d+\s*(?:gold|g|coins?|ryo)\b/i.test(choice.label) ? choice.label : `${choice.label} (${amt} Gold bet)`;
-            executeCustomAction(labelWithBet, true, { attr: choice.attr || 'cunning', tag: choice.tag || 'Intelligence', dc: choice.dc || 10 }, true);
+            const labelWithBet = /\b\d+\s*(?:gold|g|coins?|ryo)\b/i.test(choice.label) ? choice.label : `${choice.label} (${amt} Gold buy-in)`;
+            const _bp = getGamblingGameProfile(choice.label);
+            executeCustomAction(labelWithBet, true, { attr: choice.attr || 'cunning', tag: choice.tag || 'Intelligence', dc: (choice.dc || 10) + (_bp.dcBump || 0) }, true);
           }
         });
         return;
@@ -10991,14 +11064,20 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
       const _alreadyBetThisTurn = Boolean(g._activeGamblingBet && Math.abs((g.turn || 0) - (g._activeGamblingBet.turn || 0)) <= 1);
       if (!skipTxConfirm && !_isOocOrStat && !_isDirectCorrection && !_alreadyBetThisTurn && typeof isGamblingActionText === 'function' && isGamblingActionText(text)) {
         const curGold = Math.max(0, Number(g.character.gold) || 0);
+        if (curGold < 1) {
+          if (typeof showToast === 'function') showToast('Buy-in required: you need at least 1 Gold to start a wager.', 'error');
+          if (typeof SoundFX !== 'undefined' && SoundFX.fail) SoundFX.fail();
+          return;
+        }
         const suggested = extractBetAmountFromText(text, curGold);
         openBetConfirmModal({
           label: text,
           suggestedAmount: suggested,
           g,
           onConfirm: (amt) => {
-            const textWithBet = /\b\d+\s*(?:gold|g|coins?|ryo)\b/i.test(text) ? text : `${text} (${amt} Gold bet)`;
-            executeCustomAction(textWithBet, true, forcedCheck || { attr: 'cunning', tag: 'Intelligence', dc: 10 }, true);
+            const textWithBet = /\b\d+\s*(?:gold|g|coins?|ryo)\b/i.test(text) ? text : `${text} (${amt} Gold buy-in)`;
+            const _bp = getGamblingGameProfile(text);
+            executeCustomAction(textWithBet, true, forcedCheck || { attr: 'cunning', tag: 'Intelligence', dc: 10 + (_bp.dcBump || 0) }, true);
           }
         });
         return;
