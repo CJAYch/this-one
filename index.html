@@ -1323,6 +1323,7 @@
         <button data-genre="Dark Fantasy" class="genre-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface text-gray-300 border border-edge hover:border-gray-500 transition-colors">Dark Fantasy</button>
         <button data-genre="Anime" class="genre-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface text-gray-300 border border-edge hover:border-gray-500 transition-colors">Anime</button>
         <button data-genre="Cartoon" class="genre-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface text-gray-300 border border-edge hover:border-gray-500 transition-colors">Cartoon</button>
+        <button data-genre="Video Games" class="genre-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface text-gray-300 border border-edge hover:border-gray-500 transition-colors">Video Games</button>
         <button data-genre="Life Sim" class="genre-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface text-gray-300 border border-edge hover:border-gray-500 transition-colors">Life Sim</button>
         <button data-genre="Custom" class="genre-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface text-gray-300 border border-edge hover:border-gray-500 transition-colors">Custom</button>
       </div>
@@ -2292,6 +2293,35 @@
     // =========================================================================
     // CURATED WORLDS & BRANCHING STORY DATA
     // =========================================================================
+    function makeGameCoverSvg(title, badge, accent, bg1, bg2, glyph) {
+      const safeTitle = String(title || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const safeBadge = String(badge || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${bg1}"/>
+            <stop offset="55%" stop-color="${bg2}"/>
+            <stop offset="100%" stop-color="#07080d"/>
+          </linearGradient>
+          <radialGradient id="glow" cx="50%" cy="42%" r="55%">
+            <stop offset="0%" stop-color="${accent}" stop-opacity="0.32"/>
+            <stop offset="100%" stop-color="${accent}" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="640" height="480" fill="url(#bg)"/>
+        <rect width="640" height="480" fill="url(#glow)"/>
+        <g stroke="${accent}" stroke-opacity="0.16" stroke-width="1.5" fill="none">
+          <circle cx="320" cy="205" r="118"/>
+          <circle cx="320" cy="205" r="146" stroke-dasharray="6 10"/>
+          <line x1="80" y1="365" x2="560" y2="365"/>
+        </g>
+        <g transform="translate(260,145) scale(5)" fill="none" stroke="${accent}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" opacity="0.92">${glyph}</g>
+        <text x="320" y="346" text-anchor="middle" fill="${accent}" font-family="system-ui,-apple-system,sans-serif" font-size="16" font-weight="700" letter-spacing="4">${safeBadge.toUpperCase()}</text>
+        <text x="320" y="405" text-anchor="middle" fill="#f8fafc" font-family="system-ui,-apple-system,sans-serif" font-size="34" font-weight="800" letter-spacing="0.5">${safeTitle}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
     const WORLDS = [
       {
         id: 'ironbound_guild',
@@ -4197,6 +4227,569 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
         }
       },
       {
+        id: 'halo',
+        title: 'UNSC: Halo Ring',
+        genre: 'Video Games',
+        rating: '9.4',
+        players: '41.2k',
+        difficulty: 'Hard',
+        image: makeGameCoverSvg('HALO RING', 'UNSC SCI-FI', '#38bdf8', '#082032', '#0f3042', '<circle cx="12" cy="12" r="9"/><path d="M5.6 18.4C8.4 13.5 15.6 13.5 18.4 18.4"/><circle cx="12" cy="9" r="2.5"/>'),
+        tagline: 'Drop onto an ancient Halo ring as a UNSC Spartan or ODST—coordinate with your shipboard AI and push back the Covenant.',
+        startNode: 'intro',
+        character: {
+          name: 'John', role: 'ODST Recruit', level: 1, xp: 0, hp: 100, maxHp: 100, energy: 100, maxEnergy: 100, gold: 45,
+          attrs: { might: 7, cunning: 6, lore: 6, charm: 5 }
+        },
+        inventory: [
+          { id: 'halo_ma5', name: 'MA5D Assault Rifle', type: 'weapon', desc: 'Standard UNSC bullpup rifle with digital ammo counter and reliable burst fire.' },
+          { id: 'halo_m6', name: 'M6G Magnum Sidearm', type: 'weapon', desc: 'Heavy high-caliber UNSC pistol prized for pinpoint headshots.' },
+          { id: 'halo_bio', name: 'Biofoam Canister', type: 'consumable', desc: 'Rapid combat sealant that restores 35 HP.', effect: { hp: 35 } }
+        ],
+        quests: [
+          { id: 'q_halo_beacon', title: 'Secure the Alpha Beacon', desc: 'Regroup with Sergeant Johnson at the ridge relay and verify the Covenant drop zone.', status: 'active' }
+        ],
+        codex: [
+          { name: 'Master Chief (John-117)', kind: 'character', role: 'SPARTAN-II Commander', attitude: 'Neutral', note: 'Humanity’s most decorated Spartan supersoldier, clad in olive-green MJOLNIR Powered Assault Armor.' },
+          { name: 'Cortana', kind: 'character', role: 'Smart AI', attitude: 'Neutral', note: 'Brilliant UNSC smart AI with sharp wit, tactical mastery, and instant access to Forerunner networks.' },
+          { name: 'Sergeant Avery Johnson', kind: 'character', role: 'UNSC Marine Sergeant', attitude: 'Friendly', note: 'Cigar-chomping veteran Marine who keeps squads alive with grit and gallows humor.' }
+        ],
+        nodes: {
+          intro: {
+            location: 'Installation 04 — Crash Ridge Perimeter',
+            text: `Emerald sky bends upward into a colossal ring stretching across the horizon. Plasma scorch marks hiss along shattered drop-pod plating as Sergeant Johnson waves you toward a rocky overlook.\n\n"Hope you packed your good boots, rookie. Covenant Banshees are sweeping the valley, and Command wants that relay beacon lit before nightfall."`,
+            choices: [
+              { label: 'Advance toward the ridge relay with Johnson', tag: 'Safe', next: 'halo_ridge', reward: { xp: 10 } },
+              { label: 'Scan the valley horizon for Covenant patrols', tag: 'Safe', next: 'halo_ridge', reward: { xp: 10 } },
+              { label: 'Check the comms uplink for Spartan signal', tag: 'Safe', next: 'halo_ridge', reward: { xp: 10 } }
+            ]
+          },
+          halo_ridge: {
+            location: 'Installation 04 — Alpha Relay Station',
+            text: `Blue Forerunner glyphs pulse beneath moss-covered steel. Your motion tracker pings faint yellow blips moving along the canyon floor below.`,
+            choices: [
+              { label: 'Set up an ambush overlooking the canyon pass', tag: 'Safe', next: 'intro', reward: { xp: 10 } },
+              { label: 'Request Cortana to analyze the Forerunner console', tag: 'Safe', next: 'intro', reward: { xp: 10 } }
+            ]
+          }
+        }
+      },
+      {
+        id: 'ffx',
+        title: 'Pilgrimage of Spira',
+        genre: 'Video Games',
+        rating: '9.5',
+        players: '38.7k',
+        difficulty: 'Normal',
+        image: makeGameCoverSvg('SPIRA', 'FINAL FANTASY X', '#2dd4bf', '#083344', '#115e59', '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),
+        tagline: 'Journey across the sunlit islands of Spira as a Guardian or Summoner—master the Sphere Grid, invoke Aeons, and defy Sin.',
+        startNode: 'intro',
+        character: {
+          name: 'Tidus', role: 'Apprentice Guardian', level: 1, xp: 0, hp: 100, maxHp: 100, energy: 100, maxEnergy: 100, gold: 50,
+          attrs: { might: 6, cunning: 6, lore: 6, charm: 6 }
+        },
+        inventory: [
+          { id: 'ffx_blade', name: 'Brotherhood-Style Longsword', type: 'weapon', desc: 'Lightweight Spira blade balanced for quick strikes against fiends.' },
+          { id: 'ffx_pot', name: 'Hi-Potion', type: 'consumable', desc: 'Glowing green restorative flask that heals 35 HP.', effect: { hp: 35 } },
+          { id: 'ffx_sphere', name: 'Blank Ability Sphere', type: 'key', desc: 'A luminescent glass sphere ready to record power on the Sphere Grid.' }
+        ],
+        quests: [
+          { id: 'q_ffx_trial', title: 'Begin the Besaid Pilgrimage', desc: 'Meet Summoner Yuna and her guardians at Besaid Temple before boarding the ferry to Kilika.', status: 'active' }
+        ],
+        codex: [
+          { name: 'Yuna', kind: 'character', role: 'Summoner of Besaid', attitude: 'Friendly', note: 'Gentle yet iron-willed summoner carrying the weight of Braska’s legacy and Spira’s hope.' },
+          { name: 'Auron', kind: 'character', role: 'Legendary Guardian', attitude: 'Neutral', note: 'Stoic crimson-coated swordsman who guarded Lord Braska on the last Calm.' },
+          { name: 'Wakka', kind: 'character', role: 'Besaid Aurochs Captain', attitude: 'Friendly', note: 'Loyal blitzball captain and Guardian devoted to protecting Besaid and Yuna.' }
+        ],
+        nodes: {
+          intro: {
+            location: 'Besaid Island — Village Crossroads',
+            text: `Turquoise surf washes against pale sand beneath swaying palms. Pyreflies drift quietly beside the stone arch leading toward Besaid Temple while villagers whisper about the ferry leaving for Kilika.\n\nWakka tosses a blitzball under one arm and grins. "Pilgrimage starts soon, ya? Better make sure your blade’s sharp and your Spheres are set—Sin doesn’t wait for anybody."`,
+            choices: [
+              { label: 'Head up the path to Besaid Temple', tag: 'Safe', next: 'ffx_beach', reward: { xp: 10 } },
+              { label: 'Ask Wakka about blitzball and the guardians', tag: 'Safe', next: 'ffx_beach', reward: { xp: 10 } },
+              { label: 'Practice sword forms on Besaid Beach', tag: 'Safe', next: 'ffx_beach', reward: { xp: 10 } }
+            ]
+          },
+          ffx_beach: {
+            location: 'Besaid Island — Coral Shore',
+            text: `Far beyond the reef, sunlight glints across the sea lane to Kilika. Distant chimes ring from the temple courtyard as Yuna steps outside with her staff.`,
+            choices: [
+              { label: 'Offer to escort Yuna to the harbor', tag: 'Safe', next: 'intro', reward: { xp: 10 } },
+              { label: 'Examine the glowing Sphere Pedestal nearby', tag: 'Safe', next: 'intro', reward: { xp: 10 } }
+            ]
+          }
+        }
+      },
+      {
+        id: 'gtav',
+        title: 'Los Santos: Heist Crew',
+        genre: 'Video Games',
+        rating: '9.3',
+        players: '56.4k',
+        difficulty: 'Normal',
+        image: makeGameCoverSvg('LOS SANTOS', 'GTA V CRIME', '#22c55e', '#0a1f14', '#163826', '<path d="M12 2L4 7v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V7l-8-5z"/><path d="M9 12l2 2 4-4"/>'),
+        tagline: 'Run jobs under the neon skyline of Los Santos—assemble a heist crew, tune getaway rides, and outsmart the FIB.',
+        startNode: 'intro',
+        character: {
+          name: 'Alex', role: 'Street Hustler', level: 1, xp: 0, hp: 100, maxHp: 100, energy: 100, maxEnergy: 100, gold: 250,
+          attrs: { might: 6, cunning: 7, lore: 6, charm: 6 }
+        },
+        inventory: [
+          { id: 'gtav_pistol', name: 'Compact 9mm Pistol', type: 'weapon', desc: 'Concealable street sidearm with matte polymer grip.' },
+          { id: 'gtav_phone', name: 'Burner Smartphone', type: 'key', desc: 'Encrypted contact list for Lester’s jobs, mechanics, and crew.' },
+          { id: 'gtav_sprunk', name: 'EgoChaser Bar', type: 'consumable', desc: 'Quick sugar-rush snack restoring 25 HP.', effect: { hp: 25 } }
+        ],
+        quests: [
+          { id: 'q_gtav_score', title: 'Scope the Vinewood Score', desc: 'Meet Lester Crest at the garment factory to pick your crew role and first heist approach.', status: 'active' }
+        ],
+        codex: [
+          { name: 'Michael De Santa', kind: 'character', role: 'Retired Bank Robber', attitude: 'Neutral', note: 'Sharp-suited ex-pro living in Rockford Hills, itching for one last big score.' },
+          { name: 'Franklin Clinton', kind: 'character', role: 'Wheelman', attitude: 'Friendly', note: 'Ambitious driver with razor-sharp reflexes behind any wheel in Los Santos.' },
+          { name: 'Lester Crest', kind: 'character', role: 'Heist Mastermind', attitude: 'Neutral', note: 'Paranoid, brilliant planner running blueprints and security hacks out of his factory.' }
+        ],
+        nodes: {
+          intro: {
+            location: 'Los Santos — Textile City Back Alley',
+            text: `Palm silhouettes glow amber against the dusk haze over downtown Los Santos. Low bass thumps from a passing tuner while sirens echo two blocks east toward Pillbox Hill.\n\nYour burner phone buzzes with a single text from Lester: *"Back door. Garment factory. Don’t bring heat—and don’t park a stolen car under my camera."*`,
+            choices: [
+              { label: 'Head inside the garment factory to meet Lester', tag: 'Safe', next: 'gtav_board', reward: { xp: 10 } },
+              { label: 'Swing by Los Santos Customs to check getaway rides', tag: 'Safe', next: 'gtav_board', reward: { xp: 10 } },
+              { label: 'Scout the alley cameras and escape routes first', tag: 'Safe', next: 'gtav_board', reward: { xp: 10 } }
+            ]
+          },
+          gtav_board: {
+            location: 'Los Santos — Lester’s Planning Room',
+            text: `Whiteboards packed with blueprints, guard schedules, and getaway routes glow under humming fluorescent tubes. Every clean heist comes down to two choices: Smart or Loud.`,
+            choices: [
+              { label: 'Review the Smart approach blueprints', tag: 'Safe', next: 'intro', reward: { xp: 10 } },
+              { label: 'Call Franklin to discuss getaway cars', tag: 'Safe', next: 'intro', reward: { xp: 10 } }
+            ]
+          }
+        }
+      },
+      {
+        id: 'skyrim',
+        title: 'Tamriel: Dragonborn',
+        genre: 'Video Games',
+        rating: '9.6',
+        players: '62.8k',
+        difficulty: 'Normal',
+        image: makeGameCoverSvg('SKYRIM', 'ELDER SCROLLS', '#cbd5e1', '#111827', '#1e293b', '<path d="M12 2l3 7h7l-5.5 4.2L18.5 21 12 16.8 5.5 21l2-7.8L2 9h7l3-7z"/>'),
+        tagline: 'Roam frozen peaks and ancient barrows—master the Thu’um, join Skyrim’s guilds, and face the return of the dragons.',
+        startNode: 'intro',
+        character: {
+          name: 'Dovah', role: 'Nord Wanderer', level: 1, xp: 0, hp: 100, maxHp: 100, energy: 100, maxEnergy: 100, gold: 60,
+          attrs: { might: 7, cunning: 5, lore: 6, charm: 6 }
+        },
+        inventory: [
+          { id: 'sky_sword', name: 'Steel Longsword', type: 'weapon', desc: 'Honest Skyrim steel honed on a Riverwood grindstone.' },
+          { id: 'sky_bow', name: 'Hunting Bow', type: 'weapon', desc: 'Recurve timber bow reliable for mountain game and bandits.' },
+          { id: 'sky_pot', name: 'Potion of Minor Healing', type: 'consumable', desc: 'Red glass vial restoring 35 HP.', effect: { hp: 35 } }
+        ],
+        quests: [
+          { id: 'q_sky_whiterun', title: 'Warning for Jarl Balgruuf', desc: 'Deliver news of the dragon sighting to Dragonsreach in Whiterun.', status: 'active' }
+        ],
+        codex: [
+          { name: 'Jarl Balgruuf the Greater', kind: 'character', role: 'Jarl of Whiterun', attitude: 'Neutral', note: 'Pragmatic, proud Jarl striving to keep Whiterun neutral and its people safe.' },
+          { name: 'Lydia', kind: 'character', role: 'Whiterun Housecarl', attitude: 'Friendly', note: 'Steadfast shield-maiden sworn to carry your burdens and guard your back.' },
+          { name: 'Paarthurnax', kind: 'character', role: 'Ancient Dragon Sage', attitude: 'Neutral', note: 'Wise dragon meditating atop the Throat of the World, master of the Way of the Voice.' }
+        ],
+        nodes: {
+          intro: {
+            location: 'Whiterun Hold — Riverwood Timber Gate',
+            text: `Pine smoke and cold mountain air drift over the cobbled road beside the White River. Above the peaks, the distant shadow of something winged passes across the Throat of the World.\n\nA Whiterun guard grips his iron spear tighter. "Dragons? Ha—till I see it with my own eyes. Still, if you’re heading to Dragonsreach, the Jarl’ll want to hear your account."`,
+            choices: [
+              { label: 'Follow the road north to Whiterun', tag: 'Safe', next: 'sky_gate', reward: { xp: 10 } },
+              { label: 'Visit the Sleeping Giant Inn for rumors', tag: 'Safe', next: 'sky_gate', reward: { xp: 10 } },
+              { label: 'Stop by Alvor’s forge to inspect steel gear', tag: 'Safe', next: 'sky_gate', reward: { xp: 10 } }
+            ]
+          },
+          sky_gate: {
+            location: 'Whiterun — Plains District',
+            text: `Banners bearing the golden horse snap in the wind above Jorrvaskr and the towering timber halls of Dragonsreach.`,
+            choices: [
+              { label: 'Climb the steps to Dragonsreach', tag: 'Safe', next: 'intro', reward: { xp: 10 } },
+              { label: 'Check the Companions hall at Jorrvaskr', tag: 'Safe', next: 'intro', reward: { xp: 10 } }
+            ]
+          }
+        }
+      },
+      {
+        id: 'borderlands',
+        title: 'Pandora: Vault Hunters',
+        genre: 'Video Games',
+        rating: '9.1',
+        players: '33.5k',
+        difficulty: 'Hard',
+        image: makeGameCoverSvg('PANDORA', 'BORDERLANDS', '#facc15', '#2b1b0a', '#422006', '<circle cx="12" cy="12" r="9"/><path d="M7.5 17L12 6l4.5 11"/><line x1="9" y1="13" x2="15" y2="13"/>'),
+        tagline: 'Chase Vault Keys across the dust-choked wastes of Pandora—loot absurd guns, trigger Action Skills, and shoot your way to glory.',
+        startNode: 'intro',
+        character: {
+          name: 'Krieg', role: 'Vault Hunter Rookie', level: 1, xp: 0, hp: 100, maxHp: 100, energy: 100, maxEnergy: 100, gold: 80,
+          attrs: { might: 6, cunning: 7, lore: 5, charm: 6 }
+        },
+        inventory: [
+          { id: 'bl_pistol', name: 'Jakobs Revolver (Common)', type: 'weapon', desc: 'Hard-hitting wood-grain wheelgun: fires as fast as you can pull the trigger.' },
+          { id: 'bl_shield', name: 'Tediore Energy Shield', type: 'armor', desc: 'Fast-recharging personal shield tuned for frontier skirmishes.' },
+          { id: 'bl_syring', name: 'Instant Health Vial', type: 'consumable', desc: 'Slams 40 HP right back into your bar.', effect: { hp: 40 } }
+        ],
+        quests: [
+          { id: 'q_bl_sanctuary', title: 'Reach Sanctuary Base', desc: 'Meet Lilith and Claptrap past the bandit ridge to claim your first Vault bounty.', status: 'active' }
+        ],
+        codex: [
+          { name: 'Lilith', kind: 'character', role: 'Siren & Commander', attitude: 'Neutral', note: 'Phasewalking Siren leading the Crimson Raiders with blazing Eridian power.' },
+          { name: 'Claptrap (CL4P-TP)', kind: 'character', role: 'General Purpose Robot', attitude: 'Friendly', note: 'Over-enthusiastic yellow Hyperion bot convinced he is your fearless leader.' },
+          { name: 'Handsome Jack', kind: 'character', role: 'Hyperion CEO', attitude: 'Hostile', note: 'Charismatic, ruthless corporate mastermind eyeing Pandora’s Vaults from orbit.' }
+        ],
+        nodes: {
+          intro: {
+            location: 'Pandora — Dustlands Skag Ridge',
+            text: `Heat shimmers over rusted shipping crates and painted Vault graffiti beneath a giant hovering Hyperion base. Claptrap rolls up with sparks popping out of his antenna.\n\n"Minion! Bad news: bandits stole the bounty board. Good news: that means extra loot! Grab a gun and follow my glorious chassis toward Sanctuary!"`,
+            choices: [
+              { label: 'Head up the canyon road with Claptrap', tag: 'Safe', next: 'bl_depot', reward: { xp: 10 } },
+              { label: 'Crack open the nearby yellow loot crate', tag: 'Safe', next: 'bl_depot', reward: { xp: 10 } },
+              { label: 'Check the Marcus Munitions vending machine', tag: 'Safe', next: 'bl_depot', reward: { xp: 10 } }
+            ]
+          },
+          bl_depot: {
+            location: 'Pandora — Abandoned Bandit Outpost',
+            text: `A scratched ECHO recorder blinks near a battered Catch-A-Ride console while distant skag howls bounce across the orange mesa.`,
+            choices: [
+              { label: 'Play the ECHO recorder for Vault clues', tag: 'Safe', next: 'intro', reward: { xp: 10 } },
+              { label: 'Hack the Catch-A-Ride for a runner', tag: 'Safe', next: 'intro', reward: { xp: 10 } }
+            ]
+          }
+        }
+      },
+      {
+        id: 'assassins_creed',
+        title: 'Brotherhood: Hidden Blade',
+        genre: 'Video Games',
+        rating: '9.3',
+        players: '39.4k',
+        difficulty: 'Normal',
+        image: makeGameCoverSvg('CREED', 'ASSASSIN BROTHERHOOD', '#f87171', '#1f1014', '#3b151e', '<path d="M12 3L5 20l7-5 7 5L12 3z"/>'),
+        tagline: 'Slip across Renaissance rooftops and sunlit piazzas—strike from the shadows with your Hidden Blade and thwart the Templars.',
+        startNode: 'intro',
+        character: {
+          name: 'Ezio', role: 'Assassin Initiate', level: 1, xp: 0, hp: 100, maxHp: 100, energy: 100, maxEnergy: 100, gold: 55,
+          attrs: { might: 6, cunning: 7, lore: 7, charm: 6 }
+        },
+        inventory: [
+          { id: 'ac_blade', name: 'Hidden Blade', type: 'weapon', desc: 'Wrist-mounted spring blade favored by the Assassin Brotherhood for silent takedowns.' },
+          { id: 'ac_knives', name: 'Throwing Knives (5)', type: 'weapon', desc: 'Balanced steel blades for rooftop sentries.' },
+          { id: 'ac_med', name: 'Herbal Medicine Vial', type: 'consumable', desc: 'Apothecary tonic restoring 30 HP.', effect: { hp: 30 } }
+        ],
+        quests: [
+          { id: 'q_ac_sync', title: 'Synchronize the Bell Tower', desc: 'Climb above Florence’s market district to map Templar patrols and locate the Brotherhood courier.', status: 'active' }
+        ],
+        codex: [
+          { name: 'Ezio Auditore', kind: 'character', role: 'Master Assassin', attitude: 'Friendly', note: 'Charismatic Florentine nobleman turned legendary Mentor of the Italian Brotherhood.' },
+          { name: 'Leonardo da Vinci', kind: 'character', role: 'Inventor & Ally', attitude: 'Friendly', note: 'Genius Renaissance polymath who decodes Codex pages and upgrades Hidden Blades.' },
+          { name: 'Rodrigo Borgia', kind: 'character', role: 'Templar Grand Master', attitude: 'Hostile', note: 'Cunning patriarch seeking Pieces of Eden to bend Italy to Templar control.' }
+        ],
+        nodes: {
+          intro: {
+            location: 'Florence — Piazza Rooftops, 1478',
+            text: `Terracotta tiles warm beneath your boots as church bells echo over crowded market stalls. Below, crimson-cloaked Borgia guards check merchant manifests while a lone white-hooded courier waits near the fountain.\n\nA whisper cuts across the eaves: *"Nothing is true, everything is permitted. Reach the bell tower before dusk."*`,
+            choices: [
+              { label: 'Scale the bell tower to synchronize the district', tag: 'Safe', next: 'ac_plaza', reward: { xp: 10 } },
+              { label: 'Leap down to blend with the market crowd', tag: 'Safe', next: 'ac_plaza', reward: { xp: 10 } },
+              { label: 'Use Eagle Vision to scan the courier and guards', tag: 'Safe', next: 'ac_plaza', reward: { xp: 10 } }
+            ]
+          },
+          ac_plaza: {
+            location: 'Florence — Mercato Vecchio',
+            text: `Lanterns flicker beneath Renaissance arches as merchants call out prices beside Leonardo’s workshop lane.`,
+            choices: [
+              { label: 'Meet Leonardo at his workshop', tag: 'Safe', next: 'intro', reward: { xp: 10 } },
+              { label: 'Shadow the Templar captain through the alley', tag: 'Safe', next: 'intro', reward: { xp: 10 } }
+            ]
+          }
+        }
+      },
+      {
+        id: 'elden_ring',
+        title: 'Lands Between: Tarnished',
+        genre: 'Video Games',
+        rating: '9.6',
+        players: '48.9k',
+        difficulty: 'Hard',
+        image: makeGameCoverSvg('ELDEN RING', 'LANDS BETWEEN', '#eab308', '#17140b', '#2c2410', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="9" r="3"/><path d="M8 17c1.2-2 6.8-2 8 0"/>'),
+        tagline: 'Follow the Guidance of Grace across shattered kingdoms—claim Great Runes, master Ashes of War, and challenge demigods.',
+        startNode: 'intro',
+        character: {
+          name: 'Tarnished', role: 'Wandering Tarnished', level: 1, xp: 0, hp: 100, maxHp: 100, energy: 100, maxEnergy: 100, gold: 40,
+          attrs: { might: 7, cunning: 5, lore: 6, charm: 5 }
+        },
+        inventory: [
+          { id: 'er_sword', name: 'Longsword (Square Off)', type: 'weapon', desc: 'Balanced knight’s blade imbued with a poise-breaking Ash of War.' },
+          { id: 'er_flask', name: 'Flask of Crimson Tears', type: 'consumable', desc: 'Sacred golden flask restoring 40 HP.', effect: { hp: 40 } }
+        ],
+        quests: [
+          { id: 'q_er_gate', title: 'Follow the Guidance of Grace', desc: 'Rest at the Church of Elleh and prepare to challenge Stormveil Castle.', status: 'active' }
+        ],
+        codex: [
+          { name: 'Melina', kind: 'character', role: 'Finger Maiden Guide', attitude: 'Neutral', note: 'Mysterious hooded traveler offering the accord of Torrent and the power to turn Runes into strength.' },
+          { name: 'Ranni the Witch', kind: 'character', role: 'Lunar Princess', attitude: 'Neutral', note: 'Enigmatic blue-skinned sorceress plotting the Age of Stars.' },
+          { name: 'Blaidd', kind: 'character', role: 'Half-Wolf Warrior', attitude: 'Friendly', note: 'Loyal shadow-bound swordsman serving Ranni with a colossal greatsword.' }
+        ],
+        nodes: {
+          intro: {
+            location: 'Limgrave — Church of Elleh',
+            text: `The golden boughs of the Erdtree blaze across the overcast sky, showering amber embers over crumbling marble ruins. A warm ray of Grace curls gently toward Stormveil Castle atop the northern cliffs.\n\nMelina materializes quietly beside the Site of Grace. *"I can play the role of maiden—turning Rune fragments into strength. Shall we make an accord?"*`,
+            choices: [
+              { label: 'Accept Melina’s accord at the Site of Grace', tag: 'Safe', next: 'er_path', reward: { xp: 10 } },
+              { label: 'Speak with Merchant Kalé by the campfire', tag: 'Safe', next: 'er_path', reward: { xp: 10 } },
+              { label: 'Scout the Tree Sentinel patrolling the road', tag: 'Safe', next: 'er_path', reward: { xp: 10 } }
+            ]
+          },
+          er_path: {
+            location: 'Limgrave — Gatefront Ruins',
+            text: `Godrick soldiers patrol beneath weathered stone arches as a distant horn drifts down from Stormhill.`,
+            choices: [
+              { label: 'Ride Torrent around the ruins toward Stormhill', tag: 'Safe', next: 'intro', reward: { xp: 10 } },
+              { label: 'Examine the nearby Spirit-Summoning shrine', tag: 'Safe', next: 'intro', reward: { xp: 10 } }
+            ]
+          }
+        }
+      },
+      {
+        id: 'witcher',
+        title: 'The Continent: Witcher',
+        genre: 'Video Games',
+        rating: '9.4',
+        players: '35.6k',
+        difficulty: 'Hard',
+        image: makeGameCoverSvg('THE WITCHER', 'MONSTER SLAYER', '#a78bfa', '#14111f', '#241c38', '<path d="M12 3l8 5v6l-8 7-8-7V8l8-5z"/><path d="M12 7v10M8 10h8"/>'),
+        tagline: 'Take monster contracts across war-torn kingdoms—draw steel for humans, silver for beasts, and weave Witcher Signs.',
+        startNode: 'intro',
+        character: {
+          name: 'Geralt', role: 'Witcher Initiate', level: 1, xp: 0, hp: 100, maxHp: 100, energy: 100, maxEnergy: 100, gold: 70,
+          attrs: { might: 7, cunning: 6, lore: 7, charm: 5 }
+        },
+        inventory: [
+          { id: 'w3_silver', name: 'Kaer Morhen Silver Sword', type: 'weapon', desc: 'Etched silver blade forged specifically for monsters and specters.' },
+          { id: 'w3_steel', name: 'Witcher Steel Sword', type: 'weapon', desc: 'Reliable forged steel for bandits and mortal foes.' },
+          { id: 'w3_swallow', name: 'Swallow Potion', type: 'consumable', desc: 'Amber Witcher elixir accelerating healing (+35 HP).', effect: { hp: 35 } }
+        ],
+        quests: [
+          { id: 'q_w3_griffin', title: 'Contract: Beast of White Orchard', desc: 'Investigate the notice board and track the monster terrorizing the village roads.', status: 'active' }
+        ],
+        codex: [
+          { name: 'Yennefer of Vengerberg', kind: 'character', role: 'Sorceress', attitude: 'Neutral', note: 'Brilliant, sharp-tongued mage draped in black and white, scented with lilac and gooseberries.' },
+          { name: 'Ciri', kind: 'character', role: 'Child of Elder Blood', attitude: 'Friendly', note: 'Swift swordswoman hunted by the Wild Hunt across worlds.' },
+          { name: 'Vesemir', kind: 'character', role: 'Master Witcher', attitude: 'Friendly', note: 'Oldest surviving Witcher of the School of the Wolf.' }
+        ],
+        nodes: {
+          intro: {
+            location: 'White Orchard — Village Notice Board',
+            text: `Your Wolf medallion hums faintly against your chest as wind rustles golden birch leaves. Scrawled parchment contracts flutter across the wooden board outside the tavern.\n\nA grizzled innkeep steps onto the porch. "Monster’s been stalking the orchard road since dawn. Coin’s good—if you live to spend it, Witcher."`,
+            choices: [
+              { label: 'Read the monster contract on the board', tag: 'Safe', next: 'w3_trail', reward: { xp: 10 } },
+              { label: 'Question the innkeep about the beast’s tracks', tag: 'Safe', next: 'w3_trail', reward: { xp: 10 } },
+              { label: 'Challenge a local merchant to a round of Gwent', tag: 'Safe', next: 'w3_trail', reward: { xp: 10 } }
+            ]
+          },
+          w3_trail: {
+            location: 'White Orchard — Crossroads Trail',
+            text: `Deep claw gouges split a fallen cart wheel. With Witcher Senses sharpened, a trail of dark blood leads toward the ruined mill.`,
+            choices: [
+              { label: 'Brew oils and prepare your silver blade', tag: 'Safe', next: 'intro', reward: { xp: 10 } },
+              { label: 'Track the blood trail toward the old mill', tag: 'Safe', next: 'intro', reward: { xp: 10 } }
+            ]
+          }
+        }
+      },
+      {
+        id: 'mass_effect',
+        title: 'Citadel: Spectre Program',
+        genre: 'Video Games',
+        rating: '9.3',
+        players: '29.8k',
+        difficulty: 'Normal',
+        image: makeGameCoverSvg('CITADEL', 'MASS EFFECT', '#60a5fa', '#0b162c', '#172554', '<path d="M12 2L20 7v10l-8 5-8-5V7l8-5z"/><circle cx="12" cy="12" r="3"/>'),
+        tagline: 'Lead a multi-species squad across the Milky Way—command Biotics, deploy Omni-Tools, and earn your Spectre status.',
+        startNode: 'intro',
+        character: {
+          name: 'Shepard', role: 'N7 Candidate', level: 1, xp: 0, hp: 100, maxHp: 100, energy: 100, maxEnergy: 100, gold: 80,
+          attrs: { might: 6, cunning: 7, lore: 6, charm: 7 }
+        },
+        inventory: [
+          { id: 'me_omni', name: 'Savvy Omni-Tool', type: 'key', desc: 'Holographic wrist computer for hacking, repairs, and omni-blade strikes.' },
+          { id: 'me_rifle', name: 'M-8 Avenger Assault Rifle', type: 'weapon', desc: 'Reliable Alliance rifle built for every theater in Citadel space.' },
+          { id: 'me_medi', name: 'Medi-Gel Dose', type: 'consumable', desc: 'All-in-one battlefield salve restoring 35 HP.', effect: { hp: 35 } }
+        ],
+        quests: [
+          { id: 'q_me_council', title: 'Citadel Briefing', desc: 'Report to the Presidium Tower and investigate rogue signal pings in the Wards.', status: 'active' }
+        ],
+        codex: [
+          { name: 'Garrus Vakarian', kind: 'character', role: 'Turian Marksman', attitude: 'Friendly', note: 'Sharp-shooting former C-Sec officer who believes results matter more than red tape.' },
+          { name: 'Liara T’Soni', kind: 'character', role: 'Asari Biotic Scholar', attitude: 'Friendly', note: 'Brilliant archaeologist specializing in Prothean ruins and biotic fields.' },
+          { name: 'Urdnot Wrex', kind: 'character', role: 'Krogan Battlemaster', attitude: 'Neutral', note: 'Ancient mercenary blending brutal shotgun power with biotic shockwaves.' }
+        ],
+        nodes: {
+          intro: {
+            location: 'Citadel — Presidium Promenade',
+            text: `Curving chrome walkways mirror glowing blue nebula clouds inside the rotating ring of the Citadel. Turian guards, asari diplomats, and salarian engineers flow past beside tranquil reflection pools.\n\nGarrus taps his visor and nods. "C-Sec buried the report, Commander. If you want proof before the Council hearing, we check the Lower Wards tonight."`,
+            choices: [
+              { label: 'Head down to the Lower Wards with Garrus', tag: 'Safe', next: 'me_wards', reward: { xp: 10 } },
+              { label: 'Meet Liara in the Archives about Prothean data', tag: 'Safe', next: 'me_wards', reward: { xp: 10 } },
+              { label: 'Brief the Citadel Council at the Tower', tag: 'Safe', next: 'me_wards', reward: { xp: 10 } }
+            ]
+          },
+          me_wards: {
+            location: 'Citadel — Chora’s Den District',
+            text: `Neon strips buzz above alien merchants and encrypted terminals tucked into shadowed corridors.`,
+            choices: [
+              { label: 'Use your Omni-Tool to decrypt the relay', tag: 'Safe', next: 'intro', reward: { xp: 10 } },
+              { label: 'Question the bartender for mercenary leads', tag: 'Safe', next: 'intro', reward: { xp: 10 } }
+            ]
+          }
+        }
+      },
+      {
+        id: 'rdr2',
+        title: 'Frontier: Outlaw Trail',
+        genre: 'Video Games',
+        rating: '9.5',
+        players: '44.1k',
+        difficulty: 'Normal',
+        image: makeGameCoverSvg('OUTLAW TRAIL', 'RED DEAD FRONTIER', '#fb923c', '#2a120a', '#431407', '<circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>'),
+        tagline: 'Ride the twilight of the American frontier—pull stagecoach jobs, track bounties, and keep your gang one step ahead of the law.',
+        startNode: 'intro',
+        character: {
+          name: 'Arthur', role: 'Frontier Outlaw', level: 1, xp: 0, hp: 100, maxHp: 100, energy: 100, maxEnergy: 100, gold: 65,
+          attrs: { might: 7, cunning: 6, lore: 5, charm: 6 }
+        },
+        inventory: [
+          { id: 'rdr_rev', name: 'Cattleman Revolver', type: 'weapon', desc: 'Single-action frontier wheelgun tuned for quick draws.' },
+          { id: 'rdr_rope', name: 'Braided Lasso', type: 'key', desc: 'Sturdy hemp rope for bounties, horses, and frontier trouble.' },
+          { id: 'rdr_tonic', name: 'Miracle Health Cure', type: 'consumable', desc: 'Herbal frontier tonic restoring 35 HP.', effect: { hp: 35 } }
+        ],
+        quests: [
+          { id: 'q_rdr_val', title: 'Rendezvous in Valentine', desc: 'Ride into Valentine to pick up camp supplies and check the sheriff’s bounty board.', status: 'active' }
+        ],
+        codex: [
+          { name: 'Arthur Morgan', kind: 'character', role: 'Senior Gunslinger', attitude: 'Friendly', note: 'Loyal, gruff outlaw keeping the gang fed and wrestling with his conscience.' },
+          { name: 'Dutch van der Linde', kind: 'character', role: 'Gang Leader', attitude: 'Neutral', note: 'Silver-tongued visionary always promising one last score.' },
+          { name: 'Sadie Adler', kind: 'character', role: 'Frontier Sharpshooter', attitude: 'Neutral', note: 'Fearless, fiercely independent gunslinger with no patience for fools.' }
+        ],
+        nodes: {
+          intro: {
+            location: 'New Hanover — Valentine Main Street',
+            text: `Amber dust swirls across muddy wagon ruts as piano music drifts through swinging saloon doors. Your horse snorts softly at the hitching post beside the sheriff’s office.\n\nDutch leans against the porch rail with a confident grin. "Keep your hat low and your eyes open. Town’s quiet—meaning someone’s sitting on a score."`,
+            choices: [
+              { label: 'Step into the saloon for leads and poker', tag: 'Safe', next: 'rdr_saloon', reward: { xp: 10 } },
+              { label: 'Check the bounty posters outside the sheriff’s office', tag: 'Safe', next: 'rdr_saloon', reward: { xp: 10 } },
+              { label: 'Visit the gunsmith to oil and upgrade gear', tag: 'Safe', next: 'rdr_saloon', reward: { xp: 10 } }
+            ]
+          },
+          rdr_saloon: {
+            location: 'Valentine — Smithfield’s Saloon',
+            text: `Card tables rattle beneath brass lamps while railroad men swap rumors about an armored payroll coach leaving town at dawn.`,
+            choices: [
+              { label: 'Eavesdrop on the railroad men at the bar', tag: 'Safe', next: 'intro', reward: { xp: 10 } },
+              { label: 'Ask the bartender about the payroll route', tag: 'Safe', next: 'intro', reward: { xp: 10 } }
+            ]
+          }
+        }
+      },
+      {
+        id: 'persona5',
+        title: 'Tokyo: Phantom Thieves',
+        genre: 'Video Games',
+        rating: '9.4',
+        players: '31.9k',
+        difficulty: 'Normal',
+        image: makeGameCoverSvg('PHANTOM', 'PERSONA 5', '#ef4444', '#180909', '#3f0e0e', '<path d="M4 12c2.5-5 13.5-5 16 0-2.5 5-13.5 5-16 0z"/><circle cx="12" cy="12" r="2.5"/>'),
+        tagline: 'Balance Tokyo school life by day and steal corrupt hearts by night—awaken your Persona inside swirling Metaverse Palaces.',
+        startNode: 'intro',
+        character: {
+          name: 'Ren', role: 'Transfer Student', level: 1, xp: 0, hp: 100, maxHp: 100, energy: 100, maxEnergy: 100, gold: 50,
+          attrs: { might: 5, cunning: 7, lore: 7, charm: 7 }
+        },
+        inventory: [
+          { id: 'p5_dagger', name: 'Rebel’s Dagger', type: 'weapon', desc: 'Sleek curved blade manifested inside the Metaverse.' },
+          { id: 'p5_app', name: 'Meta-Nav Smartphone', type: 'key', desc: 'Mysterious red-and-black eye app capable of entering distorted Palaces.' },
+          { id: 'p5_curry', name: 'Leblanc Curry', type: 'consumable', desc: 'Sojiro’s signature spiced curry restoring 35 HP.', effect: { hp: 35 } }
+        ],
+        quests: [
+          { id: 'q_p5_palace', title: 'Infiltrate the First Palace', desc: 'Meet Morgana in Shibuya and test the Meta-Nav before the calling card deadline.', status: 'active' }
+        ],
+        codex: [
+          { name: 'Morgana', kind: 'character', role: 'Phantom Guide', attitude: 'Friendly', note: 'Sharp-tongued talking cat (don’t call him a cat!) who knows the secrets of Mementos and Personas.' },
+          { name: 'Ryuji Sakamoto', kind: 'character', role: 'Phantom Thief', attitude: 'Friendly', note: 'Loud, loyal sprinter fighting back against corrupt adults with lightning.' },
+          { name: 'Ann Takamaki', kind: 'character', role: 'Phantom Thief', attitude: 'Friendly', note: 'Compassionate model turned fiery whip-wielding thief.' }
+        ],
+        nodes: {
+          intro: {
+            location: 'Yongen-Jaya — Café Leblanc Attic',
+            text: `Rain taps softly against the café windows while jazz drifts up the wooden stairs from downstairs. Your phone flickers open to a strange crimson eye icon—the Meta-Nav.\n\nMorgana peeks out from your schoolbag. "It’s after school, partner. We can train your Confidant bonds in Shibuya—or dive straight into the Palace before the deadline hits."`,
+            choices: [
+              { label: 'Enter the Metaverse Palace via Meta-Nav', tag: 'Safe', next: 'p5_shibuya', reward: { xp: 10 } },
+              { label: 'Head to Shibuya to hang out with Ryuji', tag: 'Safe', next: 'p5_shibuya', reward: { xp: 10 } },
+              { label: 'Learn to brew coffee and curry with Sojiro', tag: 'Safe', next: 'p5_shibuya', reward: { xp: 10 } }
+            ]
+          },
+          p5_shibuya: {
+            location: 'Tokyo — Shibuya Central Street',
+            text: `Dazzling billboards reflect across wet pavement as commuters stream past the crossing. One wrong turn in the Meta-Nav and the whole street melts into distorted shadow.`,
+            choices: [
+              { label: 'Activate the Meta-Nav to scan Palace keywords', tag: 'Safe', next: 'intro', reward: { xp: 10 } },
+              { label: 'Check the airsoft shop for Metaverse gear', tag: 'Safe', next: 'intro', reward: { xp: 10 } }
+            ]
+          }
+        }
+      },
+      {
+        id: 'cyberpunk_2077',
+        title: 'Night City: Edgerunner',
+        genre: 'Video Games',
+        rating: '9.3',
+        players: '40.5k',
+        difficulty: 'Hard',
+        image: makeGameCoverSvg('NIGHT CITY', 'CYBERPUNK 2077', '#fde047', '#1a1204', '#2e1e05', '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'),
+        tagline: 'Chrome up in Night City—take fixer gigs from the Afterlife, slot quickhacks, and survive the megacorps.',
+        startNode: 'intro',
+        character: {
+          name: 'V', role: 'Street Merc', level: 1, xp: 0, hp: 100, maxHp: 100, energy: 100, maxEnergy: 100, gold: 120,
+          attrs: { might: 6, cunning: 7, lore: 6, charm: 6 }
+        },
+        inventory: [
+          { id: 'cp_pistol', name: 'Unity 9mm Pistol', type: 'weapon', desc: 'Clean, dependable semi-auto sidearm popular with Night City solos.' },
+          { id: 'cp_deck', name: 'Cyberdeck (Starter)', type: 'key', desc: 'Neural link deck loaded with basic Ping and Short Circuit quickhacks.' },
+          { id: 'cp_max', name: 'MaxDoc Inhaler', type: 'consumable', desc: 'Fast-acting combat nano-inhaler restoring 35 HP.', effect: { hp: 35 } }
+        ],
+        quests: [
+          { id: 'q_cp_afterlife', title: 'Take Your First Fixer Gig', desc: 'Meet Rogue or Jackie outside the Afterlife to pick up a Watson district contract.', status: 'active' }
+        ],
+        codex: [
+          { name: 'Johnny Silverhand', kind: 'character', role: 'Rockerboy Legend', attitude: 'Neutral', note: 'Sharp-tongued rebel legend with a silver arm and a grudge against Arasaka.' },
+          { name: 'Jackie Welles', kind: 'character', role: 'Merc Partner', attitude: 'Friendly', note: 'Big-hearted Heywood solo dreaming of becoming a Night City legend.' },
+          { name: 'Judy Alvarez', kind: 'character', role: 'Braindance Tech', attitude: 'Friendly', note: 'Brilliant, fiercely loyal techie tuning neural feeds and hacking Mox gear.' }
+        ],
+        nodes: {
+          intro: {
+            location: 'Night City — Watson Neon Alley',
+            text: `Holographic koi swim lazily between rain-soaked megablocks while bass pulses from the stairwell down to the Afterlife. Your optics ping a fresh holocall from your local fixer.\n\nJackie grins, adjusting his leather collar. "Big leagues start right here, choom. One clean gig in Watson and the whole city’s gonna know our names."`,
+            choices: [
+              { label: 'Step down into the Afterlife for the gig briefing', tag: 'Safe', next: 'cp_ripper', reward: { xp: 10 } },
+              { label: 'Visit Viktor’s clinic to check your chrome', tag: 'Safe', next: 'cp_ripper', reward: { xp: 10 } },
+              { label: 'Run a quick Ping scan on the cameras outside', tag: 'Safe', next: 'cp_ripper', reward: { xp: 10 } }
+            ]
+          },
+          cp_ripper: {
+            location: 'Night City — Ripperdoc Clinic',
+            text: `Clean chrome trays gleam beside humming optic diagnostics. Every upgrade makes you faster, sharper, and closer to the edge.`,
+            choices: [
+              { label: 'Review available cyberware upgrades', tag: 'Safe', next: 'intro', reward: { xp: 10 } },
+              { label: 'Sync your cyberdeck with the fixer’s contract', tag: 'Safe', next: 'intro', reward: { xp: 10 } }
+            ]
+          }
+        }
+      },
+      {
         id: 'custom_adventure',
         title: 'Custom Adventure',
         genre: 'Custom',
@@ -4439,6 +5032,18 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       avatar_elements: 'Inspired by the story of Avatar: The Last Airbender',
       solo_leveling: 'Inspired by the story of Solo Leveling',
       kaiju_no8: 'Inspired by the story of Kaiju No. 8',
+      halo: 'Inspired by the Halo series',
+      ffx: 'Inspired by Final Fantasy X',
+      gtav: 'Inspired by Grand Theft Auto V',
+      skyrim: 'Inspired by The Elder Scrolls V: Skyrim',
+      borderlands: 'Inspired by the Borderlands series',
+      assassins_creed: 'Inspired by the Assassin’s Creed series',
+      elden_ring: 'Inspired by Elden Ring',
+      witcher: 'Inspired by The Witcher 3',
+      mass_effect: 'Inspired by the Mass Effect series',
+      rdr2: 'Inspired by Red Dead Redemption 2',
+      persona5: 'Inspired by Persona 5',
+      cyberpunk_2077: 'Inspired by Cyberpunk 2077',
       gravity_falls: 'Inspired by the story of Gravity Falls',
       arcane: 'Inspired by the story of Arcane',
       ben_10: 'Inspired by the story of Ben 10',
@@ -4754,6 +5359,128 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
           'Mina Ashiro': { appearance: "Composed commander with long dark hair tied back, stern dark eyes, and a colossal handheld cannon balanced effortlessly across her shoulder.", emotion: "Stoic, resolute, and quietly carrying the weight of her promise to protect Japan." }
         }
       },
+      halo: {
+        atmospheres: [
+          "Sweeping ringworld horizons curve skyward above weathered drop pods, drifting plasma haze, and glowing cyan Forerunner monoliths.",
+          "UNSC radio chatter crackles beneath hovering Pelicans while energy shields shimmer against Covenant fire."
+        ],
+        characters: {
+          'Master Chief (John-117)': { appearance: "Towering Spartan in scarred olive-green MJOLNIR armor with a reflective gold visor.", emotion: "Calm, immovable, and relentlessly focused on finishing the fight." },
+          'Cortana': { appearance: "Translucent cobalt holographic figure flickering with sharp data streams.", emotion: "Quick-witted, protective, and hyper-analytical." },
+          'Sergeant Avery Johnson': { appearance: "Weathered Marine veteran in tactical fatigues with a clenched cigar and steady rifle.", emotion: "Boisterous, tough, and fiercely loyal to his squad." }
+        }
+      },
+      ffx: {
+        atmospheres: [
+          "Sun-bleached palms and translucent turquoise waves border ancient temples where glowing pyreflies drift at dusk.",
+          "Hymn of the Fayth echoes softly off carved stone shrines while blitzball crowds roar across coastal arenas."
+        ],
+        characters: {
+          'Yuna': { appearance: "Young summoner in layered white-and-blue ceremonial robes carrying a gilded staff.", emotion: "Serene, compassionate, and quietly resolute." },
+          'Auron': { appearance: "Tall scarred swordsman draped in a crimson coat with dark sunglasses and a massive katana.", emotion: "Stoic, blunt, and deeply loyal." },
+          'Wakka': { appearance: "Tanned blitzball captain with spiked orange hair and a bright yellow uniform.", emotion: "Warm, upbeat, and fiercely protective of Besaid." }
+        }
+      },
+      gtav: {
+        atmospheres: [
+          "Palm-lined boulevards glow amber under helicopters, tuned exhaust notes, and the shimmering skyline of Vinewood.",
+          "Coastal sunlight glints off Vespucci Beach while underground planning boards map vaults and getaway lanes."
+        ],
+        characters: {
+          'Michael De Santa': { appearance: "Immaculately suited ex-robber with sharp eyes and a slick hairline.", emotion: "Sarcastic, nostalgic, and itching for a big score." },
+          'Franklin Clinton': { appearance: "Composed street driver in clean casual layers watching every exit.", emotion: "Pragmatic, ambitious, and razor-sharp under pressure." },
+          'Lester Crest': { appearance: "Sharp-eyed mastermind leaning over multi-monitor blueprints with a cane nearby.", emotion: "Paranoid, brilliant, and brisk." }
+        }
+      },
+      skyrim: {
+        atmospheres: [
+          "Snow-dusted pines, woodsmoke, and distant dragon roars drift over windswept stone keeps and ancient Nordic barrows.",
+          "Golden lantern light spills from timber mead halls beneath shimmering aurora skies."
+        ],
+        characters: {
+          'Jarl Balgruuf the Greater': { appearance: "Broad-shouldered Jarl in fur-trimmed velvet robes seated beneath the great hearth.", emotion: "Proud, cautious, and devoted to Whiterun." },
+          'Lydia': { appearance: "Sturdy Nord housecarl clad in steel plate with a kite shield across her back.", emotion: "Steadfast, dry-humored, and loyal." }
+        }
+      },
+      borderlands: {
+        atmospheres: [
+          "Blistering orange desert skies frame rusted Vault wreckage, neon vending machines, and a massive Hyperion station overhead.",
+          "Cell-shaded dust clouds kick up behind revving Bandit runners and barking skags."
+        ],
+        characters: {
+          'Lilith': { appearance: "Crimson-haired Siren glowing with violet Eridian tattoos and a leather coat.", emotion: "Confident, fierce, and battle-hardened." },
+          'Claptrap (CL4P-TP)': { appearance: "Boxy yellow one-wheeled robot sporting a blinking blue optical lens.", emotion: "Hyperactive, oblivious, and hopelessly optimistic." }
+        }
+      },
+      assassins_creed: {
+        atmospheres: [
+          "Warm Renaissance sunlight illuminates terracotta roofs, bustling piazzas, and towering bell towers echoing with chimes.",
+          "White banners snap in the breeze above secret Assassin rooftops while Borgia guards patrol below."
+        ],
+        characters: {
+          'Ezio Auditore': { appearance: "Agile nobleman in white-and-crimson hooded Assassin robes with dual hidden blades.", emotion: "Charming, sharp, and driven by honor." },
+          'Leonardo da Vinci': { appearance: "Gentle Renaissance scholar with flowing beard and ink-stained sleeves.", emotion: "Warm, curious, and endlessly inventive." }
+        }
+      },
+      elden_ring: {
+        atmospheres: [
+          "Towering golden Erdtree boughs rain warm embers over ruined cathedrals, drifting ash, and silent coastal cliffs.",
+          "Sites of Grace hum with golden strands pointing toward towering demigod citadels."
+        ],
+        characters: {
+          'Melina': { appearance: "Cloaked wanderer with amber hair and a spectral gaze beneath a shadowed hood.", emotion: "Quiet, earnest, and focused on fulfilling her purpose." }
+        }
+      },
+      witcher: {
+        atmospheres: [
+          "Rain-darkened birch forests, crooked crossroads gallows, and torchlit village taverns smell of pine resin and cold iron.",
+          "Silver medallions tremble subtly whenever monsters or curses lurk nearby."
+        ],
+        characters: {
+          'Yennefer of Vengerberg': { appearance: "Striking sorceress dressed in tailored black and white with violet eyes.", emotion: "Commanding, sharp, and intensely driven." },
+          'Vesemir': { appearance: "Seasoned grey-haired Witcher in scarred leather armor carrying two swords.", emotion: "Gruff, wise, and protective." }
+        }
+      },
+      mass_effect: {
+        atmospheres: [
+          "Polished chrome walkways, blue nebula holograms, and alien chatter fill the sweeping interior curve of the Citadel.",
+          "Holographic Omni-Tools chime softly inside dim starship corridors."
+        ],
+        characters: {
+          'Garrus Vakarian': { appearance: "Tall turian sharpshooter in scarred blue-and-black tactical armor with a glowing visor.", emotion: "Dryly humorous, dependable, and allergic to bureaucracy." },
+          'Liara T’Soni': { appearance: "Blue-skinned asari scientist in sleek research robes.", emotion: "Curious, calm, and deeply empathetic." }
+        }
+      },
+      rdr2: {
+        atmospheres: [
+          "Golden prairie dust, woodsmoke from campfires, and echoing piano chords drift across wooden frontier boardwalks.",
+          "Distant thunder rolls over red mesas while horses snort softly at hitching posts."
+        ],
+        characters: {
+          'Arthur Morgan': { appearance: "Weathered cowboy in a dusty leather hat, canvas coat, and worn gun belt.", emotion: "Gruff, loyal, and quietly reflective." },
+          'Dutch van der Linde': { appearance: "Well-dressed outlaw leader with a sharp mustache and confident smile.", emotion: "Charismatic, theatrical, and fiercely persuasive." }
+        }
+      },
+      persona5: {
+        atmospheres: [
+          "Slick crimson shadows and rain-soaked Tokyo neon blur between cozy jazz cafés and towering distorted Metaverse Palaces.",
+          "Stylized calling cards and velvet chains echo whenever a Persona awakens."
+        ],
+        characters: {
+          'Morgana': { appearance: "Sleek black cat wearing a bright yellow neckerchief with piercing blue eyes.", emotion: "Proud, clever, and fiercely loyal." },
+          'Ryuji Sakamoto': { appearance: "Dyed-blonde student in a loose Shujin jacket always leaning forward.", emotion: "Passionate, loud, and protective of his friends." }
+        }
+      },
+      cyberpunk_2077: {
+        atmospheres: [
+          "Towering holographic ads paint wet Watson asphalt in magenta and yellow while bass thumps from underground merc bars.",
+          "Chrome implants click softly inside dimly lit ripperdoc clinics."
+        ],
+        characters: {
+          'Johnny Silverhand': { appearance: "Aviator-wearing rockerboy ghost with a gleaming cybernetic silver left arm.", emotion: "Cynical, explosive, and bitterly rebellious." },
+          'Jackie Welles': { appearance: "Broad-shouldered Heywood merc with gold-trimmed pistols and a wide grin.", emotion: "Warm, loyal, and hungry for legend status." }
+        }
+      },
       solo_leveling: {
         atmospheres: [
           "Rain-slick Seoul asphalt mirrors the electric cobalt shimmer of a humming dungeon gate framed by staging lights.",
@@ -5065,6 +5792,90 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
         lore: { name: 'Agility', short: 'AGI' },
         charm: { name: 'Charisma', short: 'CHA' }
       },
+      halo: {
+        energy: 'Shields / Stamina', enShort: 'SHD',
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
+      },
+      ffx: {
+        energy: 'MP / Overdrive', enShort: 'MP',
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
+      },
+      gtav: {
+        energy: 'Focus / Stamina', enShort: 'FOC',
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
+      },
+      skyrim: {
+        energy: 'Magicka / Stamina', enShort: 'MAG',
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
+      },
+      borderlands: {
+        energy: 'Shields / Action', enShort: 'SHD',
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
+      },
+      assassins_creed: {
+        energy: 'Sync / Stamina', enShort: 'SYN',
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
+      },
+      elden_ring: {
+        energy: 'FP / Stamina', enShort: 'FP',
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
+      },
+      witcher: {
+        energy: 'Stamina / Toxicity', enShort: 'STA',
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
+      },
+      mass_effect: {
+        energy: 'Biotics / Shields', enShort: 'BIO',
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
+      },
+      rdr2: {
+        energy: 'Dead Eye / Stamina', enShort: 'DE',
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
+      },
+      persona5: {
+        energy: 'SP / Stamina', enShort: 'SP',
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
+      },
+      cyberpunk_2077: {
+        energy: 'RAM / Stamina', enShort: 'RAM',
+        might: { name: 'Strength', short: 'STR' },
+        cunning: { name: 'Intelligence', short: 'INT' },
+        lore: { name: 'Agility', short: 'AGI' },
+        charm: { name: 'Charisma', short: 'CHA' }
+      },
       solo_leveling: {
         energy: 'Mana / Stamina', enShort: 'MP',
         might: { name: 'Strength', short: 'STR' },
@@ -5284,6 +6095,18 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       if (ps === 'cyber') return ['Cyberware', 'Netrunning', 'Reflex OS'];
       if (ps === 'stand') return ['Stand Power', 'Stand Precision', 'Resolve'];
       if (ps === 'force') return ['Force Power', 'Lightsaber Form', 'Mind Trick'];
+      if (ps === 'spartan_mjolnir') return ['Shield Capacity', 'Armor Sync', 'AI Link', 'Marksmanship'];
+      if (ps === 'sphere_grid_aeons') return ['Sphere Power', 'Overdrive', 'Summoning / Aeons', 'Speed'];
+      if (ps === 'ls_crew_special') return ['Driving', 'Shooting', 'Stealth', 'Crew Special'];
+      if (ps === 'thu_um_skyrim') return ["Thu'um (Shouts)", 'Magicka Control', 'Smithing', 'Stealth'];
+      if (ps === 'vault_hunter_skills') return ['Action Skill', 'Shield Tech', 'Gun Handling', 'Eridian Affinity'];
+      if (ps === 'animus_eagle_vision') return ['Eagle Vision', 'Hidden Blade', 'Parkour Flow', 'Animus Sync'];
+      if (ps === 'grace_and_runes') return ['Rune Power', 'Ash of War', 'Poise', 'Grace Sense'];
+      if (ps === 'witcher_signs') return ['Sign Intensity', 'Alchemy', 'Silver Swordsmanship', 'Mutagen Tolerance'];
+      if (ps === 'biotics_omni_tech') return ['Biotic Power', 'Tech Mastery', 'Omni-Tool', 'Squad Tactics'];
+      if (ps === 'dead_eye') return ['Dead Eye', 'Quick Draw', 'Tracking', 'Grit'];
+      if (ps === 'persona_metaverse') return ['Persona Power', 'SP Control', 'Confidant Bond', 'Stealth'];
+      if (ps === 'cyberware') return ['Cyberware', 'Netrunning', 'Sandevistan', 'Street Cred'];
 
       const BY_WORLD = {
         shinobi_exams:       ['Chakra', 'Ninjutsu', 'Genjutsu', 'Taijutsu'],
@@ -5294,6 +6117,18 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
         crimson_train:       ['Breathing', 'Total Concentration', 'Swordsmanship'],
         solo_leveling:       ['Mana', 'Shadow Control', 'Mana Sense'],
         kaiju_no8:           ['Suit Release %', 'Weapon Compatibility', 'Tactical Combat', 'Core Sense'],
+        halo:                ['Shield Capacity', 'Armor Sync', 'AI Link', 'Marksmanship'],
+        ffx:                 ['Sphere Power', 'Overdrive', 'Summoning / Aeons', 'Speed'],
+        gtav:                ['Driving', 'Shooting', 'Stealth', 'Crew Special'],
+        skyrim:              ["Thu'um (Shouts)", 'Magicka Control', 'Smithing', 'Stealth'],
+        borderlands:         ['Action Skill', 'Shield Tech', 'Gun Handling', 'Eridian Affinity'],
+        assassins_creed:     ['Eagle Vision', 'Hidden Blade', 'Parkour Flow', 'Animus Sync'],
+        elden_ring:          ['Rune Power', 'Ash of War', 'Poise', 'Grace Sense'],
+        witcher:             ['Sign Intensity', 'Alchemy', 'Silver Swordsmanship', 'Mutagen Tolerance'],
+        mass_effect:         ['Biotic Power', 'Tech Mastery', 'Omni-Tool', 'Squad Tactics'],
+        rdr2:                ['Dead Eye', 'Quick Draw', 'Tracking', 'Grit'],
+        persona5:            ['Persona Power', 'SP Control', 'Confidant Bond', 'Stealth'],
+        cyberpunk_2077:      ['Cyberware', 'Netrunning', 'Sandevistan', 'Street Cred'],
         shadow_slave:        ['Soul Essence', 'Aspect Control', 'Shadow Sense'],
         grim_reaper_anomaly: ['Mana', 'System Control', 'Combat Sense'],
         my_vampire_system:   ['Blood / MC', 'Shadow Control', 'Regeneration'],
@@ -5402,6 +6237,90 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
           'Long-Range Cannon / Firearms', 'Twin-Blade Close Combat', 'Heavy Battle Axe',
           'Assault Rifle & Precision', 'Shotgun Flash-Burst', 'Anti-Kaiju Martial Arts',
           'Numbers Weapon Candidate', 'Field Support & Comms', 'Kaiju Symbiosis (Hidden)'
+        ]
+      },
+      halo: {
+        label: 'Armor & Combat Module',
+        list: [
+          'Spartan Energy Shields', 'Active Camouflage', 'Grappleshot', 'Thruster Pack',
+          'Drop Wall', 'Overshield Surge', 'Smart AI Tactical Link', 'Recon Sniper Optics'
+        ]
+      },
+      ffx: {
+        label: 'Sphere Path / Role',
+        list: [
+          'Summoner (Aeons)', 'Swift Striker (Tidus)', 'Black Mage (Lulu)', 'White Mage (Yuna)',
+          'Ranged Blitzballer (Wakka)', 'Piercing Lancer (Kimahri)', 'Heavy Samurai (Auron)', 'Al Bhed Thief (Rikku)'
+        ]
+      },
+      gtav: {
+        label: 'Crew Specialty',
+        list: [
+          'Precision Wheelman (Slow-Mo Drive)', 'Bullet-Time Marksman', 'Rampage Bruiser',
+          'Silent Infiltrator', 'Master Hacker', 'Getaway Pilot', 'Demolitions Expert'
+        ]
+      },
+      skyrim: {
+        label: "Thu'um / Magic School",
+        list: [
+          "Unrelenting Force (Fus Ro Dah)", "Whirlwind Sprint", "Become Ethereal", "Fire Breath",
+          "Destruction Magic", "Restoration Magic", "Conjuration", "Illusion & Stealth", "Two-Handed Mastery"
+        ]
+      },
+      borderlands: {
+        label: 'Action Skill / Class',
+        list: [
+          'Siren: Phasewalk / Phaselock', 'Commando: Sabre Turret', 'Gunzerker: Dual Wield',
+          'Assassin: Decepti0n', 'Psycho: Buzz Axe Rampage', 'Beastmaster: FL4K Pet', 'Operative: Digi-Clone'
+        ]
+      },
+      assassins_creed: {
+        label: 'Brotherhood Discipline',
+        list: [
+          'Eagle Vision (Sense)', 'Hidden Blade Master', 'Phantom Parkour', 'Social Stealth',
+          'Dual-Sword Duelist', 'Smoke & Poison Craft', 'Isu Lineage Resonance'
+        ]
+      },
+      elden_ring: {
+        label: 'Build & Ash of War',
+        list: [
+          'Moonveil / Glintstone Sorcery', 'Golden Order Incantations', 'Bloodhound’s Fang (Dex)',
+          'Colossal Greatsword (Str)', 'Rivers of Blood (Arcane)', 'Dragon Communion', 'Spirit Ash Summoner'
+        ]
+      },
+      witcher: {
+        label: 'Witcher School & Sign',
+        list: [
+          'Igni (Fire Sign)', 'Quen (Shield Sign)', 'Aard (Kinetic Blast)', 'Axii (Mind Control)',
+          'Yrden (Magic Trap)', 'School of the Wolf', 'School of the Cat', 'School of the Bear', 'Alchemy & Mutagens'
+        ]
+      },
+      mass_effect: {
+        label: 'Service Class',
+        list: [
+          'Vanguard (Biotic Charge)', 'Adept (Pure Biotics)', 'Infiltrator (Tactical Cloak)',
+          'Engineer (Combat Drone)', 'Sentinel (Tech Armor)', 'Soldier (Adrenaline Rush)'
+        ]
+      },
+      rdr2: {
+        label: 'Frontier Instinct',
+        list: [
+          'Dead Eye Quick-Draw', 'Master Tracker', 'Outlaw Sharpshooter',
+          'Lasso & Bounty Hunter', 'Smooth Card Sharp', 'Trail Boss Horseman'
+        ]
+      },
+      persona5: {
+        label: 'Persona Arcana',
+        list: [
+          'Fool (Wild Card)', 'Chariot (Physical / Lightning)', 'Lovers (Fire / Healing)',
+          'Emperor (Ice / Katana)', 'Priestess (Nuclear / Support)', 'Hermit (Oracle Tech)', 'Death (Curse)'
+        ]
+      },
+      cyberpunk_2077: {
+        label: 'Chrome Specialty',
+        list: [
+          'Sandevistan Solo', 'Netrunner (Quickhacks)', 'Mantis Blades',
+          'Gorilla Arms Brawler', 'Smart-Gun Marksman', 'Techie / Engineer'
         ]
       },
       solo_leveling: {
@@ -5601,6 +6520,18 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       hunter_x_hunter: ['Island Commoner', 'Mountain Guide Kin', 'Merchant Heir', 'Meteor City Survivor', 'Former Hunter’s Family', 'Zoldyck Bloodline', 'Kurta Clan', 'Freecss Bloodline', 'Netero Disciple Line'],
       avatar_elements: ['Earth Kingdom Farmer', 'Southern Water Tribe', 'Northern Water Tribe', 'Fire Nation Citizen', 'Fire Nation Royal', 'Air Nomad Descendant', 'Beifong House', 'Kyoshi Island', 'Sandbender Tribe', 'Foggy Swamp Tribe'],
       kaiju_no8: ['Tokyo Civilian', 'Kaiju Disposal Crew', 'Subjugation High School Grad', 'Defense Force Family', 'Hoshina Sword Clan', 'Shinomiya Executive Line', 'Igarashi Division Line', 'Medical Support Kin'],
+      halo: ['Earth Colonist', 'Reach Militia', 'ODST Airborne', 'UNSC Marine Corps', 'ONI Operative', 'SPARTAN-II Program', 'SPARTAN-III / IV'],
+      ffx: ['Besaid Islander', 'Kilika Seafarer', 'Luca Blitzball Fan', 'Bevelle Clergy', 'Al Bhed Salvager', 'Ronso Warrior', 'Guado Noble'],
+      gtav: ['Davis Street Kid', 'Vinewood Hustler', 'Blaine County Outlaw', 'Rockford Hills Insider', 'Ex-Military Contractor', 'LSC Underground Mechanic'],
+      skyrim: ['Nord of Whiterun', 'Imperial Legionnaire', 'High Elf Scholar', 'Dark Elf Refugee', 'Khajiit Caravan', 'Argonian Dockworker', 'Orc Stronghold Kin'],
+      borderlands: ['Pandora Bandit Survivor', 'Fyrestone Scavenger', 'Crimson Raider', 'Hyperion Defector', 'Maliwan Researcher', 'Jakobs Frontier Hand', 'Vault Hunter Orphan'],
+      assassins_creed: ['Florentine Artisan', 'Venetian Gondolier', 'Auditore Noble Kin', 'Brotherhood Raised', 'Mercenary Guild', 'Courtesan Network', 'Scholar of the Codex'],
+      elden_ring: ['Vagabond Knight', 'Academy Astrologer', 'Confessor Agent', 'Samurai of Land of Reeds', 'Prophet Exile', 'Wretch Tarnished', 'Carian Retainer'],
+      witcher: ['School of the Wolf', 'School of the Cat', 'School of the Griffin', 'School of the Bear', 'Temerian Soldier', 'Skellige Raider', 'Oxenfurt Scholar'],
+      mass_effect: ['Alliance Earthborn', 'Alliance Spacer', 'Colonist Survivor', 'Turian C-Sec', 'Asari Scholar', 'Salarian STG', 'Krogan Clanborn'],
+      rdr2: ['Outlaw Gang Raised', 'Frontier Ranch Hand', 'Railroad Worker', 'Bounty Hunter Kin', 'Riverboat Gambler', 'Former Cavalry Scout'],
+      persona5: ['Shujin Transfer Student', 'Yongen-Jaya Local', 'Shibuya Part-Timer', 'Track Team Veteran', 'Art Academy Prodigy', 'Student Council Aid'],
+      cyberpunk_2077: ['Watson Street Kid', 'Heywood Solo', 'Badlands Nomad', 'Arasaka Corpo Defector', 'Pacifica Netrunner', 'Mox Bouncer'],
       solo_leveling: ['Ordinary Civilian', 'Hospital Family', 'Working-Class Household', 'Former Guild Clerk', 'Veteran’s Younger Kin', 'Shadow-Touched', 'Ruler’s Vessel', 'National-Level Lineage', 'Hunter Association Legacy'],
       gravity_falls: ['Summer Tourist', 'Local Town Kid', 'Lumberjack Family', 'Gift Shop Regular', 'Road-Tripper', 'Pines-Line Tinkerer', 'Northwest Heir'],
       arcane: ['Piltover Artisan', 'Undercity Street Kid', 'Bridge Merchant', 'Academy Scholar', 'Kiramman House', 'Talis House', 'Medarda Bloodline', 'Chem-Baron Heir', 'Yordle-Touched'],
@@ -5649,6 +6580,17 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       { id: 'alchemy', name: 'Alchemy', source: 'Fullmetal Alchemist', energy: 'Alchemical Focus', desc: 'Use transmutation circles bound by the law of Equivalent Exchange.' },
       { id: 'shadow_system', name: 'Shadow Monarch System', source: 'Solo Leveling', energy: 'Mana', desc: 'Receive leveling quests, stat rewards, and Shadow Extraction potential.' },
       { id: 'defense_force_suit', name: 'Combat Suit & Numbers Weapons', source: 'Kaiju No. 8', energy: 'Suit Output %', desc: 'Sync with biomechanical anti-kaiju suits via Unleashed Combat Power (%) and independent Weapon Compatibility, with Numbers Weapons (No. 1, 2, 4, 6, 10) for elite operators.' },
+      { id: 'spartan_mjolnir', name: 'MJOLNIR Armor & Neural AI', source: 'Halo', energy: 'Shields', desc: 'Rechargeable energy shields, armor modules (Active Camo, Grappleshot, Thrusters), and neural-linked smart AI tactical support.' },
+      { id: 'sphere_grid_aeons', name: 'Sphere Grid, Overdrives & Aeons', source: 'Final Fantasy X', energy: 'MP / Overdrive', desc: 'Unlock stats and abilities via Spheres, charge explosive Overdrives, and summon elemental Aeons.' },
+      { id: 'ls_crew_special', name: 'Heist Crew Specialties', source: 'GTA V', energy: 'Focus', desc: 'Grounded criminal mastery: slow-motion driving, bullet-time marksmanship, rampage grit, stealth, and high-tech hacking.' },
+      { id: 'thu_um_skyrim', name: "Thu'um (Shouts) & Schools of Magic", source: 'Skyrim', energy: 'Magicka / Stamina', desc: 'Channel Dragon Shouts (Fus Ro Dah, Whirlwind Sprint) alongside Destruction, Restoration, Conjuration, and Illusion.' },
+      { id: 'vault_hunter_skills', name: 'Action Skills & Eridian Tech', source: 'Borderlands', energy: 'Shields / Action', desc: 'Unleash signature Action Skills, Siren Phase powers, regenerating shields, and elemental manufacturer weapons.' },
+      { id: 'animus_eagle_vision', name: 'Eagle Vision & Isu Lineage', source: 'Assassin’s Creed', energy: 'Sync', desc: 'Read intent and hidden trails via Eagle Vision, master silent Hidden Blade takedowns, and harness parkour flow.' },
+      { id: 'grace_and_runes', name: 'Runes, Ashes of War & Sorceries', source: 'Elden Ring', energy: 'FP / Stamina', desc: 'Turn Runes into strength at Sites of Grace, swap weapon Ashes of War, and weave Glintstone sorceries or incantations.' },
+      { id: 'witcher_signs', name: 'Witcher Signs & Alchemy', source: 'The Witcher 3', energy: 'Stamina / Toxicity', desc: 'Cast Igni, Quen, Aard, Axii, and Yrden while balancing potent mutagens, blade oils, and Witcher elixirs.' },
+      { id: 'biotics_omni_tech', name: 'Biotics & Omni-Tool Tech', source: 'Mass Effect', energy: 'Biotics / Shields', desc: 'Manipulate mass effect fields with biotic abilities, deploy combat drones, and hack systems with an Omni-Tool.' },
+      { id: 'dead_eye', name: 'Dead Eye & Frontier Grit', source: 'Red Dead Redemption 2', energy: 'Dead Eye', desc: 'Slow perception for lightning-fast quick-draws, precision tracking, and calm survival under outlaw fire.' },
+      { id: 'persona_metaverse', name: 'Persona Awakening & Metaverse', source: 'Persona 5', energy: 'SP', desc: 'Summon inner Personas to cast elemental skills, exploit weaknesses, and shift hearts inside distorted Palaces.' },
       { id: 'devil_contracts', name: 'Devil Contracts', source: 'Chainsaw Man', energy: 'Blood / Focus', desc: 'Strike high-stakes contracts with devils or wield hybrid powers.' },
       { id: 'hextech', name: 'Hextech & Shimmer', source: 'Arcane', energy: 'Arcane Charge', desc: 'Combine crystalline arcane machinery or volatile chemical boosts.' },
       { id: 'cyberware', name: 'Cyberware & Netrunning', source: 'Edgerunners', energy: 'RAM / Load', desc: 'Install chrome implants, Sandevistan speed, and quickhacks.' },
@@ -5676,6 +6618,17 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       alchemy: 'fma_brotherhood',
       shadow_system: 'solo_leveling',
       defense_force_suit: 'kaiju_no8',
+      spartan_mjolnir: 'halo',
+      sphere_grid_aeons: 'ffx',
+      ls_crew_special: 'gtav',
+      thu_um_skyrim: 'skyrim',
+      vault_hunter_skills: 'borderlands',
+      animus_eagle_vision: 'assassins_creed',
+      grace_and_runes: 'elden_ring',
+      witcher_signs: 'witcher',
+      biotics_omni_tech: 'mass_effect',
+      dead_eye: 'rdr2',
+      persona_metaverse: 'persona5',
       devil_contracts: 'chainsaw_man',
       hextech: 'arcane',
       cyberware: 'edgerunners',
@@ -6258,6 +7211,162 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
           { id: 'k8_pay', name: 'Enlistment Stipend', desc: '+40 Gold', gold: 40, hp: 0, en: 0, attr: {} }
         ]
       },
+      halo: {
+        hasClasses: false,
+        origins: [
+          { id: 'halo_spartan', role: 'SPARTAN-IV Operative', desc: '+2 Strength, +2 Agility', bonus: { might: 2, cunning: 0, lore: 2, charm: 0 } },
+          { id: 'halo_odst', role: 'ODST Shock Trooper', desc: '+2 Strength, +1 Intelligence, +1 Agility', bonus: { might: 2, cunning: 1, lore: 1, charm: 0 } },
+          { id: 'halo_recon', role: 'ONI Recon Specialist', desc: '+2 Intelligence, +2 Agility', bonus: { might: 0, cunning: 2, lore: 2, charm: 0 } }
+        ],
+        perks: [
+          { id: 'halo_shd', name: 'Overshield Capacitor', desc: '+25 Max Shields', gold: 0, hp: 0, en: 25, attr: {} },
+          { id: 'halo_hp', name: 'Reinforced Plating', desc: '+15 Max HP', gold: 0, hp: 15, en: 0, attr: {} },
+          { id: 'halo_pay', name: 'UNSC Req Credits', desc: '+45 Gold', gold: 45, hp: 0, en: 0, attr: {} }
+        ]
+      },
+      ffx: {
+        hasClasses: false,
+        origins: [
+          { id: 'ffx_guard', role: 'Guardian', desc: '+2 Strength, +2 Agility', bonus: { might: 2, cunning: 0, lore: 2, charm: 0 } },
+          { id: 'ffx_sum', role: 'Summoner', desc: '+2 Intelligence, +2 Charisma', bonus: { might: 0, cunning: 2, lore: 0, charm: 2 } },
+          { id: 'ffx_blitz', role: 'Blitzball Ace', desc: '+1 Strength, +2 Agility, +1 Charisma', bonus: { might: 1, cunning: 0, lore: 2, charm: 1 } }
+        ],
+        perks: [
+          { id: 'ffx_mp', name: 'Aeon Resonance', desc: '+25 Max MP', gold: 0, hp: 0, en: 25, attr: {} },
+          { id: 'ffx_hp', name: 'Guardian Vitality', desc: '+15 Max HP', gold: 0, hp: 15, en: 0, attr: {} },
+          { id: 'ffx_gil', name: 'Pilgrimage Gil', desc: '+50 Gold', gold: 50, hp: 0, en: 0, attr: {} }
+        ]
+      },
+      gtav: {
+        hasClasses: false,
+        origins: [
+          { id: 'gtav_driver', role: 'Getaway Wheelman', desc: '+3 Agility, +1 Intelligence', bonus: { might: 0, cunning: 1, lore: 3, charm: 0 } },
+          { id: 'gtav_muscle', role: 'Enforcer / Marksman', desc: '+3 Strength, +1 Charisma', bonus: { might: 3, cunning: 0, lore: 0, charm: 1 } },
+          { id: 'gtav_brain', role: 'Heist Hacker', desc: '+3 Intelligence, +1 Charisma', bonus: { might: 0, cunning: 3, lore: 0, charm: 1 } }
+        ],
+        perks: [
+          { id: 'gtav_cash', name: 'Laundered Stash', desc: '+120 Gold', gold: 120, hp: 0, en: 0, attr: {} },
+          { id: 'gtav_foc', name: 'Ice-Cold Nerve', desc: '+25 Max Focus', gold: 0, hp: 0, en: 25, attr: {} },
+          { id: 'gtav_hp', name: 'Body Armor Stock', desc: '+15 Max HP', gold: 0, hp: 15, en: 0, attr: {} }
+        ]
+      },
+      skyrim: {
+        hasClasses: false,
+        origins: [
+          { id: 'sky_war', role: 'Nord Warrior', desc: '+3 Strength, +1 Agility', bonus: { might: 3, cunning: 0, lore: 1, charm: 0 } },
+          { id: 'sky_mage', role: 'Winterhold Mage', desc: '+3 Intelligence, +1 Charisma', bonus: { might: 0, cunning: 3, lore: 0, charm: 1 } },
+          { id: 'sky_thief', role: 'Nightingale Thief', desc: '+2 Agility, +2 Charisma', bonus: { might: 0, cunning: 0, lore: 2, charm: 2 } }
+        ],
+        perks: [
+          { id: 'sky_mag', name: 'Dragonborn Blood', desc: '+25 Max Magicka / Stamina', gold: 0, hp: 0, en: 25, attr: {} },
+          { id: 'sky_hp', name: 'Nord Resilience', desc: '+15 Max HP', gold: 0, hp: 15, en: 0, attr: {} },
+          { id: 'sky_gold', name: 'Whiterun Purse', desc: '+50 Gold', gold: 50, hp: 0, en: 0, attr: {} }
+        ]
+      },
+      borderlands: {
+        hasClasses: false,
+        origins: [
+          { id: 'bl_siren', role: 'Siren', desc: '+2 Intelligence, +2 Agility', bonus: { might: 0, cunning: 2, lore: 2, charm: 0 } },
+          { id: 'bl_gun', role: 'Gunzerker / Commando', desc: '+3 Strength, +1 Agility', bonus: { might: 3, cunning: 0, lore: 1, charm: 0 } },
+          { id: 'bl_zero', role: 'Phantom Assassin', desc: '+2 Agility, +2 Intelligence', bonus: { might: 0, cunning: 2, lore: 2, charm: 0 } }
+        ],
+        perks: [
+          { id: 'bl_shd', name: 'Anshin Shield Mod', desc: '+25 Max Shields', gold: 0, hp: 0, en: 25, attr: {} },
+          { id: 'bl_hp', name: 'Bandit Grit', desc: '+15 Max HP', gold: 0, hp: 15, en: 0, attr: {} },
+          { id: 'bl_cash', name: 'Marcus Credit', desc: '+60 Gold', gold: 60, hp: 0, en: 0, attr: {} }
+        ]
+      },
+      assassins_creed: {
+        hasClasses: false,
+        origins: [
+          { id: 'ac_shadow', role: 'Silent Blade', desc: '+3 Agility, +1 Intelligence', bonus: { might: 0, cunning: 1, lore: 3, charm: 0 } },
+          { id: 'ac_duel', role: 'Master Duelist', desc: '+2 Strength, +2 Agility', bonus: { might: 2, cunning: 0, lore: 2, charm: 0 } },
+          { id: 'ac_envoy', role: 'Social Strategist', desc: '+2 Intelligence, +2 Charisma', bonus: { might: 0, cunning: 2, lore: 0, charm: 2 } }
+        ],
+        perks: [
+          { id: 'ac_syn', name: 'Strong Isu Blood', desc: '+25 Max Sync', gold: 0, hp: 0, en: 25, attr: {} },
+          { id: 'ac_hp', name: 'Brotherhood Conditioning', desc: '+15 Max HP', gold: 0, hp: 15, en: 0, attr: {} },
+          { id: 'ac_florin', name: 'Florin Pouch', desc: '+55 Gold', gold: 55, hp: 0, en: 0, attr: {} }
+        ]
+      },
+      elden_ring: {
+        hasClasses: false,
+        origins: [
+          { id: 'er_vag', role: 'Vagabond Knight', desc: '+3 Strength, +1 Agility', bonus: { might: 3, cunning: 0, lore: 1, charm: 0 } },
+          { id: 'er_ast', role: 'Astrologer', desc: '+3 Intelligence, +1 Agility', bonus: { might: 0, cunning: 3, lore: 1, charm: 0 } },
+          { id: 'er_sam', role: 'Reed Samurai', desc: '+2 Strength, +2 Agility', bonus: { might: 2, cunning: 0, lore: 2, charm: 0 } }
+        ],
+        perks: [
+          { id: 'er_fp', name: 'Cerulean Blessing', desc: '+25 Max FP', gold: 0, hp: 0, en: 25, attr: {} },
+          { id: 'er_hp', name: 'Crimson Amber', desc: '+15 Max HP', gold: 0, hp: 15, en: 0, attr: {} },
+          { id: 'er_rune', name: 'Golden Rune Pack', desc: '+45 Gold', gold: 45, hp: 0, en: 0, attr: {} }
+        ]
+      },
+      witcher: {
+        hasClasses: false,
+        origins: [
+          { id: 'w3_wolf', role: 'School of the Wolf', desc: '+2 Strength, +2 Intelligence', bonus: { might: 2, cunning: 2, lore: 0, charm: 0 } },
+          { id: 'w3_cat', role: 'School of the Cat', desc: '+3 Agility, +1 Intelligence', bonus: { might: 0, cunning: 1, lore: 3, charm: 0 } },
+          { id: 'w3_bear', role: 'School of the Bear', desc: '+3 Strength, +1 Charisma', bonus: { might: 3, cunning: 0, lore: 0, charm: 1 } }
+        ],
+        perks: [
+          { id: 'w3_sta', name: 'Potent Mutagens', desc: '+25 Max Stamina', gold: 0, hp: 0, en: 25, attr: {} },
+          { id: 'w3_hp', name: 'Witcher Constitution', desc: '+15 Max HP', gold: 0, hp: 15, en: 0, attr: {} },
+          { id: 'w3_crowns', name: 'Contract Advance', desc: '+60 Gold', gold: 60, hp: 0, en: 0, attr: {} }
+        ]
+      },
+      mass_effect: {
+        hasClasses: false,
+        origins: [
+          { id: 'me_van', role: 'Vanguard', desc: '+2 Strength, +2 Agility', bonus: { might: 2, cunning: 0, lore: 2, charm: 0 } },
+          { id: 'me_adept', role: 'Biotic Adept', desc: '+3 Intelligence, +1 Charisma', bonus: { might: 0, cunning: 3, lore: 0, charm: 1 } },
+          { id: 'me_inf', role: 'Infiltrator', desc: '+2 Intelligence, +2 Agility', bonus: { might: 0, cunning: 2, lore: 2, charm: 0 } }
+        ],
+        perks: [
+          { id: 'me_bio', name: 'Biotic Amp', desc: '+25 Max Biotics / Shields', gold: 0, hp: 0, en: 25, attr: {} },
+          { id: 'me_hp', name: 'N7 Conditioning', desc: '+15 Max HP', gold: 0, hp: 15, en: 0, attr: {} },
+          { id: 'me_cred', name: 'Alliance Credits', desc: '+65 Gold', gold: 65, hp: 0, en: 0, attr: {} }
+        ]
+      },
+      rdr2: {
+        hasClasses: false,
+        origins: [
+          { id: 'rdr_gun', role: 'Gunslinger', desc: '+2 Strength, +2 Agility', bonus: { might: 2, cunning: 0, lore: 2, charm: 0 } },
+          { id: 'rdr_hunt', role: 'Tracker & Hunter', desc: '+2 Intelligence, +2 Agility', bonus: { might: 0, cunning: 2, lore: 2, charm: 0 } },
+          { id: 'rdr_talk', role: 'Card Sharp / Con', desc: '+1 Intelligence, +3 Charisma', bonus: { might: 0, cunning: 1, lore: 0, charm: 3 } }
+        ],
+        perks: [
+          { id: 'rdr_de', name: 'Steady Hand', desc: '+25 Max Dead Eye', gold: 0, hp: 0, en: 25, attr: {} },
+          { id: 'rdr_hp', name: 'Frontier Grit', desc: '+15 Max HP', gold: 0, hp: 15, en: 0, attr: {} },
+          { id: 'rdr_cash', name: 'Saddlebag Cash', desc: '+60 Gold', gold: 60, hp: 0, en: 0, attr: {} }
+        ]
+      },
+      persona5: {
+        hasClasses: false,
+        origins: [
+          { id: 'p5_lead', role: 'Wild Card Leader', desc: '+2 Intelligence, +2 Charisma', bonus: { might: 0, cunning: 2, lore: 0, charm: 2 } },
+          { id: 'p5_str', role: 'Striker', desc: '+2 Strength, +2 Agility', bonus: { might: 2, cunning: 0, lore: 2, charm: 0 } },
+          { id: 'p5_nav', role: 'Tactician', desc: '+3 Intelligence, +1 Agility', bonus: { might: 0, cunning: 3, lore: 1, charm: 0 } }
+        ],
+        perks: [
+          { id: 'p5_sp', name: 'SP Adhesive', desc: '+25 Max SP', gold: 0, hp: 0, en: 25, attr: {} },
+          { id: 'p5_hp', name: 'Velvet Toughness', desc: '+15 Max HP', gold: 0, hp: 15, en: 0, attr: {} },
+          { id: 'p5_yen', name: 'Shibuya Allowance', desc: '+50 Gold', gold: 50, hp: 0, en: 0, attr: {} }
+        ]
+      },
+      cyberpunk_2077: {
+        hasClasses: false,
+        origins: [
+          { id: 'cp_solo', role: 'Solo', desc: '+2 Strength, +2 Agility', bonus: { might: 2, cunning: 0, lore: 2, charm: 0 } },
+          { id: 'cp_net', role: 'Netrunner', desc: '+3 Intelligence, +1 Agility', bonus: { might: 0, cunning: 3, lore: 1, charm: 0 } },
+          { id: 'cp_face', role: 'Fixer / Corpo', desc: '+1 Intelligence, +3 Charisma', bonus: { might: 0, cunning: 1, lore: 0, charm: 3 } }
+        ],
+        perks: [
+          { id: 'cp_ram', name: 'Biomonitor Deck', desc: '+25 Max RAM', gold: 0, hp: 0, en: 25, attr: {} },
+          { id: 'cp_hp', name: 'Subdermal Armor', desc: '+15 Max HP', gold: 0, hp: 15, en: 0, attr: {} },
+          { id: 'cp_ed', name: 'Eurodollar Cred', desc: '+80 Gold', gold: 80, hp: 0, en: 0, attr: {} }
+        ]
+      },
       solo_leveling: {
         hasClasses: false,
         origins: [
@@ -6621,10 +7730,10 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       if (id === 'fma_brotherhood') return 'fma';
       if (id === 'dragon_ball') return 'dragon_ball';
       if (id === 'adventure_time') return 'adventure';
-      if (['crimson_train','jujutsu_kaisen','bleach','my_hero_academia','death_note','chainsaw_man','high_school_sim','sports_academy_sim','hunter_x_hunter','kaiju_no8'].includes(id)) return 'japanese';
-      if (['neon_noir','edgerunners','ben_10','my_vampire_system'].includes(id) || g.includes('sci-fi') || g.includes('cyber')) return 'cyberpunk';
-      if (['real_life_sim','bottom_climb_sim','gravity_falls'].includes(id) || g.includes('life sim')) return 'modern';
-      if (['ironbound_guild','ironfang_company','black_clover','frieren','shadow_slave','grim_reaper_anomaly'].includes(id) || g.includes('fantasy') || g.includes('guild')) return 'fantasy';
+      if (['crimson_train','jujutsu_kaisen','bleach','my_hero_academia','death_note','chainsaw_man','high_school_sim','sports_academy_sim','hunter_x_hunter','kaiju_no8','persona5'].includes(id)) return 'japanese';
+      if (['neon_noir','edgerunners','ben_10','my_vampire_system','halo','borderlands','mass_effect','cyberpunk_2077'].includes(id) || g.includes('sci-fi') || g.includes('cyber')) return 'cyberpunk';
+      if (['real_life_sim','bottom_climb_sim','gravity_falls','gtav'].includes(id) || g.includes('life sim')) return 'modern';
+      if (['ironbound_guild','ironfang_company','black_clover','frieren','shadow_slave','grim_reaper_anomaly','ffx','skyrim','elden_ring','witcher','assassins_creed','rdr2'].includes(id) || g.includes('fantasy') || g.includes('guild')) return 'fantasy';
       if (g.includes('anime')) return 'japanese';
       return 'fantasy';
     }
@@ -7221,6 +8330,18 @@ ${openingText}`;
     const WORLD_RANK_LADDERS = {
       solo_leveling:       ['E-Rank Hunter', 'D-Rank Hunter', 'C-Rank Hunter', 'B-Rank Hunter', 'A-Rank Hunter', 'S-Rank Hunter', 'National-Level Hunter', 'Shadow Monarch'],
       kaiju_no8:           ['Recruit Candidate', 'Defense Force Officer', 'Platoon Leader', 'Vice-Captain', 'Captain', 'Division Commander', 'Director General'],
+      halo:                ['UNSC Private', 'Marine Corporal', 'ODST Operator', 'SPARTAN-IV', 'SPARTAN-II Legend', 'Master Chief-Class'],
+      ffx:                 ['Novice Guardian', 'Proven Guardian', 'High Summoner Aide', 'Aeon Master', 'Grand Guardian', 'Legend of Spira'],
+      gtav:                ['Small-Time Hustler', 'Street Driver', 'Heist Specialist', 'Crew Captain', 'Kingpin', 'Los Santos Legend'],
+      skyrim:              ['Wanderer', 'Thane', 'Guild Master', 'Tongue of High Hrothgar', 'Dragonborn', 'Dovahkiin Legend'],
+      borderlands:         ['Vault Rookie', 'Bandit Slayer', 'Badass Hunter', 'Crimson Raider', 'Vault Champion', 'Pandora Legend'],
+      assassins_creed:     ['Initiate', 'Apprentice', 'Assassin', 'Master Assassin', 'Mentor', 'Legend of the Creed'],
+      elden_ring:          ['Tarnished', 'Champion of Limgrave', 'Demigod Slayer', 'Shardbearer', 'Elden Lord Candidate', 'Elden Lord'],
+      witcher:             ['Apprentice', 'Journeyman Witcher', 'Monster Slayer', 'Master Witcher', 'Grandmaster', 'White Wolf-Class'],
+      mass_effect:         ['Alliance Marine', 'N7 Trainee', 'N7 Operative', 'Spectre Candidate', 'Council Spectre', 'Galaxy Savior'],
+      rdr2:                ['Drifter', 'Camp Hand', 'Gunslinger', 'Senior Outlaw', 'Frontier Legend', 'Dead Eye Myth'],
+      persona5:            ['Newcomer', 'Phantom Thief', 'Palace Raider', 'Heart Stealer', 'Trickster', 'Wild Card Legend'],
+      cyberpunk_2077:      ['Street Kid', 'Merc', 'Edgerunner', 'Major League Solo', 'Afterlife Legend', 'Night City Myth'],
       shinobi_exams:       ['Academy Student', 'Genin', 'Chunin', 'Special Jonin', 'Jonin', 'ANBU Captain', 'Sannin', 'Kage'],
       walled_scouts:       ['Cadet', 'Scout', 'Veteran Scout', 'Section Leader', 'Squad Leader', 'Commander', 'Humanity\'s Strongest'],
       crimson_train:       ['Mizunoto', 'Kanoe', 'Hinoto', 'Kinoe', 'Hashira Candidate', 'Hashira'],
@@ -11700,6 +12821,18 @@ Rules:
       fma_brotherhood: 'Edward Elric, Alphonse Elric, Winry Rockbell, Roy Mustang, Riza Hawkeye, Alex Louis Armstrong, Olivier Mira Armstrong, Maes Hughes, Izumi Curtis, Scar, Ling Yao, Hohenheim, Greed, Envy, Lust, King Bradley',
       solo_leveling: 'Sung Jinwoo, Cha Hae-In, Go Gunhee, Choi Jong-In, Baek Yoonho, Woo Jinchul, Yoo Jinho, Lee Joohee, Song Chi-Yul, Igris, Beru, Thomas Andre, Liu Zhigang',
       kaiju_no8: 'Kafka Hibino, Mina Ashiro, Soshiro Hoshina, Kikoru Shinomiya, Reno Ichikawa, Iharu Furuhashi, Haruichi Izumo, Aoi Kaguragi, Konomi Okonogi, Gen Narumi, Eiji Hasegawa, Isao Shinomiya, Jugo Ogata, Soichiro Hoshina, Hikari Shinomiya, Akari Minase, Ryo Ikaruga, Kaiju No. 9',
+      halo: 'Master Chief (John-117), Cortana, Sergeant Avery Johnson, Arbiter (Thel Vadam), Captain Keyes, Commander Miranda Keyes, Dr. Catherine Halsey, Noble Six, Carter-A259, Kat-B320, Jorge-052, Emile-A239, Jun-A266, Atriox, Prophet of Truth',
+      ffx: 'Tidus, Yuna, Auron, Wakka, Lulu, Kimahri Ronso, Rikku, Seymour Guado, Jecht, Braska, Cid, Maester Mika, Dona, Isaaru, Yunalesca',
+      gtav: 'Michael De Santa, Franklin Clinton, Trevor Philips, Lester Crest, Lamar Davis, Amanda De Santa, Jimmy De Santa, Tracey De Santa, Devin Weston, Dave Norton, Steve Haines, Simeon Yetarian, Ron Jakowski, Wade Hebert',
+      skyrim: 'Jarl Balgruuf, Lydia, Paarthurnax, Arngeir, Ulfric Stormcloak, General Tullius, Delphine, Esbern, Serana, Aela the Huntress, Farkas, Vilkas, Kodlak Whitemane, Brynjolf, Mercer Frey, Cicero, Astrid, Tolfdir, Farengar Secret-Fire, Alduin',
+      borderlands: 'Lilith, Roland, Mordecai, Brick, Claptrap, Handsome Jack, Tiny Tina, Moxxi, Marcus, Scooter, Dr. Zed, Maya, Axton, Zer0, Salvador, Krieg, Gaige, Sir Hammerlock, Ellie, Tannis, Torgue',
+      assassins_creed: 'Ezio Auditore, Leonardo da Vinci, Mario Auditore, Claudia Auditore, Caterina Sforza, Niccolò Machiavelli, La Volpe, Bartolomeo d’Alviano, Rodrigo Borgia, Cesare Borgia, Altair Ibn-La’Ahad, Desmond Miles, Shaun Hastings, Rebecca Crane',
+      elden_ring: 'Melina, Ranni the Witch, Blaidd, Iron Fist Alexander, Radahn, Malenia, Morgott, Godrick the Grafted, Godfrey, Rennala, Rykard, Mohg, Gideon Ofnir, Nepheli Loux, Fia, D Hunter of the Dead, Patches, Merchant Kalé',
+      witcher: 'Geralt of Rivia, Yennefer of Vengerberg, Ciri, Triss Merigold, Vesemir, Dandelion (Jaskier), Zoltan Chivay, Lambert, Eskel, Baron Phillip Strenger, Vernon Roche, Dijkstra, Eredin, Keira Metz',
+      mass_effect: 'Commander Shepard, Garrus Vakarian, Liara T’Soni, Tali’Zorah, Urdnot Wrex, Kaidan Alenko, Ashley Williams, Miranda Lawson, Mordin Solus, Thane Krios, Jack, Grunt, Legion, Samara, Joker, Admiral Hackett, Captain Anderson',
+      rdr2: 'Arthur Morgan, Dutch van der Linde, John Marston, Sadie Adler, Hosea Matthews, Charles Smith, Abigail Roberts, Micah Bell, Javier Escuella, Bill Williamson, Lenny Summers, Josiah Trelawny, Sean MacGuire, Agent Milton, Leviticus Cornwall',
+      persona5: 'Ren Amamiya (Joker), Morgana, Ryuji Sakamoto, Ann Takamaki, Yusuke Kitagawa, Makoto Niijima, Futaba Sakura, Haru Okumura, Goro Akechi, Kasumi Yoshizawa, Sojiro Sakura, Tae Takemi, Munehisa Iwai, Igor, Caroline, Justine',
+      cyberpunk_2077: 'V, Johnny Silverhand, Jackie Welles, Judy Alvarez, Panam Palmer, Takemura, Viktor Vektor, Misty Olszewski, Rogue Amendiares, Evelyn Parker, River Ward, Kerry Eurodyne, T-Bug, Dexter DeShawn, Adam Smasher',
       chainsaw_man: 'Denji, Power, Aki Hayakawa, Makima, Himeno, Kobeni, Kishibe, Pochita, Reze, Angel Devil, Beam, Quanxi',
       dragon_ball: 'Goku, Vegeta, Gohan, Piccolo, Krillin, Bulma, Trunks, Tien, Yamcha, Master Roshi, Chi-Chi, Beerus, Whis, Frieza, Android 18',
       avatar_elements: 'Aang, Katara, Sokka, Toph Beifong, Zuko, Iroh, Azula, Suki, Appa, Momo, Ty Lee, Mai, Ozai, Jet',
@@ -14499,6 +15632,18 @@ ${charListText}`;
         avatar_elements: { name: 'Nation Traveler Robes', desc: 'Layered cotton tunic, waist sash, wrapped cuffs, and soft leather boots.' },
         solo_leveling: { name: 'Hunter Streetwear Jacket', desc: 'Dark zip-up utility jacket, simple tee, slim cargo pants, and running shoes.' },
         kaiju_no8: { name: 'Defense Force Combat Suit (Type-1)', desc: 'Matte-black biomechanical anti-kaiju suit woven with kaiju muscle fibers that amplify strength, speed, and durability via Unleashed Combat Power (%).' },
+        halo: { name: 'UNSC Tactical BDU & Armor Vest', desc: 'Olive-drab UNSC combat fatigues paired with chest plating and mag pouches.' },
+        ffx: { name: 'Guardian Travel Vest & Sash', desc: 'Sun-bleached coastal tunic, sturdy leather belt, and woven travel wraps.' },
+        gtav: { name: 'Los Santos Street Jacket', desc: 'Clean matte zip jacket, graphic tee, dark jeans, and sneakers.' },
+        skyrim: { name: 'Studded Leather Traveler Armor', desc: 'Worn northern leather cuirass over wool sleeves, fur mantle, and laced boots.' },
+        borderlands: { name: 'Vault Hunter Duster & Harness', desc: 'Dust-stained leather duster, ammo bandolier, cargo pants, and heavy boots.' },
+        assassins_creed: { name: 'Hooded Assassin Tunic', desc: 'Tailored white-and-crimson Renaissance robes with leather bracers and waist sash.' },
+        elden_ring: { name: 'Tarnished Knight Surcoat', desc: 'Weathered chain-and-cloth surcoat, gauntlets, and iron greaves.' },
+        witcher: { name: 'Wolf School Leather Jacket', desc: 'Reinforced dark leather tunic studded with silver buckles and potion straps.' },
+        mass_effect: { name: 'Alliance Light Tactical Armor', desc: 'Carbon-weave hardsuit with built-in shield emitter and magnetic holsters.' },
+        rdr2: { name: 'Gunslinger Duster & Hat', desc: 'Sturdy canvas coat, buttoned wool vest, leather gun belt, and worn riding boots.' },
+        persona5: { name: 'Shujin Academy Uniform', desc: 'Black-and-red tailored high school blazer, plaid trousers, and sleek shoes.' },
+        cyberpunk_2077: { name: 'Watson Samurai Street Jacket', desc: 'High-collar armored tech jacket, matte cargos, and neon-trimmed boots.' },
         black_clover: { name: 'Clover Village Tunic & Boots', desc: 'Rough-woven peasant tunic, belted trousers, and scuffed leather boots.' },
         my_hero_academia: { name: 'U.A. Training Tracksuit', desc: 'Blue-and-white athletic jacket, track pants, and supportive gym shoes.' },
         frieren: { name: 'Traveler’s Wool Tunic & Cloak', desc: 'Warm linen shirt, wool traveling coat, belted trousers, and road boots.' },
