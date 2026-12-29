@@ -1297,6 +1297,22 @@
     </div>
   </div>
 
+  <!-- Edit Last Action Modal (bulletproof mobile touch & keyboard handling) -->
+  <div id="edit-action-modal" class="hidden fixed inset-0 z-[72] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl bg-[#131318] border border-amber-500/40 shadow-2xl p-5 space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/35">Edit Action</span>
+        <button id="btn-edit-action-close" type="button" class="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-gray-300 hover:text-white flex items-center justify-center text-sm" aria-label="Close">✕</button>
+      </div>
+      <p class="text-xs text-gray-300 leading-relaxed">Edit your last action and re-run it. Gains, losses, and XP from the original turn will be reset first.</p>
+      <textarea id="edit-action-textarea" rows="4" class="w-full px-3 py-2.5 rounded-xl bg-void border border-amber-500/50 text-base text-white leading-relaxed focus:outline-none focus:border-amber-400" placeholder="Enter your updated action..."></textarea>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="btn-edit-action-cancel" type="button" class="h-11 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-sm font-semibold text-gray-200 transition-colors">Cancel</button>
+        <button id="btn-edit-action-save" type="button" class="h-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-sm font-bold text-void transition-colors">Re-run Action</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast-container" class="fixed right-4 z-50 flex flex-col gap-2 pointer-events-none" style="bottom: calc(var(--qw-bottom-reserve) + 12px);"></div>
 
@@ -9439,6 +9455,12 @@ ${openingText}`;
       if ((rawLbl.endsWith('?') || /^(?:shoot|damn|dang|crap|whoa|wow|oh|aw|hey|yo|wait|ugh|huh|nah|yeah|yup|nope)[,!?\s]/i.test(rawLbl)) && !hasExplicitSkill && !hasExplicitRisk) {
         return null;
       }
+      // Asking someone for a thing/item/favor/money/loan/discount/help -> Charisma check (never Intelligence!)
+      const isAskingForSomething = /(?:^|\b)(?:ask(?:ing)?\s+(?:(?:the|my|a|an|this|that|him|her|them|[a-z'’-]+)\s+){0,2}for\b|ask(?:ing)?\s+for\b|request(?:ing)?\s+(?:a|an|the|some|his|her|their|more|extra|free)\b|borrow(?:ing)?\b|beg(?:ging)?\b|plead(?:ing)?\b|appeal(?:ing)?\s+to\b|ask(?:ing)?\s+(?:him|her|them|[a-z'’-]+)\s+to\s+(?:give|lend|hand|spare|share|let|help|discount|lower|waive|grant|trade|teach)\b)/.test(lbl) &&
+        !/\b(for a (?:quick |short |brief |lunch |water |tea |coffee |rest )?break|break\b|directions?|the time|the way|what time|where|when|how|why|who)\b/.test(lbl);
+      if (isAskingForSomething && !/\b(attack|strike|cast|steal|pickpocket|sneak|threaten|intimidat)\b/.test(lbl)) {
+        return { attr: 'charm', tag: 'Charisma', dc: 8 };
+      }
       // Asking an NPC a question (even about jutsu, magic, training, exams, items, or quests) -> NO roll!
       const isPlainQuestionToNpc = /(?:^|\b)(?:ask(?:ing)?|inquir(?:e|ing)|question(?:ing)?|check(?:ing)?\s+with|see\s+if\s+(?:he|she|they|the|[a-z'’-]+)\s+(?:can|has|knows|will|wants))\b/.test(lbl) &&
         !/\b(persuade|convince|bluff|lie to|deceive|intimidat|threaten|bribe|seduce|bargain|negotiate|interrogate|force|attack|strike|cast)\b/.test(lbl);
@@ -9489,7 +9511,7 @@ ${openingText}`;
         return { attr: 'cunning', tag: 'Intelligence', dc: Math.max(6, 8 + dcBump) };
       }
       // 2. Social / Persuasion / Bluff / Intimidation -> Charisma
-      if (/\b(persuade|convince|bluff|lie to|deceive|intimidat|threaten|bargain|negotiate|bribe|seduce|rally|inspire|interrogate|talk them out|charm)\b/.test(lbl)) {
+      if (/\b(persuade|convince|bluff|lie to|deceive|intimidat|threaten|bargain|negotiate|bribe|seduce|rally|inspire|interrogate|talk them out|charm|borrow|beg|plead|request|ask for)\b/.test(lbl)) {
         return { attr: 'charm', tag: 'Charisma', dc: Math.max(6, 8 + dcBump) };
       }
       // 3. Agility / Acrobatics / Dodging / Footwork / Thrown Weapons / Fast Physical Attacks -> Agility ('lore')
@@ -9972,7 +9994,8 @@ PACING, END-OF-SEQUENCE CLARITY & GENTLE DIRECTION:
 - At the END of any test, exam, duel, or sequence, have an NPC or narrator clearly state the outcome (e.g., whether you passed/graduated or failed).
 - If the player is waiting, following an NPC's lead, or relying on you for direction, gently advance the scene forward instead of stalling.
 - SLANG, IDIOMS & FIGURATIVE LANGUAGE: Understand casual slang, filler words, and idioms in context (e.g. "shoot, when are the exams?" uses "shoot" as an exclamation like "damn/shit", NOT shooting a weapon; "hit the hay" = sleep; "break a leg" = good luck; "kill it" = do great). Never treat figurative slang as a literal combat or agility action. Ambiguous verbs like "shoot" or "fire" ONLY count as real actions when paired with an explicit target, weapon/projectile, or physical purpose (e.g. "shoot the target", "shoot an arrow", "shoot to distract him").
-- NO ROLLS FOR BASIC ACTIONS: Simple everyday actions (walking/heading to a known place like the academy or home, entering a room, eating, sleeping, ordering food, basic chatting, AND asking NPCs questions or requesting information) NEVER require a dice roll or Intelligence check—just narrate the NPC's answer smoothly.
+- NO ROLLS FOR BASIC ACTIONS: Simple everyday actions (walking/heading to a known place like the academy or home, entering a room, eating, sleeping, ordering food, basic chatting, AND asking NPCs plain factual questions) NEVER require a dice roll or Intelligence check—just narrate the NPC's answer smoothly.
+- ASKING FOR THINGS = CHARISMA: Whenever the player asks an NPC for something (an item, favor, loan, money, discount, help, permission, gear, or a chance), ALWAYS use a **Charisma** check—NEVER an Intelligence check.
 - EARNED MASTERY: Unlearned techniques fail or feel clumsy until taught or practiced in-story.
 - SKILLS, SPELLS & JUTSU TRACKING: Whenever the player learns, unlocks, OR uses a specific spell, skill, jutsu, breathing form, or technique, emit [ABILITY: Exact Name | concise 1-sentence description of what it does | energyCost | staminaCost] so it appears in their Inventory → Spells menu with a real description and cost. ALWAYS use the real, specific canonical technique/spell name — NEVER bare category labels (like "Fire Style", "Water Breathing", "Fire Magic", "Cursed Technique", "Blood Demon Art", or "Kido").${g.worldId === 'shinobi_exams' ? `
 - NARUTO JUTSU NAMING (CRITICAL): Terms like "Fire Style", "Water Style", "Earth Style", "Wind Style", and "Lightning Style" are general nature-release CATEGORIES, NOT standalone jutsu names. ALWAYS use real canonical jutsu names in "Style: Jutsu Name" format (e.g., "Fire Style: Fireball Jutsu", "Fire Style: Phoenix Flower Jutsu", "Earth Style: Mud Wall", "Water Style: Water Dragon Jutsu", "Water Style: Hidden Mist Jutsu", "Wind Style: Great Breakthrough", "Lightning Style: Chidori", plus Academy jutsu "Clone Jutsu", "Transformation Jutsu", "Substitution Jutsu", "Shadow Clone Jutsu").` : ''}
@@ -11300,6 +11323,68 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         btn.className = `h-9 rounded-xl text-xs font-bold tabular-nums border transition-colors ${active ? 'bg-amber-500 text-void border-amber-400' : 'bg-white/[0.06] text-gray-200 border-white/[0.1] hover:bg-white/[0.12]'} disabled:opacity-35 disabled:cursor-not-allowed`;
       });
     }
+
+    let _editingPlayerIdx = -1;
+    let _lastEditBtnFire = 0;
+
+    function openEditActionModal(idx) {
+      const now = Date.now();
+      if (now - _lastEditBtnFire < 250) return;
+      _lastEditBtnFire = now;
+      const g = state.game;
+      if (!g || !Array.isArray(g.log)) return;
+      if (state.isThinking) {
+        if (typeof showToast === 'function') showToast('Wait for the GM to finish responding.', 'info');
+        return;
+      }
+      const entry = g.log[idx];
+      if (!entry || entry.type !== 'player') return;
+      const modal = document.getElementById('edit-action-modal');
+      const ta = document.getElementById('edit-action-textarea');
+      if (!modal || !ta) return;
+      _editingPlayerIdx = idx;
+      ta.value = entry.text || '';
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        try {
+          ta.focus();
+          const len = ta.value.length;
+          ta.setSelectionRange(len, len);
+        } catch (_) {}
+      }, 60);
+    }
+
+    function closeEditActionModal() {
+      const modal = document.getElementById('edit-action-modal');
+      if (modal) modal.classList.add('hidden');
+      _editingPlayerIdx = -1;
+    }
+
+    function submitEditActionModal() {
+      const g = state.game;
+      const ta = document.getElementById('edit-action-textarea');
+      const newAction = ta ? ta.value.trim() : '';
+      if (!g || !newAction) {
+        if (typeof showToast === 'function') showToast('Enter an action first.', 'info');
+        return;
+      }
+      closeEditActionModal();
+      if (g.history && g.history.length > 0) {
+        undoLastTurn();
+      }
+      executeCustomAction(newAction, true);
+    }
+
+    window.openEditActionModal = openEditActionModal;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('btn-edit-action-cancel')?.addEventListener('click', closeEditActionModal);
+      document.getElementById('btn-edit-action-close')?.addEventListener('click', closeEditActionModal);
+      document.getElementById('btn-edit-action-save')?.addEventListener('click', submitEditActionModal);
+      document.getElementById('edit-action-modal')?.addEventListener('click', (ev) => {
+        if (ev.target && ev.target.id === 'edit-action-modal') closeEditActionModal();
+      });
+    });
 
     function openBetConfirmModal(bet) {
       _pendingBet = bet;
@@ -14124,222 +14209,127 @@ ${charListText}`;
         shell._kbBound = true;
         const scrollBtn = document.getElementById('btn-scroll-bottom');
         const spacer = document.getElementById('qw-netlify-spacer');
-        let lastKbOpen = false;
-
-        const isEditable = (el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT');
-
         const viewPlay = document.getElementById('view-play');
         const actionDock = document.getElementById('action-dock');
-        const actionForm = document.getElementById('custom-action-form');
         const actionInput = document.getElementById('custom-action-input');
-        let formPlaceholder = null;
-        let isDockedFloating = false;
-        let floatingChoicesEl = null;
+        let lastKbOpen = false;
+        let baselineH = window.innerHeight || 800;
 
-        const syncFloatingChoices = (formTopPx) => {
-          const choicesSrc = document.getElementById('choices-container');
-          if (!choicesSrc) return;
-          const realBtns = Array.from(choicesSrc.querySelectorAll('button')).filter(b => b.offsetParent !== null || b.textContent.trim().length > 0);
-          if (!realBtns.length) {
-            if (floatingChoicesEl) floatingChoicesEl.style.display = 'none';
-            return;
-          }
-          if (!floatingChoicesEl) {
-            floatingChoicesEl = document.createElement('div');
-            floatingChoicesEl.id = 'kb-floating-choices';
-            floatingChoicesEl.style.cssText = 'position:fixed;left:10px;right:10px;z-index:67;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 8px;border-radius:14px;background:rgba(12,12,20,0.96);border:1px solid rgba(255,255,255,0.14);box-shadow:0 -6px 20px rgba(0,0,0,0.55);scrollbar-width:none;';
-            document.body.appendChild(floatingChoicesEl);
-          }
-          floatingChoicesEl.innerHTML = '';
-          realBtns.forEach((origBtn, idx) => {
-            const labelEl = origBtn.querySelector('span');
-            const fullText = (origBtn.innerText || origBtn.textContent || '').replace(/\s+/g, ' ').trim();
-            if (!fullText) return;
-            const pill = document.createElement('button');
-            pill.type = 'button';
-            pill.style.cssText = 'flex:0 0 auto;max-width:72vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:7px 11px;border-radius:999px;font-size:11.5px;font-weight:600;line-height:1.2;color:#f3f4f6;background:rgba(255,255,255,0.08);border:1px solid rgba(251,191,36,0.35);';
-            pill.textContent = fullText.length > 46 ? fullText.slice(0, 44) + '…' : fullText;
-            pill.addEventListener('pointerdown', (ev) => { ev.preventDefault(); });
-            pill.addEventListener('click', (ev) => {
-              ev.preventDefault();
-              ev.stopPropagation();
-              origBtn.click();
-            });
-            floatingChoicesEl.appendChild(pill);
-          });
-          floatingChoicesEl.style.display = floatingChoicesEl.children.length ? 'flex' : 'none';
-          const barH = floatingChoicesEl.offsetHeight || 44;
-          const barTop = Math.max(62, Math.round(formTopPx - barH - 6));
-          floatingChoicesEl.style.top = `${barTop}px`;
-        };
+        // Clean up any leftover floating choice bar from older versions
+        const staleChoices = document.getElementById('kb-floating-choices');
+        if (staleChoices && staleChoices.parentNode) staleChoices.parentNode.removeChild(staleChoices);
 
+        const isEditable = (el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT');
         const isTouchMobile = () => (window.innerWidth <= 900) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
-        const dockFormAboveKeyboard = () => {
-          if (!actionForm || !actionInput || !isTouchMobile()) return;
-          const vv = window.visualViewport;
-          const vTop = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
-          const vHeight = vv ? Math.round(vv.height) : window.innerHeight;
-          const kbHeight = Math.max(0, Math.round(window.innerHeight - (vHeight + vTop)));
-          if (!isDockedFloating) {
-            // NEVER move the form in the DOM (that blurs the textarea and closes the keyboard on iOS!)
-            // Just toggle position: fixed in place with a spacer sibling.
-            if (!formPlaceholder) {
-              formPlaceholder = document.createElement('div');
-              formPlaceholder.id = 'custom-action-form-placeholder';
-              formPlaceholder.style.height = `${actionForm.offsetHeight || 48}px`;
-              actionForm.parentNode.insertBefore(formPlaceholder, actionForm.nextSibling);
-            }
-            // CRITICAL: #action-dock has .glass-card (backdrop-filter: blur(14px)), which traps position:fixed children inside it!
-            if (actionDock) {
-              actionDock.style.setProperty('backdrop-filter', 'none', 'important');
-              actionDock.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
-              actionDock.style.setProperty('transform', 'none', 'important');
-              actionDock.style.setProperty('filter', 'none', 'important');
-            }
-            actionForm.style.position = 'fixed';
-            actionForm.style.left = '10px';
-            actionForm.style.right = '10px';
-            actionForm.style.zIndex = '68';
-            actionForm.style.padding = '8px';
-            actionForm.style.borderRadius = '16px';
-            actionForm.style.background = 'rgba(14, 14, 22, 0.98)';
-            actionForm.style.border = '1px solid rgba(251, 191, 36, 0.5)';
-            actionForm.style.boxShadow = '0 -10px 30px rgba(0, 0, 0, 0.72)';
-            isDockedFloating = true;
-          }
-          const fh = actionForm.offsetHeight || 60;
-          if (kbHeight > 140 && vHeight < window.innerHeight * 0.8) {
-            const topPx = Math.max(vTop + 68, Math.round(vTop + vHeight - fh - 78));
-            actionForm.style.top = `${topPx}px`;
-            actionForm.style.bottom = 'auto';
-          } else {
-            // Place right above the iOS keyboard + accessory bar (~54% down screen) so story & choices stay visible above it!
-            const safeAboveKb = Math.max(120, Math.round(window.innerHeight * 0.54 - fh - 8));
-            actionForm.style.top = `${safeAboveKb}px`;
-            actionForm.style.bottom = 'auto';
-          }
-          // Keep choices visibly pinned right above the floating message box while the keyboard is open
-          const _formRectTop = parseInt(actionForm.style.top, 10) || Math.round(window.innerHeight * 0.48);
-          syncFloatingChoices(_formRectTop);
-          // Add scroll room below the choices so you can scroll and see all choices clearly above the message box
-          if (viewPlay) {
-            viewPlay.style.setProperty('padding-bottom', '60dvh', 'important');
-          }
-          if (shell && actionDock) {
-            const formTop = actionForm.getBoundingClientRect().top;
-            const choicesEl = document.getElementById('choices-container');
-            if (choicesEl) {
-              const chBottom = choicesEl.getBoundingClientRect().bottom;
-              if (chBottom > formTop - 10) {
-                shell.scrollTop += Math.ceil(chBottom - (formTop - 14));
-              }
+        const reserveBar = document.getElementById('qw-bottom-reserve-bar');
+        const scrollActionDockIntoView = () => {
+          if (!shell) return;
+          const target = actionDock || document.getElementById('custom-action-form');
+          if (target && !viewPlay?.classList.contains('hidden')) {
+            try {
+              target.scrollIntoView({ block: 'end', behavior: 'auto' });
+            } catch (_) {
+              shell.scrollTop = Math.max(0, target.offsetTop + target.offsetHeight - shell.clientHeight + 4);
             }
           }
-        };
-
-        const undockForm = () => {
-          if (!isDockedFloating || !actionForm) return;
-          actionForm.style.position = '';
-          actionForm.style.left = '';
-          actionForm.style.right = '';
-          actionForm.style.top = '';
-          actionForm.style.bottom = '';
-          actionForm.style.zIndex = '';
-          actionForm.style.padding = '';
-          actionForm.style.borderRadius = '';
-          actionForm.style.background = '';
-          actionForm.style.border = '';
-          actionForm.style.boxShadow = '';
-          if (actionDock) {
-            actionDock.style.removeProperty('backdrop-filter');
-            actionDock.style.removeProperty('-webkit-backdrop-filter');
-            actionDock.style.removeProperty('transform');
-            actionDock.style.removeProperty('filter');
-          }
-          if (formPlaceholder && formPlaceholder.parentNode) {
-            formPlaceholder.parentNode.removeChild(formPlaceholder);
-          }
-          formPlaceholder = null;
-          if (floatingChoicesEl && floatingChoicesEl.parentNode) {
-            floatingChoicesEl.parentNode.removeChild(floatingChoicesEl);
-          }
-          floatingChoicesEl = null;
-          isDockedFloating = false;
-        };
-
-        const revealFocusedInput = () => {
-          const active = document.activeElement;
-          if (!isEditable(active)) return;
-          if (active === actionInput && isTouchMobile()) {
-            dockFormAboveKeyboard();
-            return;
-          }
-          if (!shell.contains(active)) return;
-          try { active.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (_) {}
         };
 
         const syncViewport = () => {
           const vv = window.visualViewport;
-          if (!vv) return;
           const active = document.activeElement;
-          const kbHeight = Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
-          const kbOpen = kbHeight > 80 || (isEditable(active) && vv.height < window.innerHeight * 0.85);
-          const typingMainMsg = active === actionInput && isTouchMobile();
-          if (typingMainMsg) {
-            dockFormAboveKeyboard();
-          } else if (!kbOpen && isDockedFloating) {
-            undockForm();
+          const editing = isEditable(active);
+          if (!editing && !lastKbOpen) {
+            baselineH = Math.max(window.innerHeight || 0, vv ? Math.round(vv.height) : 0, baselineH * 0.9);
           }
-          if (kbOpen) {
-            shell.style.top = `${Math.max(0, Math.round(vv.offsetTop))}px`;
-            shell.style.height = `${Math.max(200, Math.round(vv.height) - 8)}px`;
-            shell.style.bottom = 'auto';
-            if (viewPlay && !isDockedFloating) viewPlay.style.setProperty('padding-bottom', '20px', 'important');
-            if (spacer) spacer.style.display = 'none';
-            if (scrollBtn) scrollBtn.style.bottom = `${Math.max(84, kbHeight + 92)}px`;
-            if (!lastKbOpen) {
-              requestAnimationFrame(() => {
-                revealFocusedInput();
-                setTimeout(revealFocusedInput, 120);
-                setTimeout(revealFocusedInput, 280);
-                setTimeout(revealFocusedInput, 460);
-              });
+          const winH = window.innerHeight || baselineH;
+          const vTop = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+          const vH = vv ? Math.round(vv.height) : winH;
+          const measuredKb = Math.max(0, Math.round(Math.max(winH, baselineH) - (vH + vTop)));
+          const kbOpen = measuredKb > 80 || (editing && vH < Math.max(winH, baselineH) * 0.85);
+          const typingMainMsg = active === actionInput && isTouchMobile();
+          const shouldLift = kbOpen || typingMainMsg;
+
+          if (shouldLift) {
+            // Only constrain height when visualViewport actually reports an overlapping keyboard.
+            // If the WebView (e.g. iOS Canvas preview) already resized window.innerHeight above the keyboard,
+            // leave height full (bottom: 0) so we never double-shrink and create a gap!
+            shell.style.transition = 'height 0.15s ease-out, top 0.15s ease-out';
+            shell.style.position = 'fixed';
+            shell.style.left = '0';
+            shell.style.right = '0';
+            if (measuredKb > 80) {
+              shell.style.top = `${vTop}px`;
+              shell.style.bottom = 'auto';
+              shell.style.height = `${Math.max(240, vH)}px`;
             } else {
-              revealFocusedInput();
+              shell.style.top = '0';
+              shell.style.bottom = '0';
+              shell.style.height = 'auto';
+            }
+            if (viewPlay) {
+              viewPlay.style.setProperty('min-height', '100%', 'important');
+              viewPlay.style.setProperty('justify-content', 'flex-end', 'important');
+              viewPlay.style.setProperty('padding-bottom', '0px', 'important');
+            }
+            if (actionDock) {
+              actionDock.style.setProperty('margin-top', 'auto', 'important');
+              actionDock.style.setProperty('margin-bottom', '2px', 'important');
+            }
+            if (spacer) spacer.style.setProperty('display', 'none', 'important');
+            if (reserveBar) reserveBar.style.setProperty('display', 'none', 'important');
+            if (scrollBtn) scrollBtn.style.opacity = '0';
+            if (typingMainMsg) {
+              requestAnimationFrame(() => {
+                scrollActionDockIntoView();
+                setTimeout(scrollActionDockIntoView, 160);
+                setTimeout(scrollActionDockIntoView, 340);
+              });
+            } else if (!lastKbOpen && editing && shell.contains(active)) {
+              setTimeout(() => {
+                try { active.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (_) {}
+              }, 160);
             }
           } else {
-            const wasKbOpen = lastKbOpen;
-            if (!typingMainMsg) undockForm();
+            const wasOpen = lastKbOpen;
+            shell.style.transition = 'height 0.16s ease-out, top 0.16s ease-out';
+            shell.style.position = '';
+            shell.style.left = '';
+            shell.style.right = '';
             shell.style.top = '';
             shell.style.height = '';
             shell.style.bottom = '';
-            if (viewPlay) viewPlay.style.removeProperty('padding-bottom');
-            if (spacer) spacer.style.display = '';
-            if (scrollBtn) scrollBtn.style.bottom = 'calc(5.25rem + env(safe-area-inset-bottom, 0px))';
-            // Snap iOS WebKit visual viewport back to (0,0) so touch hit-testing stays aligned
+            if (viewPlay) {
+              viewPlay.style.removeProperty('min-height');
+              viewPlay.style.removeProperty('justify-content');
+              viewPlay.style.removeProperty('padding-bottom');
+            }
+            if (actionDock) {
+              actionDock.style.removeProperty('margin-top');
+              actionDock.style.removeProperty('margin-bottom');
+            }
+            if (spacer) spacer.style.removeProperty('display');
+            if (reserveBar) reserveBar.style.removeProperty('display');
+            if (scrollBtn) {
+              scrollBtn.style.opacity = '';
+              scrollBtn.style.bottom = 'calc(5.25rem + env(safe-area-inset-bottom, 0px))';
+            }
             if (window.scrollY !== 0 || window.scrollX !== 0 || document.documentElement.scrollTop !== 0 || document.body.scrollTop !== 0) {
               window.scrollTo(0, 0);
               document.documentElement.scrollTop = 0;
               document.body.scrollTop = 0;
             }
-            if (wasKbOpen) {
-              // Force a one-frame compositor/hit-test layer resync after keyboard dismissal
-              shell.style.willChange = 'transform';
-              shell.style.transform = 'translateZ(0)';
-              requestAnimationFrame(() => {
-                shell.style.transform = '';
-                shell.style.willChange = '';
-                if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
-              });
+            if (wasOpen) {
+              setTimeout(() => { shell.style.transition = ''; }, 200);
             }
           }
-          lastKbOpen = kbOpen;
+          lastKbOpen = shouldLift;
           if (typeof updateScrollBottomBtn === 'function') requestAnimationFrame(updateScrollBottomBtn);
         };
 
         const resyncViewportHard = () => {
           if (isEditable(document.activeElement)) return;
+          baselineH = window.innerHeight || baselineH;
           window.scrollTo(0, 0);
           document.documentElement.scrollTop = 0;
           document.body.scrollTop = 0;
@@ -14363,17 +14353,17 @@ ${charListText}`;
         }, { passive: true });
         document.addEventListener('focusin', (e) => {
           if (!isEditable(e.target)) return;
-          setTimeout(syncViewport, 80);
-          setTimeout(revealFocusedInput, 260);
+          setTimeout(syncViewport, 50);
+          setTimeout(syncViewport, 220);
+          setTimeout(syncViewport, 420);
         });
         document.addEventListener('focusout', () => {
           setTimeout(syncViewport, 120);
           setTimeout(resyncViewportHard, 360);
         });
-        const actionTa = document.getElementById('custom-action-input');
-        if (actionTa) {
-          actionTa.addEventListener('input', () => {
-            if (lastKbOpen || document.activeElement === actionTa) revealFocusedInput();
+        if (actionInput) {
+          actionInput.addEventListener('input', () => {
+            if (lastKbOpen || document.activeElement === actionInput) scrollActionDockIntoView();
           });
         }
       };
@@ -14458,14 +14448,14 @@ ${charListText}`;
       const logEl = document.getElementById('story-log');
       logEl.innerHTML = g.log.map((entry, idx) => {
         if (entry.type === 'player') {
-          const isLatestPlayer = idx === lastPlayerIdx && g.history && g.history.length > 0;
+          const isLatestPlayer = idx === lastPlayerIdx && !entry.pendingRollNotice;
           return `
-            <div class="flex justify-end scroll-mt-16 ${idx >= g.log.length - 2 ? 'animate-entry' : ''}" data-log-idx="${idx}">
+            <div class="flex justify-end scroll-mt-16" data-log-idx="${idx}">
               <div class="max-w-[88%] min-w-0 px-4 py-3 rounded-2xl rounded-br-sm bg-amber-500/20 border-2 border-amber-400/50 text-white shadow-md break-words">
                 <div class="flex items-center justify-between gap-3 mb-1">
                   <span class="text-[11px] uppercase tracking-wider text-amber-300 font-bold">Your Action</span>
                   ${isLatestPlayer ? `
-                    <button type="button" data-edit-player="${idx}" class="relative z-10 -my-1.5 -mr-1.5 min-h-[34px] px-3 py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.16] active:bg-amber-500/30 text-[11px] font-semibold text-gray-200 hover:text-white border border-white/[0.16] transition-colors flex items-center gap-1.5 touch-manipulation cursor-pointer select-none shrink-0" title="Edit Action" aria-label="Edit last action">
+                    <button type="button" data-edit-player="${idx}" onclick="event.stopPropagation(); openEditActionModal(${idx});" class="relative z-10 -my-1.5 -mr-1.5 min-h-[36px] px-3 py-1.5 rounded-lg bg-white/[0.10] hover:bg-white/[0.18] active:bg-amber-500/35 text-[11px] font-semibold text-white border border-white/[0.20] transition-colors flex items-center gap-1.5 touch-manipulation cursor-pointer select-none shrink-0" title="Edit Action" aria-label="Edit last action">
                       <svg class="w-3 h-3 pointer-events-none shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 11l6-6 3 3-6 6H9v-3z"/></svg>
                       <span class="pointer-events-none">Edit</span>
                     </button>
@@ -14527,6 +14517,17 @@ ${charListText}`;
           <span class="text-xs text-gray-300 font-medium tracking-wide">Thinking...</span>
         </div>
       ` : '');
+      logEl.querySelectorAll('[data-edit-player]').forEach(btn => {
+        const idx = Number(btn.dataset.editPlayer);
+        btn.addEventListener('pointerup', (ev) => {
+          ev.stopPropagation();
+          openEditActionModal(idx);
+        });
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          openEditActionModal(idx);
+        });
+      });
       if (g.log.length > 1) {
         const targetIdx = lastPlayerIdx >= 0 ? lastPlayerIdx : lastSceneIdx;
         const targetEl = logEl.querySelector(`[data-log-idx="${targetIdx}"]`);
@@ -17620,7 +17621,7 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
           return Boolean(vp && !vp.classList.contains('hidden'));
         };
         const hasOpenBlockingModal = () => {
-          const ids = ['tx-confirm-modal', 'bet-confirm-modal', 'clock-picker-modal', 'story-menu-modal', 'settings-modal', 'world-details-modal', 'codex-detail-modal', 'item-detail-modal'];
+          const ids = ['tx-confirm-modal', 'bet-confirm-modal', 'edit-action-modal', 'clock-picker-modal', 'story-menu-modal', 'settings-modal', 'world-details-modal', 'codex-detail-modal', 'item-detail-modal'];
           return ids.some(id => {
             const el = document.getElementById(id);
             return el && !el.classList.contains('hidden');
@@ -17705,30 +17706,7 @@ Respond ONLY as valid JSON (no markdown fences) with these keys:
         const editPlayerBtn = e.target.closest('[data-edit-player]');
         if (editPlayerBtn) {
           e.stopPropagation();
-          if (state.isThinking) {
-            if (typeof showToast === 'function') showToast('Wait for the GM to finish responding.', 'info');
-            return;
-          }
-          const idx = Number(editPlayerBtn.dataset.editPlayer);
-          const entry = g.log[idx];
-          const container = document.getElementById(`player-text-${idx}`);
-          if (!entry || !container || container.querySelector('textarea')) return;
-          const orig = entry.text || '';
-          container.innerHTML = `
-            <div class="space-y-2 mt-1">
-              <textarea id="inline-edit-player-${idx}" rows="3" class="w-full px-3 py-2 rounded-lg bg-void border border-amber-500/60 text-sm text-white leading-relaxed focus:outline-none focus:border-amber-400">${escapeHtml(orig)}</textarea>
-              <div class="flex justify-end gap-2">
-                <button type="button" data-cancel-edit="1" class="min-h-[34px] px-3 py-1.5 rounded-lg bg-surface text-xs font-medium text-gray-200 border border-white/[0.12] touch-manipulation cursor-pointer">Cancel</button>
-                <button type="button" data-save-player="${idx}" class="min-h-[34px] px-3.5 py-1.5 rounded-lg bg-amber-500 text-void text-xs font-bold touch-manipulation cursor-pointer">Re-run Action</button>
-              </div>
-            </div>
-          `;
-          const ta = document.getElementById(`inline-edit-player-${idx}`);
-          if (ta) {
-            ta.focus();
-            const len = ta.value.length;
-            try { ta.setSelectionRange(len, len); } catch (_) {}
-          }
+          openEditActionModal(Number(editPlayerBtn.dataset.editPlayer));
           return;
         }
         const savePlayerBtn = e.target.closest('[data-save-player]');
