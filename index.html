@@ -1533,7 +1533,7 @@
   </section>
 
   <!-- VIEW 2: PLAY STORY (UNIFIED SCROLLING MESSAGING + ACTIONS) -->
-  <div id="view-play" class="hidden flex-1 min-h-[calc(100vh-4rem)] max-w-4xl w-full mx-auto px-3 sm:px-5 pt-4 pb-8 flex-col gap-4">
+  <div id="view-play" class="hidden flex-1 min-h-[calc(100vh-4rem)] max-w-4xl w-full mx-auto px-3 sm:px-5 pt-4 pb-16 flex-col gap-4">
     <!-- Unified Messaging Feed -->
     <div id="story-log" class="space-y-4"></div>
 
@@ -5005,6 +5005,7 @@ Near the bleachers, Coach Takahashi taps his stopwatch and nods you over. "Early
       const saved = loadSavedSession(worldId);
       if (!saved) return;
       state.game = saved;
+      window._jumpToBottomOnResume = true;
       switchView('play');
       renderPlay();
       showToast(`Resumed ${saved.title} (Turn ${saved.turn})`, 'success');
@@ -12819,7 +12820,7 @@ Rules:
       playEl.classList.toggle('hidden', view !== 'play');
       playEl.classList.toggle('flex', view === 'play');
       studioEl.classList.toggle('hidden', view !== 'studio');
-      const _sh = document.getElementById('qw-app-shell'); if (_sh) _sh.scrollTop = 0;
+      const _sh = document.getElementById('qw-app-shell'); if (_sh && !(view === 'play' && window._jumpToBottomOnResume)) _sh.scrollTop = 0;
       if (typeof updateScrollBottomBtn === 'function') setTimeout(updateScrollBottomBtn, 30);
       window.scrollTo(0, 0);
       document.documentElement.scrollTop = 0;
@@ -14224,15 +14225,8 @@ ${charListText}`;
 
         const reserveBar = document.getElementById('qw-bottom-reserve-bar');
         const scrollActionDockIntoView = () => {
-          if (!shell) return;
-          const target = actionDock || document.getElementById('custom-action-form');
-          if (target && !viewPlay?.classList.contains('hidden')) {
-            try {
-              target.scrollIntoView({ block: 'end', behavior: 'auto' });
-            } catch (_) {
-              shell.scrollTop = Math.max(0, target.offsetTop + target.offsetHeight - shell.clientHeight + 4);
-            }
-          }
+          if (!shell || viewPlay?.classList.contains('hidden')) return;
+          shell.scrollTop = shell.scrollHeight;
         };
 
         const syncViewport = () => {
@@ -14270,11 +14264,11 @@ ${charListText}`;
             if (viewPlay) {
               viewPlay.style.setProperty('min-height', '100%', 'important');
               viewPlay.style.setProperty('justify-content', 'flex-end', 'important');
-              viewPlay.style.setProperty('padding-bottom', '0px', 'important');
+              viewPlay.style.setProperty('padding-bottom', '56px', 'important');
             }
             if (actionDock) {
               actionDock.style.setProperty('margin-top', 'auto', 'important');
-              actionDock.style.setProperty('margin-bottom', '42px', 'important');
+              actionDock.style.setProperty('margin-bottom', '0px', 'important');
             }
             if (spacer) spacer.style.setProperty('display', 'none', 'important');
             if (reserveBar) reserveBar.style.setProperty('display', 'none', 'important');
@@ -14292,6 +14286,8 @@ ${charListText}`;
             }
           } else {
             const wasOpen = lastKbOpen;
+            const prevTop = shell.scrollTop;
+            const wasNearBottom = (shell.scrollHeight - shell.scrollTop - shell.clientHeight) < 220;
             shell.style.transition = 'height 0.16s ease-out, top 0.16s ease-out';
             shell.style.position = '';
             shell.style.left = '';
@@ -14320,7 +14316,15 @@ ${charListText}`;
               document.body.scrollTop = 0;
             }
             if (wasOpen) {
-              setTimeout(() => { shell.style.transition = ''; }, 200);
+              const restorePos = () => {
+                shell.scrollTop = wasNearBottom ? shell.scrollHeight : prevTop;
+              };
+              restorePos();
+              requestAnimationFrame(restorePos);
+              setTimeout(() => {
+                restorePos();
+                shell.style.transition = '';
+              }, 200);
             }
           }
           lastKbOpen = shouldLift;
@@ -14528,7 +14532,16 @@ ${charListText}`;
           openEditActionModal(idx);
         });
       });
-      if (g.log.length > 1) {
+      if (window._jumpToBottomOnResume) {
+        window._jumpToBottomOnResume = false;
+        const _jumpBottom = () => {
+          const _sh = document.getElementById('qw-app-shell');
+          if (_sh) _sh.scrollTop = _sh.scrollHeight;
+        };
+        _jumpBottom();
+        requestAnimationFrame(_jumpBottom);
+        setTimeout(_jumpBottom, 120);
+      } else if (g.log.length > 1) {
         const targetIdx = lastPlayerIdx >= 0 ? lastPlayerIdx : lastSceneIdx;
         const targetEl = logEl.querySelector(`[data-log-idx="${targetIdx}"]`);
         if (targetEl) {
