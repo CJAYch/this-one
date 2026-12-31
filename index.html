@@ -11338,12 +11338,23 @@ End normal responses on ONE single line with 3 concise, concrete actions (2–8 
         if (typeof showToast === 'function') showToast('Wait for the GM to finish responding.', 'info');
         return;
       }
-      const entry = g.log[idx];
-      if (!entry || entry.type !== 'player') return;
+      // After trimGameLogToRecentTurns(200) runs in saveSession(), DOM indices can shift.
+      // Always fall back to the actual latest real player action in g.log so Edit never goes dead!
+      let resolvedIdx = (Number.isInteger(idx) && g.log[idx] && g.log[idx].type === 'player' && !g.log[idx].pendingRollNotice) ? idx : -1;
+      if (resolvedIdx < 0) {
+        for (let i = g.log.length - 1; i >= 0; i--) {
+          if (g.log[i] && g.log[i].type === 'player' && !g.log[i].pendingRollNotice) {
+            resolvedIdx = i;
+            break;
+          }
+        }
+      }
+      if (resolvedIdx < 0) return;
+      const entry = g.log[resolvedIdx];
       const modal = document.getElementById('edit-action-modal');
       const ta = document.getElementById('edit-action-textarea');
       if (!modal || !ta) return;
-      _editingPlayerIdx = idx;
+      _editingPlayerIdx = resolvedIdx;
       ta.value = entry.text || '';
       modal.classList.remove('hidden');
       setTimeout(() => {
